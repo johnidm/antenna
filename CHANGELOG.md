@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/johnidm/antenna/compare/antenna-v0.1.3...antenna-v0.1.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* stabilize stations list identity across re-renders ([f80f831](https://github.com/johnidm/antenna/commit/f80f831cfb30a4bd2a864402660d464b5d99e2fb))
+* stabilize stations list identity across re-renders ([24ea236](https://github.com/johnidm/antenna/commit/24ea2368b6a2ad4d5505f47ba3b47566b0ff0486))
+
 ## [0.1.3](https://github.com/johnidm/antenna/compare/antenna-v0.1.2...antenna-v0.1.3) (2026-11-29)
 
 
