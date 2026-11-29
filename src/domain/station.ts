@@ -96,19 +96,6 @@ export function validateFetchStationsInput(raw: unknown): ValidatedFetchStations
   }
 }
 
-export function validateStationIdInput(raw: unknown): { id: string } {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw new Error('Invalid station id input')
-  }
-
-  const id = (raw as Record<string, unknown>).id
-  if (!isValidStationId(id)) {
-    throw new Error('Invalid station id')
-  }
-
-  return { id }
-}
-
 export function toSafeHttpUrl(raw: string | null | undefined): string | null {
   if (!raw) return null
   const trimmed = raw.trim()

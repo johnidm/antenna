@@ -1,4 +1,4 @@
-import { InspirationItem } from '@/components/features/InspirationItem'
+import { InspirationItem } from '@/features/about/components/InspirationItem'
 
 const INSPIRATION_ITEMS = [
   {

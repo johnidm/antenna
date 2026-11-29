@@ -1,39 +1,39 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { useAudio } from '@/lib/useAudio'
-import { usePlayer } from '@/lib/playerContext'
 import { toSafeHttpUrl } from '@/domain/station'
+import { useAudio } from '@/features/player/hooks/useAudio'
+import { usePlayer } from '@/features/player/context/PlayerContext'
+import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 export function Player() {
-  const { currentStation, playPrev, playNext, loading, atStart, atEnd, playRequestTick } = usePlayer()
+  const { currentStation, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
 
   const src = currentStation?.streamUrl ?? null
 
-  const { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps } = useAudio({
+  const { audioRef, isPlaying, isBuffering, error, togglePlay, audioProps } = useAudio({
     src,
     autoPlayOnSrcChange: true,
   })
 
+  // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
   useEffect(() => {
     const el = audioRef.current
     if (!el) return
     el.volume = volume
-  }, [volume])
-
-  // Force playback whenever playStation() is dispatched (even if same station).
-  useEffect(() => {
-    if (playRequestTick === 0) return
-    if (!src) return
-    play()
-  }, [playRequestTick, src, play])
+    el.muted = isMuted
+  }, [volume, isMuted, src, audioRef])
 
   function toggleMute() {
-    const el = audioRef.current
-    if (!el) return
-    el.muted = !el.muted
-    setIsMuted(el.muted)
+    setIsMuted((prev) => !prev)
+  }
+
+  function handleVolumeChange(nextVolume: number) {
+    setVolume(nextVolume)
+    if (nextVolume > 0 && isMuted) {
+      setIsMuted(false)
+    }
   }
 
   if (!currentStation) return null
@@ -53,7 +53,6 @@ export function Player() {
         role="region"
         aria-label="Audio player"
       >
-        {/* Progress / live indicator */}
         <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
           {isBuffering ? (
             <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
@@ -69,22 +68,14 @@ export function Player() {
         {src && <audio ref={audioRef} src={src} preload="none" {...audioProps} />}
 
         <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4">
-          {/* LEFT: station info */}
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <div className="relative shrink-0">
-              {currentStation.logoUrl ? (
-                <img
-                  src={currentStation.logoUrl}
-                  alt=""
-                  height={56}
-                  width={56}
-                  className="h-11 w-11 rounded-lg border border-border bg-surface-2 object-contain p-1 shadow-sm sm:h-14 sm:w-14"
-                />
-              ) : (
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface-2 font-mono text-base font-semibold text-fg-muted shadow-sm sm:h-14 sm:w-14">
-                  {currentStation.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <StationAvatar
+                stationId={currentStation.id}
+                stationName={currentStation.name}
+                logoUrl={currentStation.logoUrl}
+                variant="compact"
+              />
               {isPlaying && (
                 <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center">
                   <span className="live-dot h-2 w-2 rounded-full bg-fg" />
@@ -123,13 +114,7 @@ export function Player() {
                 />
                 <span
                   className={`hidden shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest sm:inline-flex ${
-                    error
-                      ? 'text-fg-muted'
-                      : isPlaying
-                        ? 'text-fg'
-                        : isBuffering
-                          ? 'text-fg-muted'
-                          : 'text-fg-muted'
+                    isPlaying ? 'text-fg' : 'text-fg-muted'
                   }`}
                   aria-live="polite"
                 >
@@ -140,7 +125,6 @@ export function Player() {
             </div>
           </div>
 
-          {/* CENTER: controls */}
           <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
@@ -170,7 +154,9 @@ export function Player() {
 
             <button
               type="button"
-              onClick={playNext}
+              onClick={() => {
+                void playNext()
+              }}
               disabled={loading || atEnd}
               aria-label="Next station"
               className="player-btn h-10 w-10"
@@ -179,7 +165,6 @@ export function Player() {
             </button>
           </div>
 
-          {/* MOBILE: status below title row (hidden on sm+) */}
           <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-start sm:hidden">
             <span
               className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-fg-muted"
@@ -190,7 +175,6 @@ export function Player() {
             </span>
           </div>
 
-          {/* RIGHT: volume */}
           <div className="col-start-3 row-start-1 flex items-center justify-end gap-2">
             <button
               type="button"
@@ -207,7 +191,7 @@ export function Player() {
               max={1}
               step={0.01}
               value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
+              onChange={(e) => handleVolumeChange(Number(e.target.value))}
               aria-label="Volume"
               className="player-volume hidden h-1 w-24 cursor-pointer appearance-none rounded-full sm:block sm:w-32"
               style={{ ['--_fill' as string]: volumeFill }}

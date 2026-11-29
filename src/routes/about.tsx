@@ -2,19 +2,20 @@ import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import pkg from '../../package.json' with { type: 'json' }
 import { getStationCount } from '@/server/services/stations.service'
-import { AboutHero } from '@/components/features/AboutHero'
-import { AboutBio } from '@/components/features/AboutBio'
-import { AboutFooter } from '@/components/features/AboutFooter'
-import { ApiDocs } from '@/components/features/ApiDocs'
-import { BuyMeCoffeeCard } from '@/components/features/BuyMeCoffeeCard'
-import { ConnectSection } from '@/components/features/ConnectSection'
-import { InspirationSection } from '@/components/features/InspirationSection'
-import { StationCountCard } from '@/components/features/StationCountCard'
+import { AboutHero } from '@/features/about/components/AboutHero'
+import { AboutBio } from '@/features/about/components/AboutBio'
+import { AboutFooter } from '@/features/about/components/AboutFooter'
+import { ApiDocs } from '@/features/about/components/ApiDocs'
+import { BuyMeCoffeeCard } from '@/features/about/components/BuyMeCoffeeCard'
+import { ConnectSection } from '@/features/about/components/ConnectSection'
+import { InspirationSection } from '@/features/about/components/InspirationSection'
+import { StationCountCard } from '@/features/about/components/StationCountCard'
 
 const getAboutData = createServerFn({ method: 'GET' }).handler(async () => {
   return {
     count: await getStationCount(),
     version: pkg.version,
+    year: new Date().getUTCFullYear(),
   }
 })
 
@@ -30,7 +31,7 @@ export const Route = createFileRoute('/about')({
 })
 
 function About() {
-  const { count, version } = Route.useLoaderData()
+  const { count, version, year } = Route.useLoaderData()
   return (
     <main>
       <AboutHero />
@@ -40,7 +41,7 @@ function About() {
       <ConnectSection />
       <InspirationSection />
       <ApiDocs />
-      <AboutFooter version={version} />
+      <AboutFooter version={version} year={year} />
     </main>
   )
 }

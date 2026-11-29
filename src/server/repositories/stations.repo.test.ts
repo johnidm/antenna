@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countMock, findManyMock, findFirstMock } = vi.hoisted(() => ({
+const { countMock, findManyMock } = vi.hoisted(() => ({
   countMock: vi.fn(),
   findManyMock: vi.fn(),
-  findFirstMock: vi.fn(),
 }))
 
 vi.mock('@/server/db', () => ({
@@ -11,7 +10,6 @@ vi.mock('@/server/db', () => ({
     radioStation: {
       count: countMock,
       findMany: findManyMock,
-      findFirst: findFirstMock,
     },
   }),
 }))
@@ -42,7 +40,6 @@ describe('stations repository', () => {
   beforeEach(() => {
     countMock.mockReset()
     findManyMock.mockReset()
-    findFirstMock.mockReset()
   })
 
   afterEach(() => {

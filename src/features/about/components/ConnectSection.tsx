@@ -1,6 +1,6 @@
 import { Github, Linkedin } from '@/components/ui/BrandIcons'
-import { ExternalCard } from '@/components/features/ExternalCard'
-import { LINKS } from '@/lib/constants/links'
+import { ExternalCard } from '@/components/ui/ExternalCard'
+import { LINKS } from '@/config/links'
 
 const CONNECT_LINKS = [
   {

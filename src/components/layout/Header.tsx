@@ -1,15 +1,80 @@
-import { Link } from '@tanstack/react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { useSearch } from '@/lib/searchContext'
+
+const DEBOUNCE_MS = 400
 
 export default function Header() {
-  const { query, setQuery, submit } = useSearch()
+  const navigate = useNavigate()
+  const { pathname, urlQuery } = useRouterState({
+    select: (state) => {
+      const search = state.location.search as Record<string, unknown>
+      return {
+        pathname: state.location.pathname,
+        urlQuery: typeof search.q === 'string' ? search.q : '',
+      }
+    },
+  })
+
+  const [query, setQuery] = useState(urlQuery)
+  const isDirtyRef = useRef(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }, [])
+
+  // Sync input when URL search changes externally (navigation, back/forward, clearing filters)
+  useEffect(() => {
+    isDirtyRef.current = false
+    clearTimer()
+    setQuery(urlQuery)
+  }, [urlQuery, clearTimer])
+
+  const commitSearch = useCallback(
+    (rawValue: string, replace: boolean) => {
+      const trimmed = rawValue.trim()
+      if (pathname !== '/' && !trimmed) return
+
+      void navigate({
+        to: '/',
+        search: (prev) => {
+          const prevCountry =
+            pathname === '/' && typeof prev.country === 'string' ? prev.country : undefined
+          return {
+            ...(trimmed ? { q: trimmed } : {}),
+            ...(prevCountry ? { country: prevCountry } : {}),
+          }
+        },
+        replace,
+      })
+    },
+    [navigate, pathname],
+  )
+
+  useEffect(() => {
+    if (!isDirtyRef.current) return
+    clearTimer()
+    timerRef.current = setTimeout(() => {
+      isDirtyRef.current = false
+      timerRef.current = null
+      commitSearch(query, pathname === '/')
+    }, DEBOUNCE_MS)
+    return clearTimer
+  }, [query, pathname, commitSearch, clearTimer])
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-bg/90 backdrop-blur-md">
       <nav className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:h-20 sm:gap-4 sm:px-6 lg:h-24 lg:gap-6">
         <div className="flex shrink-0 items-center">
-          <Link to="/" className="flex items-center gap-1.5 font-mono leading-none sm:gap-2.5">
+          <Link
+            to="/"
+            search={{}}
+            className="flex items-center gap-1.5 font-mono leading-none sm:gap-2.5"
+          >
             <img
               src="/logo/favicon.svg"
               alt="Antenna logo"
@@ -27,7 +92,9 @@ export default function Header() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            submit()
+            clearTimer()
+            isDirtyRef.current = false
+            commitSearch(query, false)
           }}
           className="flex min-w-0 flex-1 justify-center"
         >
@@ -36,7 +103,10 @@ export default function Header() {
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                isDirtyRef.current = true
+                setQuery(e.target.value)
+              }}
               placeholder="Search stations..."
               className="ml-2 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none sm:ml-3 sm:text-base"
               aria-label="Search"
@@ -54,6 +124,7 @@ export default function Header() {
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-3">
           <Link
             to="/"
+            search={{}}
             className="hidden h-10 items-center rounded-full px-3 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:inline-flex lg:h-12 lg:px-5 lg:text-sm"
             activeProps={{ className: 'text-fg bg-surface-2' }}
             activeOptions={{ exact: true }}
@@ -63,12 +134,11 @@ export default function Header() {
 
           <Link
             to="/about"
-            className="hidden h-10 items-center rounded-full px-3 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:inline-flex lg:h-12 lg:px-5 lg:text-sm"
+            className="inline-flex h-9 items-center rounded-full px-2.5 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-10 sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
             activeProps={{ className: 'text-fg bg-surface-2' }}
           >
             About
           </Link>
-
         </div>
       </nav>
     </header>

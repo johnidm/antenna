@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { claim, release } from '@/lib/audioRegistry'
+import { claim, release } from '@/features/player/hooks/audioRegistry'
 
 function createFakeAudio(paused = false) {
   const el = {

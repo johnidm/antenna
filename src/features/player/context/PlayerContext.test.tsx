@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Station } from '@/domain/station'
+
+const { fetchStationsMock } = vi.hoisted(() => ({
+  fetchStationsMock: vi.fn(),
+}))
+
+vi.mock('@/server/functions/stations.fn', () => ({
+  fetchStations: fetchStationsMock,
+}))
+
+import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
+
+function makeStation(id: string, name: string, streamUrl: string | null = `https://stream.example.com/${id}`): Station {
+  return {
+    id,
+    name,
+    country: 'Brazil',
+    countryCode: 'BR',
+    language: 'portuguese',
+    streamUrl,
+    homepageUrl: null,
+    logoUrl: null,
+    tags: ['rock'],
+  }
+}
+
+describe('PlayerContext filtered queue navigation', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let latestPlayer: ReturnType<typeof usePlayer>
+
+  function Harness() {
+    latestPlayer = usePlayer()
+    return null
+  }
+
+  beforeEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    fetchStationsMock.mockReset()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <Harness />
+        </PlayerProvider>,
+      )
+    })
+  })
+
+  afterEach(() => {
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
+  })
+
+  it('steps Prev/Next strictly through playable stations in the active queue', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const offline = makeStation('st-offline', 'Offline', null)
+    const s2 = makeStation('st-2', 'Beta')
+    const s3 = makeStation('st-3', 'Gamma')
+
+    act(() => {
+      latestPlayer.setQueue([s1, offline, s2, s3], {
+        query: 'rock',
+        country: 'Brazil',
+        hasMore: false,
+        lastCursorId: s3.id,
+      })
+      latestPlayer.setCurrentStation(s1)
+    })
+
+    expect(latestPlayer.atStart).toBe(true)
+    expect(latestPlayer.atEnd).toBe(false)
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-2')
+    expect(latestPlayer.atStart).toBe(false)
+    expect(latestPlayer.atEnd).toBe(false)
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-3')
+    expect(latestPlayer.atEnd).toBe(true)
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-2')
+    expect(fetchStationsMock).not.toHaveBeenCalled()
+  })
+
+  it('fetches the next filtered page when playNext reaches end of queue with hasMore=true', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+    const s3 = makeStation('st-3', 'Gamma')
+
+    fetchStationsMock.mockResolvedValue({
+      ok: true,
+      items: [makeStation('st-off', 'No Stream', null), s3],
+      hasMore: false,
+      hasPrev: true,
+    })
+
+    act(() => {
+      latestPlayer.setQueue([s1, s2], {
+        query: 'jazz',
+        country: 'Japan',
+        hasMore: true,
+        lastCursorId: s2.id,
+      })
+      latestPlayer.setCurrentStation(s2)
+    })
+
+    expect(latestPlayer.atEnd).toBe(false)
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+
+    expect(fetchStationsMock).toHaveBeenCalledWith({
+      data: {
+        query: 'jazz',
+        country: 'Japan',
+        cursorId: 'st-2',
+        pageSize: 32,
+      },
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-3')
+    expect(latestPlayer.atEnd).toBe(true)
+    expect(latestPlayer.loading).toBe(false)
+  })
+
+  it('recovers cleanly when next-page fetch fails', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const s1 = makeStation('st-1', 'Alpha')
+    fetchStationsMock.mockRejectedValue(new Error('network error'))
+
+    act(() => {
+      latestPlayer.setQueue([s1], {
+        query: 'rock',
+        hasMore: true,
+        lastCursorId: s1.id,
+      })
+      latestPlayer.setCurrentStation(s1)
+    })
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+    expect(latestPlayer.loading).toBe(false)
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+    consoleErrorSpy.mockRestore()
+  })
+})

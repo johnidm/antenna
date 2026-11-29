@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { claim, release } from '@/lib/audioRegistry'
+import { claim, release } from '@/features/player/hooks/audioRegistry'
 
 type UseAudioOptions = {
   src: string | null
   onPlay?: () => void
-  // When true, changing src auto-plays (after the initial mount).
+  // When true, changing src auto-plays (after the initial non-null src).
   // Player needs this; InlinePlayer doesn't.
   autoPlayOnSrcChange?: boolean
 }
@@ -14,7 +14,6 @@ type UseAudioReturn = {
   isPlaying: boolean
   isBuffering: boolean
   error: string | null
-  play: () => void
   togglePlay: () => void
   audioProps: {
     onPlaying: () => void
@@ -25,7 +24,11 @@ type UseAudioReturn = {
   }
 }
 
-export function useAudio({ src, onPlay, autoPlayOnSrcChange = false }: UseAudioOptions): UseAudioReturn {
+export function useAudio({
+  src,
+  onPlay,
+  autoPlayOnSrcChange = false,
+}: UseAudioOptions): UseAudioReturn {
   const audioRef = useRef<HTMLAudioElement>(null)
   const isFirstSrcRef = useRef(true)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -75,12 +78,13 @@ export function useAudio({ src, onPlay, autoPlayOnSrcChange = false }: UseAudioO
     return () => {
       if (el) release(el)
     }
-  }, [])
+  }, [src])
 
   const audioProps = {
     onPlaying() {
       setIsPlaying(true)
       setIsBuffering(false)
+      setError(null)
       onPlay?.()
     },
     onPause() {
@@ -99,5 +103,5 @@ export function useAudio({ src, onPlay, autoPlayOnSrcChange = false }: UseAudioO
     },
   }
 
-  return { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps }
+  return { audioRef, isPlaying, isBuffering, error, togglePlay, audioProps }
 }

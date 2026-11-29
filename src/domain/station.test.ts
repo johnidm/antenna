@@ -7,7 +7,6 @@ import {
   parseSortField,
   toSafeHttpUrl,
   validateFetchStationsInput,
-  validateStationIdInput,
 } from '@/domain/station'
 
 describe('domain/station', () => {
@@ -87,22 +86,6 @@ describe('domain/station', () => {
         'Invalid cursorId',
       )
       expect(() => validateFetchStationsInput({ cursorId: 42 })).toThrow('Invalid cursorId')
-    })
-  })
-
-  describe('validateStationIdInput', () => {
-    it('accepts valid station ids', () => {
-      expect(
-        validateStationIdInput({ id: '01950f4b-7c1d-7a2e-8b3f-123456789abc' }),
-      ).toEqual({ id: '01950f4b-7c1d-7a2e-8b3f-123456789abc' })
-    })
-
-    it('rejects missing, empty, or malformed ids', () => {
-      expect(() => validateStationIdInput(null)).toThrow()
-      expect(() => validateStationIdInput({})).toThrow('Invalid station id')
-      expect(() => validateStationIdInput({ id: '' })).toThrow('Invalid station id')
-      expect(() => validateStationIdInput({ id: 'bad id' })).toThrow('Invalid station id')
-      expect(() => validateStationIdInput({ id: 'a'.repeat(65) })).toThrow('Invalid station id')
     })
   })
 

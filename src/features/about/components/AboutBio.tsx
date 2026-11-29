@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react'
-import { LINKS } from '@/lib/constants/links'
+import { LINKS } from '@/config/links'
 
 export function AboutBio() {
   return (

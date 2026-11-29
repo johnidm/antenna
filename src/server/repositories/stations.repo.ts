@@ -59,26 +59,6 @@ export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<S
   })
 }
 
-export async function getNextStation(id: string): Promise<Station | null> {
-  return getDb().radioStation.findFirst({
-    where: {
-      id: { gt: id },
-      streamUrl: { not: null },
-    },
-    orderBy: { id: 'asc' },
-  })
-}
-
-export async function getPreviousStation(id: string): Promise<Station | null> {
-  return getDb().radioStation.findFirst({
-    where: {
-      id: { lt: id },
-      streamUrl: { not: null },
-    },
-    orderBy: { id: 'desc' },
-  })
-}
-
 export async function getStationsPaginated(
   options: GetStationsPaginatedOptions,
 ): Promise<PaginatedStationsResult> {

@@ -5,15 +5,11 @@ const {
   listDistinctCountriesMock,
   getRandomStationsMock,
   getStationsPaginatedMock,
-  getNextStationMock,
-  getPreviousStationMock,
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
   listDistinctCountriesMock: vi.fn(),
   getRandomStationsMock: vi.fn(),
   getStationsPaginatedMock: vi.fn(),
-  getNextStationMock: vi.fn(),
-  getPreviousStationMock: vi.fn(),
 }))
 
 vi.mock('@/server/repositories/stations.repo', () => ({
@@ -21,8 +17,6 @@ vi.mock('@/server/repositories/stations.repo', () => ({
   listDistinctCountries: listDistinctCountriesMock,
   getRandomStations: getRandomStationsMock,
   getStationsPaginated: getStationsPaginatedMock,
-  getNextStation: getNextStationMock,
-  getPreviousStation: getPreviousStationMock,
 }))
 
 import { InvalidCursorError } from '@/domain/pagination'
@@ -39,8 +33,6 @@ describe('stations service', () => {
     listDistinctCountriesMock.mockReset()
     getRandomStationsMock.mockReset()
     getStationsPaginatedMock.mockReset()
-    getNextStationMock.mockReset()
-    getPreviousStationMock.mockReset()
   })
 
   it('delegates count and countries to repository', async () => {

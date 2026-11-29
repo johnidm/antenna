@@ -1,9 +1,12 @@
 import { Radio } from 'lucide-react'
-import { LINKS } from '@/lib/constants/links'
+import { LINKS } from '@/config/links'
 
-const CURRENT_YEAR = new Date().getFullYear()
+type AboutFooterProps = {
+  version: string
+  year: number
+}
 
-export function AboutFooter({ version }: { version: string }) {
+export function AboutFooter({ version, year }: AboutFooterProps) {
   return (
     <footer className="mb-8 flex items-center justify-between border-t border-border pt-6 font-mono text-[11px] uppercase tracking-widest text-fg-muted">
       <span className="inline-flex items-center gap-2">
@@ -18,7 +21,7 @@ export function AboutFooter({ version }: { version: string }) {
           · v{version}
         </a>
       </span>
-      <span>© {CURRENT_YEAR}</span>
+      <span>© {year}</span>
     </footer>
   )
 }

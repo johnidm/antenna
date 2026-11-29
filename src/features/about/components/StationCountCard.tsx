@@ -11,7 +11,7 @@ export function StationCountCard({ count }: StationCountCardProps) {
         <div>
           <p className="mb-1 font-mono text-[11px] uppercase tracking-widest text-fg-muted">Database</p>
           <p className="font-mono text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
-            {count.toLocaleString()}
+            {count.toLocaleString('en-US')}
           </p>
           <p className="mt-2 text-sm text-fg-muted">radio stations available to stream from around the world.</p>
         </div>

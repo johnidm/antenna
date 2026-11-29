@@ -1,7 +1,5 @@
 import {
   countStations,
-  getNextStation,
-  getPreviousStation,
   getRandomStations,
   getStationsPaginated,
   listDistinctCountries,
@@ -29,14 +27,6 @@ export async function getStationCount(): Promise<number> {
 
 export async function getCountries(): Promise<string[]> {
   return listDistinctCountries()
-}
-
-export async function getNextPlayableStation(id: string): Promise<Station | null> {
-  return getNextStation(id)
-}
-
-export async function getPreviousPlayableStation(id: string): Promise<Station | null> {
-  return getPreviousStation(id)
 }
 
 export async function listStationsForUi(
