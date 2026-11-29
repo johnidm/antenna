@@ -74,7 +74,7 @@ export function CountryFilterBar({
               activeCountry === null ? 'tag-pill--active' : 'tag-pill--idle'
             }`}
           >
-            All
+            Recommendation
           </button>
           {countries.map((country) => {
             const isSelected = activeCountry === country
