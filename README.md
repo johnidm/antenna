@@ -82,8 +82,9 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) on PRs merged t
 
 - `feat:` — new feature (patch bump while below `1.0.0`)
 - `fix:` — bug fix (patch bump)
+- `build:` — dependency / build-system change (patch bump)
 - `feat!:` or `BREAKING CHANGE:` — breaking change (minor bump while below `1.0.0`)
-- `chore:`, `docs:`, `refactor:` — no version bump unless paired with a releasable change
+- `chore:`, `docs:`, `refactor:`, `style:`, `ci:` — no version bump unless paired with a releasable change
 
 ### Release flow
 
