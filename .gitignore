@@ -5,6 +5,7 @@ dist-ssr
 *.local
 .env
 .nitro
+.netlify
 .tanstack
 .wrangler
 .output
@@ -15,6 +16,7 @@ todos.json
 /generated/prisma
 
 /data
+/prisma/data
 
 populate.sh
 

@@ -1,10 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# ── Stage 1: Install dependencies ────────────────────────────────────────────
+# ── Stage 1: Install full dependencies for build ──────────────────────────────
 FROM node:24-alpine AS deps
 WORKDIR /app
 
-# Enable Corepack so pnpm is available without a global install
 RUN corepack enable
 
 COPY package.json pnpm-lock.yaml ./
@@ -23,7 +22,19 @@ RUN node_modules/.bin/prisma generate
 # Build the Nitro node-server bundle → .output/
 RUN pnpm build
 
-# ── Stage 3: Production runner ────────────────────────────────────────────────
+# ── Stage 3: Minimal migration dependencies (prisma CLI + dotenv only) ────────
+FROM node:24-alpine AS migrate-deps
+WORKDIR /migrate
+
+RUN corepack enable
+
+COPY package.json ./
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    PRISMA_VER=$(node -p "require('./package.json').devDependencies.prisma") && \
+    DOTENV_VER=$(node -p "require('./package.json').devDependencies.dotenv") && \
+    pnpm add "prisma@${PRISMA_VER}" "dotenv@${DOTENV_VER}"
+
+# ── Stage 4: Slim production runner ───────────────────────────────────────────
 FROM node:24-alpine AS runner
 WORKDIR /app
 
@@ -33,14 +44,14 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 --ingroup nodejs antenna
 
-# node_modules is needed for the prisma CLI (migrate deploy) and the pg adapter
-COPY --from=deps    /app/node_modules   ./node_modules
-COPY --from=builder /app/.output        ./.output
-COPY --from=builder /app/generated      ./generated
-COPY --from=builder /app/prisma         ./prisma
-COPY                package.json        ./
-COPY                prisma.config.ts    ./
-COPY                entrypoint.sh       ./
+# Only copy the minimal migration CLI deps, Nitro server output, and Prisma schema/migrations
+COPY --from=migrate-deps /migrate/node_modules       ./node_modules
+COPY --from=builder      /app/.output                ./.output
+COPY --from=builder      /app/prisma/schema.prisma   ./prisma/schema.prisma
+COPY --from=builder      /app/prisma/migrations      ./prisma/migrations
+COPY                     package.json                ./
+COPY                     prisma.config.ts            ./
+COPY                     entrypoint.sh               ./
 
 RUN chmod +x entrypoint.sh && \
     chown -R antenna:nodejs /app

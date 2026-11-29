@@ -16,24 +16,30 @@ Override any credential via environment variables if needed:
 POSTGRES_USER=myuser POSTGRES_PASSWORD=secret POSTGRES_DB=mydb docker compose up -d db
 ```
 
-### 2. Run database migrations
+### 2. Install dependencies and apply database migrations
 
 ```bash
-pnpx prisma migrate dev --name init
+pnpm install --frozen-lockfile
+pnpm exec prisma migrate deploy
 ```
 
-### 3. Populate with station data
+### 3. Seed with sample station data
+
+Seed the database with the bundled sample fixture (`prisma/fixtures/sample-stations.csv`):
 
 ```bash
-./populate.sh
+pnpm db:seed
 ```
 
-> Requires `jq` to be installed and a `data/stations.json` file to be present.
-
-### 4. Install dependencies and start the dev server
+To import a full Radio Browser CSV dataset out-of-band (kept outside git and Docker):
 
 ```bash
-pnpm install
+SEED_CSV_PATH=/path/to/stations.csv pnpm db:seed
+```
+
+### 4. Start the dev server
+
+```bash
 pnpm dev
 ```
 
@@ -50,7 +56,7 @@ docker compose up -d
 Then seed the database with station data:
 
 ```bash
-./populate.sh
+pnpm db:seed
 ```
 
 The app will be available at `http://localhost:3000`.
@@ -62,8 +68,8 @@ The app will be available at `http://localhost:3000`.
 ```bash
 docker compose down -v   # removes the volume
 docker compose up -d db
-pnpx prisma migrate dev --name init
-./populate.sh
+pnpm exec prisma migrate deploy
+pnpm db:seed
 ```
 
 ## Releasing

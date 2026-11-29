@@ -1,12 +1,15 @@
 node_modules
 .output
 .nitro
+.netlify
 .tanstack
 .vinxi
 .wrangler
 generated
 dist
 data
+prisma/data
+prisma/fixtures
 .env
 *.local
 .DS_Store
