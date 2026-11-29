@@ -39,6 +39,8 @@ export function ApiDocs() {
             {[
               ['pageSize', 'number', '20', 'Items per page (max 100)'],
               ['cursor', 'string', '—', "Opaque cursor from a previous response's pagination.nextCursor"],
+              ['before', 'string', '—', "Opaque cursor from pagination.prevPage to fetch the previous page"],
+              ['q', 'string', '—', 'Case-insensitive substring search by station name'],
               ['sortBy', 'name | country', 'name', 'Field to sort by'],
               ['order', 'asc | desc', 'asc', 'Sort direction'],
               ['country', 'string', '—', 'Filter by exact country name'],
@@ -70,6 +72,7 @@ export function ApiDocs() {
       "id": "018edc4f-...",
       "name": "Arrow Classic Rock",
       "country": "The Netherlands",
+      "countryCode": "NL",
       "language": "dutch",
       "streamUrl": "http://...",
       "homepageUrl": "https://...",
@@ -80,7 +83,7 @@ export function ApiDocs() {
   "pagination": {
     "nextCursor": "MDE4ZWRj...",
     "nextPage": "https://antenna.show/api/radio/stations?pageSize=20&cursor=MDE4ZWRj...",
-    "previousPage": "https://antenna.show/api/radio/stations?pageSize=20&cursor=MDAwMDAw...",
+    "prevPage": "https://antenna.show/api/radio/stations?pageSize=20&before=MDAwMDAw...",
     "hasMore": true,
     "pageSize": 20
   }
@@ -90,8 +93,9 @@ export function ApiDocs() {
         {[
           ['nextCursor', 'Pass as cursor in the next request; null when no more results.'],
           ['nextPage', 'Full URL to the next page; null when no more results.'],
-          ['previousPage', 'Full URL to the previous page; null when at the first page.'],
+          ['prevPage', 'Full URL to the previous page using before; null when at the first page.'],
           ['hasMore', 'true if another page exists.'],
+          ['pageSize', 'Effective number of items requested per page (clamped 1–100).'],
         ].map(([field, desc]) => (
           <li key={field} className="flex gap-2">
             <code className="shrink-0 font-mono text-fg">{field}</code>
@@ -101,13 +105,16 @@ export function ApiDocs() {
       </ul>
 
       {/* Examples */}
-      <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widestOn ">
+      <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest">
         <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
         Examples
       </h3>
       <pre className="overflow-x-auto rounded-md border border-border bg-surface p-4 font-mono text-xs leading-relaxed text-fg-muted">
         {`# First page, 10 results sorted by name
 curl "https://antenna.show/api/radio/stations?pageSize=10"
+
+# Search stations by name
+curl "https://antenna.show/api/radio/stations?q=rock"
 
 # Next page using cursor from previous response
 curl "https://antenna.show/api/radio/stations?pageSize=10&cursor=<nextCursor>"

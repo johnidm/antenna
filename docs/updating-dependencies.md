@@ -28,7 +28,7 @@ Run the commands from the project root:
 pnpx npm-check-updates -u
 rm -rf node_modules pnpm-lock.yaml
 pnpm install
-pnpm install
+pnpm test
 pnpm build
 ```
 
@@ -42,7 +42,7 @@ pnpm build
 
 ## Additional checks
 
-- Run `pnpm dev` and smoke-test the main routes (home, station listing, detail/player if present) and the `GET /api/radios/stations` endpoint.
+- Run `pnpm dev` and smoke-test the main routes (home, station listing, detail/player if present) and the `GET /api/radio/stations` endpoint.
 - Review changelogs/release notes for critical libraries on major bumps:
   - `@tanstack/react-start`, `@tanstack/react-router`, and other `@tanstack/*` packages
   - `react` / `react-dom`

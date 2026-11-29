@@ -92,7 +92,7 @@ The version shown on the About page comes from `package.json` and updates after 
 
 ## REST API
 
-### `GET /api/radios/stations`
+### `GET /api/radio/stations`
 
 Returns a paginated list of radio stations.
 
@@ -102,6 +102,8 @@ Returns a paginated list of radio stations.
 |------------|----------|----------|-------------|
 | `pageSize` | number   | `20`     | Items per page (max `100`) |
 | `cursor`   | string   | —        | Opaque cursor from a previous response's `pagination.nextCursor` |
+| `before`   | string   | —        | Opaque cursor from `pagination.prevPage` to fetch the previous page |
+| `q`        | string   | —        | Case-insensitive substring search by station name |
 | `sortBy`   | `name` \| `country` | `name` | Field to sort by |
 | `order`    | `asc` \| `desc` | `asc` | Sort direction |
 | `country`  | string   | —        | Filter by exact country name |
@@ -117,6 +119,7 @@ Returns a paginated list of radio stations.
       "id": "018edc4f-...",
       "name": "Arrow Classic Rock",
       "country": "The Netherlands",
+      "countryCode": "NL",
       "language": "dutch",
       "streamUrl": "http://...",
       "homepageUrl": "https://...",
@@ -126,8 +129,8 @@ Returns a paginated list of radio stations.
   ],
   "pagination": {
     "nextCursor": "MDE4ZWRj...",
-    "nextPage": "http://localhost:3000/api/radios/stations?pageSize=20&cursor=MDE4ZWRj...",
-    "previousPage": "http://localhost:3000/api/radios/stations?pageSize=20&cursor=MDAwMDAw...",
+    "nextPage": "http://localhost:3000/api/radio/stations?pageSize=20&cursor=MDE4ZWRj...",
+    "prevPage": "http://localhost:3000/api/radio/stations?pageSize=20&before=MDAwMDAw...",
     "hasMore": true,
     "pageSize": 20
   }
@@ -136,21 +139,27 @@ Returns a paginated list of radio stations.
 
 - **`nextCursor`** — pass as `cursor` in the next request to fetch the following page; `null` when there are no more results.
 - **`nextPage`** — URL to fetch the following page; `null` when there are no more results.
-- **`previousPage`** — URL to fetch the previous page; `null` when there are no previous results.
+- **`prevPage`** — URL to fetch the previous page (using `before`); `null` when there are no previous results.
 - **`hasMore`** — `true` if another page exists.
+- **`pageSize`** — effective page size (clamped between `1` and `100`).
+
+Errors return JSON (`{ "error": "..." }`) with HTTP `400` for invalid cursors or `500` on unexpected server failures.
 
 ### Examples
 
 ```bash
 # First page, 10 results sorted by name
-curl "http://localhost:3000/api/radios/stations?pageSize=10"
+curl "http://localhost:3000/api/radio/stations?pageSize=10"
+
+# Search stations by name
+curl "http://localhost:3000/api/radio/stations?q=rock"
 
 # Next page using cursor from previous response
-curl "http://localhost:3000/api/radios/stations?pageSize=10&cursor=<nextCursor>"
+curl "http://localhost:3000/api/radio/stations?pageSize=10&cursor=<nextCursor>"
 
 # Filter by country, sorted descending
-curl "http://localhost:3000/api/radios/stations?country=Germany&sortBy=name&order=desc"
+curl "http://localhost:3000/api/radio/stations?country=Germany&sortBy=name&order=desc"
 
 # Filter by tag
-curl "http://localhost:3000/api/radios/stations?tag=jazz"
+curl "http://localhost:3000/api/radio/stations?tag=jazz"
 ```

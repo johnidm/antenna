@@ -30,15 +30,17 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 ## Repository Map (Current)
 
 - `src/routes/__root.tsx` — Root route (`RootDocument` shell, `DEFAULT_META`, `styles.css?url`, `NotFound`).
-- `src/routes/index.tsx` — Main station explorer (`/`). Currently fetches data client-side via `useEffect`.
+- `src/routes/index.tsx` — Main station explorer (`/`). Currently fetches data client-side via `useEffect` (SSR migration in T9).
 - `src/routes/about.tsx` — About page (`/about`). Uses route `loader` + `createServerFn`.
-- `src/routes/api/radio/stations.ts` — Public REST endpoint (`GET /api/radio/stations`).
-- `src/lib/db.ts` — Prisma 7 + `PrismaPg` singleton (`db`). **Server-only.**
-- `src/lib/repositories/stations.ts` — Prisma queries (`getRandomStations`, `getNextStation`, `getPreviousStation`, `getStationsPaginated`). **Server-only.**
-- `src/lib/services/stations.ts` — TanStack Start `createServerFn` handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`).
-- `src/lib/pagination.ts` — REST API pagination defaults (`20`/`100`), base64 cursor helpers, URL builders.
-- `src/lib/constants/` — `links.ts`, `meta.ts`, `pagination.ts` (`PAGE_SIZE = 32` for UI).
-- `src/lib/playerContext.tsx` — Global player React Context + embedded `createServerFn` calls for prev/next station.
+- `src/routes/api/radio/stations.ts` — Thin REST route adapter delegating to `src/server/handlers/stations.api.ts`.
+- `src/domain/station.ts` + `src/domain/pagination.ts` — Isomorphic `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), strict base64 cursor helpers, and URL builders.
+- `src/server/db.ts` — Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with `DATABASE_URL` check and env-tunable `pg.Pool` config. **Server-only.**
+- `src/server/repositories/stations.repo.ts` — All Prisma queries (`countStations`, `listDistinctCountries`, `getRandomStations`, `getNextStation`, `getPreviousStation`, `getStationsPaginated`). Sole importer of `src/server/db.ts`. **Server-only.**
+- `src/server/services/stations.service.ts` — Station business logic and error sanitization shared by UI RPCs and REST API. **Server-only.**
+- `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`, `fetchNextStation`, `fetchPreviousStation`).
+- `src/server/handlers/stations.api.ts` — HTTP request handler for `GET /api/radio/stations` (supports `q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`, `Cache-Control`, CORS).
+- `src/lib/constants/` — `links.ts`, `meta.ts`.
+- `src/lib/playerContext.tsx` — Global player React Context calling `src/server/functions/stations.fn.ts`.
 - `src/lib/searchContext.tsx` — Debounced (`400ms`) in-memory search query React Context.
 - `src/lib/useAudio.ts` + `src/lib/audioRegistry.ts` — HTML5 `<audio>` lifecycle hook and single-active-stream coordinator.
 - `src/components/` — `Player.tsx`, `InlinePlayer.tsx`, `ui/` (shell/header/primitives), `features/` (About page sections).
@@ -75,8 +77,8 @@ pnpm build                       # Production build (.output/ via Nitro)
 ## Conventions & Guardrails
 
 1. **Path aliases**: Prefer `@/*` (`src/*`) for imports inside `src/`. Avoid adding new `#/*` or deep relative imports. Generated Prisma files outside `src/` currently use relative imports (`../../generated/prisma/client.js`).
-2. **Server-only boundary**: Never import `src/lib/db.ts` or `src/lib/repositories/*` into client-executed component code. Expose server data to the client strictly through `createServerFn` handlers or route `server.handlers`.
-3. **Prisma 7 driver adapter**: `DATABASE_URL` is configured in `prisma.config.ts` (CLI) and `src/lib/db.ts` (`PrismaPg` adapter at runtime) — never add `url = env(...)` to `prisma/schema.prisma`.
+2. **Server-only boundary**: Never import `src/server/db.ts`, `src/server/repositories/*`, `src/server/services/*`, or `src/server/handlers/*` into client-executed component code. Expose server data to the client strictly through `src/server/functions/*` (`createServerFn`) or route `server.handlers`. Only `src/server/repositories/*` may import `src/server/db.ts`.
+3. **Prisma 7 driver adapter**: `DATABASE_URL` is configured in `prisma.config.ts` (CLI) and `src/server/db.ts` (`PrismaPg` adapter at runtime) — never add `url = env(...)` to `prisma/schema.prisma`.
 4. **Validate all server inputs**: Do not use identity `.inputValidator((data) => data)` functions on new or modified `createServerFn` endpoints; validate types, bounds (e.g., `pageSize <= 100`), and error responses explicitly.
 5. **Preserve public API contract**: The live REST endpoint is `GET /api/radio/stations` (not `/api/radios/stations`) and returns `pagination.prevPage` (not `previousPage`). Do not silently break response keys.
 6. **Do not edit generated files**: `src/routeTree.gen.ts` and `generated/prisma/**` are generated artifacts.
