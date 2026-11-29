@@ -87,7 +87,7 @@ NITRO_PRESET=netlify pnpm build      # Verify Netlify serverless target build
    - Never import `src/server/db.ts`, `src/server/repositories/*`, `src/server/services/*`, or `src/server/handlers/*` into client components or contexts. Expose server data to the client strictly through `src/server/functions/*` (`createServerFn`) or route `server.handlers`.
    - Keep `src/domain/*` pure isomorphic TypeScript (zero React, TanStack, or Prisma runtime imports).
 3. **Prisma 7 driver adapter**: `DATABASE_URL` is configured in `prisma.config.ts` (CLI) and `src/server/db.ts` (`PrismaPg` adapter at runtime) — never add `url = env(...)` to `prisma/schema.prisma`.
-4. **Validate all server inputs & external URLs**: Never use identity `.inputValidator((data) => data)` functions; validate bounds and sanitize errors before returning to clients. Pass external `homepageUrl` links through `toSafeHttpUrl()`.
+4. **Validate all server inputs & external URLs**: Never use identity `.validator((data) => data)` functions; validate bounds and sanitize errors before returning to clients. Pass external `homepageUrl` links through `toSafeHttpUrl()`.
 5. **Preserve public API contract**: `GET /api/radio/stations` returns `pagination.prevPage` (using `before`) and supports `q` search. Keep handler tests (`src/server/handlers/stations.api.test.ts`), `ApiDocs.tsx`, and `README.md` in sync.
 6. **Dual production targets**: Both Docker (`node-server`) and Netlify (`netlify`) are active targets — keep `pg.Pool` env-tunable, use HTTP `Cache-Control` headers instead of server-only caches, and verify both Nitro builds after runtime upgrades.
 7. **Do not edit generated files**: `src/routeTree.gen.ts` and `generated/prisma/**` are generated artifacts.
