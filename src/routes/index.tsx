@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { usePlayer } from '@/features/player/context/PlayerContext'
@@ -7,6 +7,8 @@ import { CountryFilterBar } from '@/features/stations/components/CountryFilterBa
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
 import { fetchCountries, fetchStationCount, fetchStations } from '@/server/functions/stations.fn'
+
+const EMPTY_STATIONS: Station[] = []
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): StationsSearch => parseStationsSearch(search),
@@ -60,9 +62,11 @@ function StationsPage() {
   const preselectedRef = useRef(false)
   const isCurrentSource = paginationState.source === stationsResult
 
-  const initialItems = stationsResult.ok ? stationsResult.items : []
-  const extraItems = isCurrentSource ? paginationState.extraItems : []
-  const items = extraItems.length > 0 ? [...initialItems, ...extraItems] : initialItems
+  const items = useMemo(() => {
+    const base = stationsResult.ok ? stationsResult.items : EMPTY_STATIONS
+    const extra = isCurrentSource ? paginationState.extraItems : EMPTY_STATIONS
+    return extra.length > 0 ? [...base, ...extra] : base
+  }, [stationsResult, isCurrentSource, paginationState.extraItems])
   const hasMore =
     (isCurrentSource ? paginationState.extraHasMore : null) ??
     (stationsResult.ok ? stationsResult.hasMore : false)
