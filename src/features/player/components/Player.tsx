@@ -1,0 +1,222 @@
+import {
+  ExternalLink,
+  Loader2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { toSafeHttpUrl } from '@/domain/station'
+import { usePlayer } from '@/features/player/context/PlayerContext'
+import { useAudio } from '@/features/player/hooks/useAudio'
+import { StationAvatar } from '@/features/stations/components/StationAvatar'
+
+export function Player() {
+  const { currentStation, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
+  const [isMuted, setIsMuted] = useState(false)
+  const [volume, setVolume] = useState(0.8)
+
+  const src = currentStation?.streamUrl ?? null
+
+  const { audioRef, isPlaying, isBuffering, error, togglePlay, audioProps } = useAudio({
+    src,
+    autoPlayOnSrcChange: true,
+  })
+
+  // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
+  useEffect(() => {
+    if (!src) return
+    const el = audioRef.current
+    if (!el) return
+    el.volume = volume
+    el.muted = isMuted
+  }, [volume, isMuted, src, audioRef])
+
+  function toggleMute() {
+    setIsMuted((prev) => !prev)
+  }
+
+  function handleVolumeChange(nextVolume: number) {
+    setVolume(nextVolume)
+    if (nextVolume > 0 && isMuted) {
+      setIsMuted(false)
+    }
+  }
+
+  if (!currentStation) return null
+
+  const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
+  const title = currentStation.name.toUpperCase()
+  const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS')
+    .toUpperCase()
+    .replace(/\s+/g, '_')
+  const statusLabel = error
+    ? 'UNAVAILABLE'
+    : isBuffering
+      ? 'BUFFERING'
+      : isPlaying
+        ? 'LIVE'
+        : 'READY'
+  const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
+  const effectiveVolume = isMuted ? 0 : volume
+  const volumeFill = `${Math.round(effectiveVolume * 100)}%`
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4">
+      <section
+        className="player-shell pointer-events-auto relative mx-auto w-full max-w-7xl overflow-hidden rounded-2xl border border-border"
+        aria-label="Audio player"
+      >
+        <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
+          {isBuffering ? (
+            <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
+          ) : (
+            <div
+              className={`absolute inset-y-0 left-0 bg-fg transition-[width,opacity] duration-500 ${
+                isPlaying ? 'w-full opacity-100' : 'w-0 opacity-0'
+              }`}
+            />
+          )}
+        </div>
+
+        {src && <audio ref={audioRef} src={src} preload="none" {...audioProps} />}
+
+        <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="relative shrink-0">
+              <StationAvatar
+                stationId={currentStation.id}
+                stationName={currentStation.name}
+                logoUrl={currentStation.logoUrl}
+                variant="compact"
+              />
+              {isPlaying && (
+                <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center">
+                  <span className="live-dot h-2 w-2 rounded-full bg-fg" />
+                </span>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p
+                  className="truncate font-mono text-[13px] font-bold tracking-wider text-fg sm:text-sm"
+                  title={currentStation.name}
+                >
+                  {title}
+                </p>
+                {safeHomepageUrl && (
+                  <a
+                    href={safeHomepageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${currentStation.name} homepage`}
+                    title="Open homepage"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-fg-muted transition-colors hover:text-fg"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+              <div className="mt-0.5 flex items-center gap-2">
+                <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
+                  {subtitle}
+                </p>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-1 w-1 shrink-0 rounded-full bg-border sm:inline-block"
+                />
+                <span
+                  className={`hidden shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest sm:inline-flex ${
+                    isPlaying ? 'text-fg' : 'text-fg-muted'
+                  }`}
+                  aria-live="polite"
+                >
+                  {isPlaying && <span className="live-dot h-1.5 w-1.5 rounded-full bg-fg" />}
+                  {statusLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={playPrev}
+              disabled={loading || atStart}
+              aria-label="Previous station"
+              className="player-btn h-10 w-10"
+            >
+              <SkipBack className="h-[18px] w-[18px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+              aria-pressed={isPlaying}
+              className="player-btn player-btn--primary h-12 w-12 sm:h-13 sm:w-13"
+            >
+              {isBuffering ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : isPlaying ? (
+                <Pause className="h-5 w-5" fill="currentColor" />
+              ) : (
+                <Play className="h-5 w-5 translate-x-[1px]" fill="currentColor" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void playNext()
+              }}
+              disabled={loading || atEnd}
+              aria-label="Next station"
+              className="player-btn h-10 w-10"
+            >
+              <SkipForward className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+
+          <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-start sm:hidden">
+            <span
+              className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-fg-muted"
+              aria-live="polite"
+            >
+              {isPlaying && <span className="live-dot h-1.5 w-1.5 rounded-full bg-fg" />}
+              {statusLabel}
+            </span>
+          </div>
+
+          <div className="col-start-3 row-start-1 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+              aria-pressed={isMuted}
+              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+            >
+              <VolumeIcon className="h-[18px] w-[18px]" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={volume}
+              onChange={(e) => handleVolumeChange(Number(e.target.value))}
+              aria-label="Volume"
+              className="player-volume hidden h-1 w-24 cursor-pointer appearance-none rounded-full sm:block sm:w-32"
+              style={{ ['--_fill' as string]: volumeFill }}
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
