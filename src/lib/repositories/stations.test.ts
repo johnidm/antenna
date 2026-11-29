@@ -1,0 +1,236 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { countMock, findManyMock, findFirstMock } = vi.hoisted(() => ({
+  countMock: vi.fn(),
+  findManyMock: vi.fn(),
+  findFirstMock: vi.fn(),
+}))
+
+vi.mock('@/lib/db', () => ({
+  db: {
+    radioStation: {
+      count: countMock,
+      findMany: findManyMock,
+      findFirst: findFirstMock,
+    },
+  },
+}))
+
+import {
+  InvalidCursorError,
+  getRandomStations,
+  getStationsPaginated,
+} from '@/lib/repositories/stations'
+
+function makeStation(id: string, name: string) {
+  return {
+    id,
+    name,
+    country: 'Brazil',
+    countryCode: 'BR',
+    language: 'portuguese',
+    streamUrl: `https://stream.example.com/${id}`,
+    homepageUrl: `https://example.com/${id}`,
+    logoUrl: null,
+    tags: ['rock'],
+  }
+}
+
+describe('stations repository', () => {
+  beforeEach(() => {
+    countMock.mockReset()
+    findManyMock.mockReset()
+    findFirstMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  describe('getRandomStations', () => {
+    it('returns empty array without querying rows when table is empty', async () => {
+      countMock.mockResolvedValue(0)
+
+      const result = await getRandomStations(32)
+
+      expect(result).toEqual([])
+      expect(findManyMock).not.toHaveBeenCalled()
+    })
+
+    it('returns empty array when take is non-positive', async () => {
+      const result = await getRandomStations(0)
+
+      expect(result).toEqual([])
+      expect(countMock).not.toHaveBeenCalled()
+      expect(findManyMock).not.toHaveBeenCalled()
+    })
+
+    it('uses skip 0 when row count is smaller than take (prevents negative skip crash)', async () => {
+      const stations = [makeStation('1', 'Alpha'), makeStation('2', 'Beta')]
+      countMock.mockResolvedValue(2)
+      findManyMock.mockResolvedValue(stations)
+
+      const result = await getRandomStations(32)
+
+      expect(result).toEqual(stations)
+      expect(findManyMock).toHaveBeenCalledWith({ skip: 0, take: 32 })
+    })
+
+    it('uses skip 0 when row count equals take', async () => {
+      countMock.mockResolvedValue(20)
+      findManyMock.mockResolvedValue([])
+
+      await getRandomStations(20)
+
+      expect(findManyMock).toHaveBeenCalledWith({ skip: 0, take: 20 })
+    })
+
+    it('bounds randomSkip within [0, count - take] inclusive', async () => {
+      countMock.mockResolvedValue(100)
+      findManyMock.mockResolvedValue([])
+      vi.spyOn(Math, 'random').mockReturnValue(0.999999)
+
+      await getRandomStations(20)
+
+      expect(findManyMock).toHaveBeenCalledWith({ skip: 80, take: 20 })
+    })
+  })
+
+  describe('getStationsPaginated', () => {
+    it('returns forward page with hasMore=true and hasPrev=false on first page', async () => {
+      const a = makeStation('id-a', 'A')
+      const b = makeStation('id-b', 'B')
+      const c = makeStation('id-c', 'C')
+      findManyMock.mockResolvedValue([a, b, c])
+
+      const result = await getStationsPaginated({
+        pageSize: 2,
+        sortBy: 'name',
+        order: 'asc',
+      })
+
+      expect(result).toEqual({
+        items: [a, b],
+        hasMore: true,
+        hasPrev: false,
+      })
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          take: 3,
+        }),
+      )
+    })
+
+    it('returns forward middle page with hasPrev=true and hasMore=false at end', async () => {
+      const e = makeStation('id-e', 'E')
+      const f = makeStation('id-f', 'F')
+      findManyMock.mockResolvedValue([e, f])
+
+      const result = await getStationsPaginated({
+        pageSize: 2,
+        cursorId: 'id-d',
+        sortBy: 'name',
+        order: 'asc',
+      })
+
+      expect(result).toEqual({
+        items: [e, f],
+        hasMore: false,
+        hasPrev: true,
+      })
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cursor: { id: 'id-d' },
+          skip: 1,
+          take: 3,
+        }),
+      )
+    })
+
+    it('slices lookahead BEFORE reversing on backwards pagination so closest item to beforeId is preserved', async () => {
+      // Full dataset ascending: [A, B, C, D, E, F], pageSize = 2, beforeId = E.
+      // Query runs descending before E with take = 3 -> DB returns [D, C, B].
+      // Extra lookahead item is B; actual previous page must be [C, D] with hasPrev=true.
+      const b = makeStation('id-b', 'B')
+      const c = makeStation('id-c', 'C')
+      const d = makeStation('id-d', 'D')
+      findManyMock.mockResolvedValue([d, c, b])
+
+      const result = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-e',
+        sortBy: 'name',
+        order: 'asc',
+      })
+
+      expect(result).toEqual({
+        items: [c, d],
+        hasMore: true,
+        hasPrev: true,
+      })
+      expect(findManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ name: 'desc' }, { id: 'desc' }],
+          cursor: { id: 'id-e' },
+          skip: 1,
+          take: 3,
+        }),
+      )
+    })
+
+    it('handles backwards navigation reaching the very first page (exact pageSize rows)', async () => {
+      // Before C in [A, B, C, D], DB descending returns [B, A].
+      const a = makeStation('id-a', 'A')
+      const b = makeStation('id-b', 'B')
+      findManyMock.mockResolvedValue([b, a])
+
+      const result = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-c',
+        sortBy: 'name',
+        order: 'asc',
+      })
+
+      expect(result).toEqual({
+        items: [a, b],
+        hasMore: true,
+        hasPrev: false,
+      })
+    })
+
+    it('handles backwards navigation with fewer than pageSize rows or empty result', async () => {
+      const a = makeStation('id-a', 'A')
+      findManyMock.mockResolvedValueOnce([a]).mockResolvedValueOnce([])
+
+      const partial = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-b',
+        sortBy: 'name',
+        order: 'asc',
+      })
+      expect(partial).toEqual({ items: [a], hasMore: true, hasPrev: false })
+
+      const empty = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-a',
+        sortBy: 'name',
+        order: 'asc',
+      })
+      expect(empty).toEqual({ items: [], hasMore: false, hasPrev: false })
+    })
+
+    it('maps Prisma P2025 record-not-found on cursor to InvalidCursorError', async () => {
+      findManyMock.mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }))
+
+      await expect(
+        getStationsPaginated({
+          pageSize: 20,
+          cursorId: 'missing-id',
+          sortBy: 'name',
+          order: 'asc',
+        }),
+      ).rejects.toBeInstanceOf(InvalidCursorError)
+    })
+  })
+})

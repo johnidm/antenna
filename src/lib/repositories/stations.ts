@@ -21,9 +21,30 @@ interface PaginatedStationsResult {
   hasPrev: boolean
 }
 
+export class InvalidCursorError extends Error {
+  constructor(message = 'Invalid cursor') {
+    super(message)
+    this.name = 'InvalidCursorError'
+  }
+}
+
+function isRecordNotFoundError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2025'
+  )
+}
+
 export async function getRandomStations(take = 20) {
+  if (take <= 0) return []
+
   const count = await db.radioStation.count()
-  const randomSkip = Math.floor(Math.random() * (count - take))
+  if (count === 0) return []
+
+  const maxSkip = Math.max(0, count - take)
+  const randomSkip = maxSkip === 0 ? 0 : Math.floor(Math.random() * (maxSkip + 1))
 
   return db.radioStation.findMany({
     skip: randomSkip,
@@ -68,27 +89,38 @@ export async function getStationsPaginated(
 
   const activeCursorId = isBackwards ? beforeId : cursorId
 
-  const items = await db.radioStation.findMany({
-    where: {
-      ...(query !== undefined && query !== '' && {
-        name: { contains: query, mode: 'insensitive' },
-      }),
-      ...(country !== undefined && { country }),
-      ...(language !== undefined && { language }),
-      ...(tag !== undefined && { tags: { has: tag } }),
-    },
-    orderBy,
-    ...(activeCursorId !== undefined && { cursor: { id: activeCursorId }, skip: 1 }),
-    take: pageSize + 1,
-  })
+  let items: Awaited<ReturnType<typeof db.radioStation.findMany>>
+  try {
+    items = await db.radioStation.findMany({
+      where: {
+        ...(query !== undefined && query !== '' && {
+          name: { contains: query, mode: 'insensitive' },
+        }),
+        ...(country !== undefined && { country }),
+        ...(language !== undefined && { language }),
+        ...(tag !== undefined && { tags: { has: tag } }),
+      },
+      orderBy,
+      ...(activeCursorId !== undefined && { cursor: { id: activeCursorId }, skip: 1 }),
+      take: pageSize + 1,
+    })
+  } catch (error) {
+    if (activeCursorId !== undefined && isRecordNotFoundError(error)) {
+      throw new InvalidCursorError()
+    }
+    throw error
+  }
 
-  const orderedItems = isBackwards ? [...items].reverse() : items
+  const hasExtra = items.length > pageSize
+  const pageItems = isBackwards
+    ? items.slice(0, pageSize).reverse()
+    : items.slice(0, pageSize)
 
-  const hasMore = isBackwards ? orderedItems.length > 0 : orderedItems.length > pageSize
-  const hasPrev = isBackwards ? orderedItems.length > pageSize : cursorId !== undefined
+  const hasMore = isBackwards ? pageItems.length > 0 : hasExtra
+  const hasPrev = isBackwards ? hasExtra : cursorId !== undefined && pageItems.length > 0
 
   return {
-    items: orderedItems.slice(0, pageSize),
+    items: pageItems,
     hasMore,
     hasPrev,
   }
