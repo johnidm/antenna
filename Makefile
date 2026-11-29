@@ -1,4 +1,4 @@
-.PHONY: install update-deps dev build preview test knip db-up db-down db-reset migrate migrate-deploy populate generate seed clean reset all
+.PHONY: install update-deps dev build preview typecheck test knip db-up db-down db-reset migrate migrate-deploy populate generate seed clean reset all
 
 install:
 	pnpm install --frozen-lockfile
@@ -15,6 +15,9 @@ build:
 
 preview:
 	pnpm preview
+
+typecheck:
+	pnpm typecheck
 
 test:
 	pnpm test
