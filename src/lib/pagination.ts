@@ -1,9 +1,29 @@
 export const DEFAULT_PAGE_SIZE = 20
 export const MAX_PAGE_SIZE = 100
 
+const MAX_CURSOR_LENGTH = 128
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
+const DECODED_CURSOR_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+
 export const encodeCursor = (id: string): string => btoa(id)
 
-export const decodeCursor = (cursor: string): string => atob(cursor)
+export const decodeCursor = (cursor: string): string => {
+  if (
+    typeof cursor !== 'string' ||
+    cursor.length === 0 ||
+    cursor.length > MAX_CURSOR_LENGTH ||
+    !BASE64_PATTERN.test(cursor)
+  ) {
+    throw new Error('Invalid cursor')
+  }
+
+  const decoded = atob(cursor)
+  if (!DECODED_CURSOR_ID_PATTERN.test(decoded)) {
+    throw new Error('Invalid cursor')
+  }
+
+  return decoded
+}
 
 export const buildNextPageUrl = (currentUrl: URL, nextCursor: string | null): string | null => {
   if (!nextCursor) return null

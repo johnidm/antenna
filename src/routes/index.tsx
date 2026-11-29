@@ -7,6 +7,7 @@ import { usePlayer, type Station } from '@/lib/playerContext'
 import { useSearch } from '@/lib/searchContext'
 import { InlinePlayer } from '@/components/InlinePlayer'
 import { PAGE_SIZE } from '@/lib/constants/pagination'
+import { toSafeHttpUrl } from '@/lib/validation'
 
 export const Route = createFileRoute('/')({
   component: StationsPage,
@@ -266,6 +267,7 @@ function StationsPage() {
             {items.map((station) => {
               const isActive = currentStation?.id === station.id
               const isPlayable = !!station.streamUrl
+              const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
               const selectStation = () => {
                 if (!isPlayable) return
                 setCurrentStation(station)
@@ -344,7 +346,7 @@ function StationsPage() {
                       </p>
                     )}
 
-                    {(isPlayable || station.homepageUrl) && (
+                    {(isPlayable || safeHomepageUrl) && (
                       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                         {isPlayable ? (
                           <InlinePlayer src={station.streamUrl!} />
@@ -354,9 +356,9 @@ function StationsPage() {
                           </span>
                         )}
 
-                        {station.homepageUrl && (
+                        {safeHomepageUrl && (
                           <a
-                            href={station.homepageUrl}
+                            href={safeHomepageUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}

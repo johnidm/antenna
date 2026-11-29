@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { getRequestUrl } from '@tanstack/react-start/server'
-import { getStationsPaginated } from '@/lib/repositories/stations'
+import { InvalidCursorError, getStationsPaginated } from '@/lib/repositories/stations'
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
@@ -10,6 +10,7 @@ import {
   buildPrevPageUrl,
   type PaginatedResponse,
 } from '@/lib/pagination'
+import { clampPageSize } from '@/lib/validation'
 import type { RadioStationModel as RadioStation } from '../../../../generated/prisma/models/RadioStation.js'
 
 const SORT_FIELDS = ['name', 'country'] as const
@@ -28,11 +29,7 @@ export const Route = createFileRoute('/api/radio/stations')({
         const cursorParam = sp.get('cursor') ?? undefined
         const beforeParam = sp.get('before') ?? undefined
 
-        const rawPageSize = Number(sp.get('pageSize') ?? DEFAULT_PAGE_SIZE)
-        const pageSize = Math.min(
-          Math.max(1, Number.isNaN(rawPageSize) ? DEFAULT_PAGE_SIZE : rawPageSize),
-          MAX_PAGE_SIZE,
-        )
+        const pageSize = clampPageSize(sp.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
 
         const sortByParam = sp.get('sortBy') ?? 'name'
         const sortBy: SortField = (SORT_FIELDS as readonly string[]).includes(sortByParam)
@@ -66,16 +63,30 @@ export const Route = createFileRoute('/api/radio/stations')({
           }
         }
 
-        const { items: page, hasMore, hasPrev } = await getStationsPaginated({
-          pageSize,
-          cursorId,
-          beforeId,
-          sortBy: sortBy as 'name' | 'country',
-          order: order as 'asc' | 'desc',
-          country,
-          language,
-          tag,
-        })
+        let page: RadioStation[]
+        let hasMore: boolean
+        let hasPrev: boolean
+        try {
+          const result = await getStationsPaginated({
+            pageSize,
+            cursorId,
+            beforeId,
+            sortBy,
+            order,
+            country,
+            language,
+            tag,
+          })
+          page = result.items
+          hasMore = result.hasMore
+          hasPrev = result.hasPrev
+        } catch (error) {
+          if (error instanceof InvalidCursorError) {
+            return Response.json({ error: 'Invalid cursor' }, { status: 400 })
+          }
+          console.error('[GET /api/radio/stations] Failed to load stations:', error)
+          return Response.json({ error: 'Internal server error' }, { status: 500 })
+        }
 
         const lastItem = page[page.length - 1]
         const firstItem = page[0]

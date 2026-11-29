@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useAudio } from '@/lib/useAudio'
 import { usePlayer } from '@/lib/playerContext'
+import { toSafeHttpUrl } from '@/lib/validation'
 
 export function Player() {
   const { currentStation, playPrev, playNext, loading, atStart, atEnd, playRequestTick } = usePlayer()
@@ -37,6 +38,7 @@ export function Player() {
 
   if (!currentStation) return null
 
+  const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
   const title = currentStation.name.toUpperCase()
   const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS').toUpperCase().replace(/\s+/g, '_')
   const statusLabel = error ? 'UNAVAILABLE' : isBuffering ? 'BUFFERING' : isPlaying ? 'LIVE' : 'READY'
@@ -98,9 +100,9 @@ export function Player() {
                 >
                   {title}
                 </p>
-                {currentStation.homepageUrl && (
+                {safeHomepageUrl && (
                   <a
-                    href={currentStation.homepageUrl}
+                    href={safeHomepageUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Open ${currentStation.name} homepage`}

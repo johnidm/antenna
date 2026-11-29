@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { createServerFn } from '@tanstack/react-start'
 import { getNextStation, getPreviousStation } from '@/lib/repositories/stations'
+import { validateStationIdInput } from '@/lib/validation'
 
 export type Station = {
   id: string
@@ -14,11 +15,11 @@ export type Station = {
 }
 
 const fetchNextStation = createServerFn({ method: 'GET' })
-  .inputValidator((data: { id: string }) => data)
+  .inputValidator(validateStationIdInput)
   .handler(({ data }) => getNextStation(data.id))
 
 const fetchPreviousStation = createServerFn({ method: 'GET' })
-  .inputValidator((data: { id: string }) => data)
+  .inputValidator(validateStationIdInput)
   .handler(({ data }) => getPreviousStation(data.id))
 
 type PlayerContextValue = {

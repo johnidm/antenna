@@ -1,13 +1,11 @@
 import { createServerFn } from '@tanstack/react-start'
 import { db } from '@/lib/db'
-import { getRandomStations, getStationsPaginated } from '@/lib/repositories/stations'
-
-type FetchStationsInput = {
-  query?: string
-  cursorId?: string
-  pageSize?: number
-  country?: string
-}
+import {
+  InvalidCursorError,
+  getRandomStations,
+  getStationsPaginated,
+} from '@/lib/repositories/stations'
+import { validateFetchStationsInput } from '@/lib/validation'
 
 export const fetchStationCount = createServerFn({ method: 'GET' }).handler(async () => {
   return db.radioStation.count()
@@ -24,15 +22,13 @@ export const fetchCountries = createServerFn({ method: 'GET' }).handler(async ()
 })
 
 export const fetchStations = createServerFn({ method: 'GET' })
-  .inputValidator((data: FetchStationsInput) => data)
+  .inputValidator(validateFetchStationsInput)
   .handler(async ({ data }) => {
     try {
-      const query = data.query?.trim() || undefined
-      const country = data.country?.trim() || undefined
-      const pageSize = data.pageSize ?? 20
+      const { query, country, cursorId, pageSize } = data
 
       // No query, no country filter, no pagination cursor => random stations (discovery mode)
-      if (!query && !country && !data.cursorId) {
+      if (!query && !country && !cursorId) {
         const items = await getRandomStations(pageSize)
         return {
           ok: true as const,
@@ -45,7 +41,7 @@ export const fetchStations = createServerFn({ method: 'GET' })
       const result = await getStationsPaginated({
         query,
         country,
-        cursorId: data.cursorId,
+        cursorId,
         pageSize,
         sortBy: 'name',
         order: 'asc',
@@ -57,9 +53,16 @@ export const fetchStations = createServerFn({ method: 'GET' })
         hasPrev: result.hasPrev,
       }
     } catch (e) {
+      if (e instanceof InvalidCursorError) {
+        return {
+          ok: false as const,
+          error: 'Invalid cursor',
+        }
+      }
+      console.error('[fetchStations] Failed to load stations:', e)
       return {
         ok: false as const,
-        error: e instanceof Error ? e.message : 'Unknown error',
+        error: 'Failed to load stations',
       }
     }
   })
