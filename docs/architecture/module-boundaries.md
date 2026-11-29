@@ -12,7 +12,7 @@ This document maps the **implemented module boundaries and enforced dependency r
 | **Server Infrastructure** (`src/server/db.ts`) | `db.ts` | Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with `DATABASE_URL` validation and env-tunable `pg.Pool` limits. **Server-only.** |
 | **Repositories** (`src/server/repositories/`) | `stations.repo.ts` (+ unit tests) | All Prisma / PostgreSQL queries (`countStations`, `listDistinctCountries`, `getRandomStations`, `getStationsPaginated`). **Sole importer of `src/server/db.ts`.** |
 | **Services** (`src/server/services/`) | `stations.service.ts` (+ unit tests) | Station business logic (discovery vs paginated listing, safe error mapping) shared by UI RPCs and REST API. |
-| **Server Functions** (`src/server/functions/`) | `stations.fn.ts` | TanStack Start `createServerFn` RPC boundaries with runtime input validation and `Cache-Control` headers. |
+| **Server Functions** (`src/server/functions/`) | `stations.fn.ts` | TanStack Start `createServerFn` RPC boundaries with runtime input validation. Cache headers live on REST handlers / route `headers()`, not here (loader calls would stamp SSR HTML). |
 | **HTTP API Handlers** (`src/server/handlers/`) | `stations.api.ts` (+ unit tests) | HTTP parsing, validation, response serialization, and headers for `GET /api/radio/stations`. |
 | **Routes** (`src/routes/`, `src/router.tsx`) | `router.tsx`, `__root.tsx`, `index.tsx`, `about.tsx`, `api/radio/stations.ts` | Thin route adapters: URL search validation, SSR loaders, and feature view composition. |
 | **Stations Feature** (`src/features/stations/`) | `search.ts` (+ test), `components/{CountryFilterBar,StationAvatar,StationCard,StationGrid}.tsx` | Station discovery UI and URL search param parsing. |

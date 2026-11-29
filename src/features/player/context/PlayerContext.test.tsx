@@ -171,4 +171,58 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
     consoleErrorSpy.mockRestore()
   })
+
+  it('discards stale playNext results when the queue is replaced mid-fetch', async () => {
+    const brazilEnd = makeStation('br-1', 'Brazil FM')
+    const japanStart = makeStation('jp-1', 'Tokyo FM')
+    const staleContinuation = makeStation('br-2', 'Brazil Two')
+
+    let resolveFetch: ((value: unknown) => void) | undefined
+    fetchStationsMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+
+    act(() => {
+      latestPlayer.setQueue([brazilEnd], {
+        query: undefined,
+        country: 'Brazil',
+        hasMore: true,
+        lastCursorId: brazilEnd.id,
+      })
+      latestPlayer.setCurrentStation(brazilEnd)
+    })
+
+    let playNextPromise: Promise<void>
+    act(() => {
+      playNextPromise = latestPlayer.playNext()
+    })
+
+    expect(latestPlayer.loading).toBe(true)
+
+    act(() => {
+      latestPlayer.setQueue([japanStart], {
+        country: 'Japan',
+        hasMore: false,
+        lastCursorId: japanStart.id,
+      })
+      latestPlayer.setCurrentStation(japanStart)
+    })
+
+    await act(async () => {
+      resolveFetch?.({
+        ok: true,
+        items: [staleContinuation],
+        hasMore: false,
+        hasPrev: true,
+      })
+      await playNextPromise
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe('jp-1')
+    expect(latestPlayer.atEnd).toBe(true)
+    expect(latestPlayer.loading).toBe(false)
+  })
 })

@@ -1,5 +1,4 @@
 import { createServerFn } from '@tanstack/react-start'
-import { setResponseHeader } from '@tanstack/react-start/server'
 import { validateFetchStationsInput } from '@/domain/station'
 import {
   getCountries,
@@ -7,15 +6,15 @@ import {
   listStationsForUi,
 } from '@/server/services/stations.service'
 
-const METADATA_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+// Intentionally no Cache-Control here: these RPCs are also called from page loaders
+// during SSR, and setResponseHeader would stamp the HTML document response.
+// Cache HTTP responses at the REST handler / route `headers()` layer instead.
 
 export const fetchStationCount = createServerFn({ method: 'GET' }).handler(async () => {
-  setResponseHeader('Cache-Control', METADATA_CACHE_CONTROL)
   return getStationCount()
 })
 
 export const fetchCountries = createServerFn({ method: 'GET' }).handler(async () => {
-  setResponseHeader('Cache-Control', METADATA_CACHE_CONTROL)
   return getCountries()
 })
 

@@ -37,7 +37,7 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 - `src/server/db.ts` — Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with explicit `DATABASE_URL` check and env-tunable `pg.Pool` config (`PG_POOL_MAX`, `PG_IDLE_TIMEOUT_MS`, `PG_CONN_TIMEOUT_MS`). **Server-only.**
 - `src/server/repositories/stations.repo.ts` — All Prisma queries (`countStations`, `listDistinctCountries`, `TABLESAMPLE`-backed `getRandomStations`, `getStationsPaginated`). **Sole importer of `src/server/db.ts`.**
 - `src/server/services/stations.service.ts` — Station business logic and error sanitization shared by UI RPCs and REST API. **Server-only.**
-- `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`) with runtime input validation and `Cache-Control` metadata headers.
+- `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`) with runtime input validation. (No `Cache-Control` here — those headers would leak onto SSR HTML when loaders call these RPCs; cache at REST/`headers()` instead.)
 - `src/server/handlers/stations.api.ts` — HTTP handler for `GET /api/radio/stations` (`q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`, `Cache-Control`, CORS).
 - `src/features/stations/` — Discovery UI (`CountryFilterBar`, `StationGrid`, `StationCard`, `StationAvatar`) and URL search parser (`search.ts`).
 - `src/features/player/` — Audio player (`PlayerContext` with filtered queue navigation + next-page continuation, `useAudio`, `audioRegistry`, `Player`, independent retryable `InlinePlayer`).

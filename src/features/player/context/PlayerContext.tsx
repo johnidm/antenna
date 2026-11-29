@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { fetchStations } from '@/server/functions/stations.fn'
@@ -34,6 +34,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueueState] = useState<Station[]>([])
   const [queueMeta, setQueueMeta] = useState<PlayerQueueMeta>(EMPTY_META)
   const [loading, setLoading] = useState(false)
+  const queueGenerationRef = useRef(0)
 
   const currentIndex = currentStation
     ? queue.findIndex((station) => station.id === currentStation.id)
@@ -51,6 +52,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setQueue = useCallback((playableStations: Station[], meta: PlayerQueueMeta) => {
+    queueGenerationRef.current += 1
+    setLoading(false)
     setQueueState(playableStations.filter((station) => Boolean(station.streamUrl)))
     setQueueMeta(meta)
   }, [])
@@ -80,6 +83,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     if (!queueMeta.hasMore || !queueMeta.lastCursorId) return
 
+    const generation = queueGenerationRef.current
     setLoading(true)
     try {
       let cursorId: string | undefined = queueMeta.lastCursorId
@@ -96,6 +100,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             pageSize: UI_PAGE_SIZE,
           },
         })
+
+        if (generation !== queueGenerationRef.current) return
 
         if (!res.ok) {
           console.error('[PlayerProvider.playNext] Failed to load next page:', res.error)
@@ -116,6 +122,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (appendedPlayable.length > 0) break
       }
 
+      if (generation !== queueGenerationRef.current) return
+
       setQueueMeta((prev) => ({
         ...prev,
         hasMore,
@@ -127,9 +135,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setCurrentStationState(appendedPlayable[0])
       }
     } catch (error) {
+      if (generation !== queueGenerationRef.current) return
       console.error('[PlayerProvider.playNext] Unexpected error loading next page:', error)
     } finally {
-      setLoading(false)
+      if (generation === queueGenerationRef.current) {
+        setLoading(false)
+      }
     }
   }, [currentIndex, currentStation, loading, queue, queueMeta])
 
