@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/johnidm/antenna/compare/antenna-v0.1.4...antenna-v0.1.5) (2026-11-29)
+
+
+### Build System
+
+* bump app dependencies and migrate createServerFn validator ([7647f49](https://github.com/johnidm/antenna/commit/7647f49ef964cd67691765a6aa689323b77014cf))
+* bump app dependencies and migrate createServerFn validator ([810849c](https://github.com/johnidm/antenna/commit/810849c1b153c2e90ed2ebe5e832ca6c9bf75402))
+
 ## [0.1.4](https://github.com/johnidm/antenna/compare/antenna-v0.1.3...antenna-v0.1.4) (2026-11-29)
 
 
