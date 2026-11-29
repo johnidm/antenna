@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
 import Avatar from 'boring-avatars'
-import { fetchStations, fetchCountries, fetchStationCount } from '@/lib/services/stations'
-import { usePlayer, type Station } from '@/lib/playerContext'
+import { fetchStations, fetchCountries, fetchStationCount } from '@/server/functions/stations.fn'
+import { usePlayer } from '@/lib/playerContext'
 import { useSearch } from '@/lib/searchContext'
 import { InlinePlayer } from '@/components/InlinePlayer'
-import { PAGE_SIZE } from '@/lib/constants/pagination'
-import { toSafeHttpUrl } from '@/lib/validation'
+import { UI_PAGE_SIZE } from '@/domain/pagination'
+import { toSafeHttpUrl, type Station } from '@/domain/station'
 
 export const Route = createFileRoute('/')({
   component: StationsPage,
@@ -50,7 +50,7 @@ function StationsPage() {
           query,
           country: country ?? undefined,
           cursorId,
-          pageSize: PAGE_SIZE,
+          pageSize: UI_PAGE_SIZE,
         },
       })
       if (id !== requestIdRef.current) return // stale response
@@ -62,7 +62,7 @@ function StationsPage() {
         return
       }
 
-      const newItems = res.items as Station[]
+      const newItems = res.items
       setItems((prev) => (isInitial ? newItems : [...prev, ...newItems]))
       setHasMore(res.hasMore)
     } catch (e) {

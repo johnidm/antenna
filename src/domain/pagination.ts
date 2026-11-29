@@ -1,9 +1,38 @@
-export const DEFAULT_PAGE_SIZE = 20
+export const API_DEFAULT_PAGE_SIZE = 20
+export const UI_PAGE_SIZE = 32
 export const MAX_PAGE_SIZE = 100
+
+export class InvalidCursorError extends Error {
+  constructor(message = 'Invalid cursor') {
+    super(message)
+    this.name = 'InvalidCursorError'
+  }
+}
 
 const MAX_CURSOR_LENGTH = 128
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
-const DECODED_CURSOR_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+const SAFE_STATION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+
+export function isValidStationId(value: unknown): value is string {
+  return typeof value === 'string' && SAFE_STATION_ID_PATTERN.test(value)
+}
+
+export function clampPageSize(
+  raw: unknown,
+  defaultSize = API_DEFAULT_PAGE_SIZE,
+  maxSize = MAX_PAGE_SIZE,
+): number {
+  if (raw === undefined || raw === null || raw === '') {
+    return defaultSize
+  }
+
+  const parsed = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(parsed)) {
+    return defaultSize
+  }
+
+  return Math.min(Math.max(1, Math.trunc(parsed)), maxSize)
+}
 
 export const encodeCursor = (id: string): string => btoa(id)
 
@@ -14,12 +43,18 @@ export const decodeCursor = (cursor: string): string => {
     cursor.length > MAX_CURSOR_LENGTH ||
     !BASE64_PATTERN.test(cursor)
   ) {
-    throw new Error('Invalid cursor')
+    throw new InvalidCursorError()
   }
 
-  const decoded = atob(cursor)
-  if (!DECODED_CURSOR_ID_PATTERN.test(decoded)) {
-    throw new Error('Invalid cursor')
+  let decoded: string
+  try {
+    decoded = atob(cursor)
+  } catch {
+    throw new InvalidCursorError()
+  }
+
+  if (!isValidStationId(decoded)) {
+    throw new InvalidCursorError()
   }
 
   return decoded

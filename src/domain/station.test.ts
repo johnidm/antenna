@@ -1,29 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clampPageSize,
+  MAX_FILTER_LENGTH,
+  MAX_QUERY_LENGTH,
+  normalizeOptionalText,
+  parseOrder,
+  parseSortField,
   toSafeHttpUrl,
   validateFetchStationsInput,
   validateStationIdInput,
-} from '@/lib/validation'
+} from '@/domain/station'
 
-describe('validation helpers', () => {
-  describe('clampPageSize', () => {
-    it('falls back to default for missing, empty, or non-finite values', () => {
-      expect(clampPageSize(undefined)).toBe(20)
-      expect(clampPageSize(null)).toBe(20)
-      expect(clampPageSize('')).toBe(20)
-      expect(clampPageSize('abc')).toBe(20)
-      expect(clampPageSize(Number.NaN)).toBe(20)
-      expect(clampPageSize(Number.POSITIVE_INFINITY)).toBe(20)
+describe('domain/station', () => {
+  describe('parseSortField & parseOrder', () => {
+    it('accepts valid sort fields and falls back to name', () => {
+      expect(parseSortField('name')).toBe('name')
+      expect(parseSortField('country')).toBe('country')
+      expect(parseSortField('invalid')).toBe('name')
+      expect(parseSortField(null)).toBe('name')
+      expect(parseSortField(undefined)).toBe('name')
     })
 
-    it('clamps out-of-range and fractional numbers strictly to [1, maxSize]', () => {
-      expect(clampPageSize(-10)).toBe(1)
-      expect(clampPageSize(0)).toBe(1)
-      expect(clampPageSize('1')).toBe(1)
-      expect(clampPageSize(32.9)).toBe(32)
-      expect(clampPageSize(100)).toBe(100)
-      expect(clampPageSize(1000000)).toBe(100)
+    it('accepts valid orders and falls back to asc', () => {
+      expect(parseOrder('asc')).toBe('asc')
+      expect(parseOrder('desc')).toBe('desc')
+      expect(parseOrder('random')).toBe('asc')
+      expect(parseOrder(null)).toBe('asc')
+      expect(parseOrder(undefined)).toBe('asc')
+    })
+  })
+
+  describe('normalizeOptionalText', () => {
+    it('trims, bounds, and drops blank values', () => {
+      expect(normalizeOptionalText(undefined, MAX_QUERY_LENGTH)).toBeUndefined()
+      expect(normalizeOptionalText(null, MAX_QUERY_LENGTH)).toBeUndefined()
+      expect(normalizeOptionalText('   ', MAX_QUERY_LENGTH)).toBeUndefined()
+      expect(normalizeOptionalText('  rock  ', MAX_QUERY_LENGTH)).toBe('rock')
+      expect(normalizeOptionalText('a'.repeat(150), MAX_FILTER_LENGTH)).toHaveLength(100)
     })
   })
 
@@ -39,18 +51,15 @@ describe('validation helpers', () => {
     })
 
     it('trims, bounds, and clamps valid fields', () => {
-      const longQuery = 'a'.repeat(250)
-      const longCountry = 'b'.repeat(150)
-
       const result = validateFetchStationsInput({
-        query: `  ${longQuery}  `,
-        country: `  ${longCountry}  `,
+        query: `  ${'a'.repeat(250)}  `,
+        country: `  ${'b'.repeat(150)}  `,
         cursorId: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
         pageSize: 10000,
       })
 
-      expect(result.query).toHaveLength(200)
-      expect(result.country).toHaveLength(100)
+      expect(result.query).toHaveLength(MAX_QUERY_LENGTH)
+      expect(result.country).toHaveLength(MAX_FILTER_LENGTH)
       expect(result.cursorId).toBe('01950f4b-7c1d-7a2e-8b3f-123456789abc')
       expect(result.pageSize).toBe(100)
     })

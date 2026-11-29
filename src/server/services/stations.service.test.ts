@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const {
+  countStationsMock,
+  listDistinctCountriesMock,
+  getRandomStationsMock,
+  getStationsPaginatedMock,
+  getNextStationMock,
+  getPreviousStationMock,
+} = vi.hoisted(() => ({
+  countStationsMock: vi.fn(),
+  listDistinctCountriesMock: vi.fn(),
+  getRandomStationsMock: vi.fn(),
+  getStationsPaginatedMock: vi.fn(),
+  getNextStationMock: vi.fn(),
+  getPreviousStationMock: vi.fn(),
+}))
+
+vi.mock('@/server/repositories/stations.repo', () => ({
+  countStations: countStationsMock,
+  listDistinctCountries: listDistinctCountriesMock,
+  getRandomStations: getRandomStationsMock,
+  getStationsPaginated: getStationsPaginatedMock,
+  getNextStation: getNextStationMock,
+  getPreviousStation: getPreviousStationMock,
+}))
+
+import { InvalidCursorError } from '@/domain/pagination'
+import {
+  getCountries,
+  getStationCount,
+  listStationsForApi,
+  listStationsForUi,
+} from '@/server/services/stations.service'
+
+describe('stations service', () => {
+  beforeEach(() => {
+    countStationsMock.mockReset()
+    listDistinctCountriesMock.mockReset()
+    getRandomStationsMock.mockReset()
+    getStationsPaginatedMock.mockReset()
+    getNextStationMock.mockReset()
+    getPreviousStationMock.mockReset()
+  })
+
+  it('delegates count and countries to repository', async () => {
+    countStationsMock.mockResolvedValue(1234)
+    listDistinctCountriesMock.mockResolvedValue(['Brazil', 'Germany'])
+
+    await expect(getStationCount()).resolves.toBe(1234)
+    await expect(getCountries()).resolves.toEqual(['Brazil', 'Germany'])
+  })
+
+  it('uses discovery random mode when query, country, and cursorId are absent', async () => {
+    getRandomStationsMock.mockResolvedValue([])
+
+    const result = await listStationsForUi({ pageSize: 32 })
+
+    expect(result).toEqual({
+      ok: true,
+      items: [],
+      hasMore: false,
+      hasPrev: false,
+    })
+    expect(getRandomStationsMock).toHaveBeenCalledWith(32)
+    expect(getStationsPaginatedMock).not.toHaveBeenCalled()
+  })
+
+  it('uses paginated sorted search when query or country is provided', async () => {
+    getStationsPaginatedMock.mockResolvedValue({
+      items: [],
+      hasMore: true,
+      hasPrev: false,
+    })
+
+    const result = await listStationsForUi({
+      query: 'rock',
+      country: 'Brazil',
+      pageSize: 32,
+    })
+
+    expect(result).toEqual({
+      ok: true,
+      items: [],
+      hasMore: true,
+      hasPrev: false,
+    })
+    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
+      query: 'rock',
+      country: 'Brazil',
+      cursorId: undefined,
+      pageSize: 32,
+      sortBy: 'name',
+      order: 'asc',
+    })
+  })
+
+  it('sanitizes database errors and never exposes internal messages to clients', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getStationsPaginatedMock.mockRejectedValue(
+      new Error('prisma: connection refused at postgresql://user:secret@db.internal:5432/antenna'),
+    )
+
+    const result = await listStationsForUi({ query: 'rock', pageSize: 20 })
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'Failed to load stations',
+    })
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+    consoleErrorSpy.mockRestore()
+  })
+
+  it('maps InvalidCursorError to safe Invalid cursor response', async () => {
+    getStationsPaginatedMock.mockRejectedValue(new InvalidCursorError())
+
+    const result = await listStationsForUi({
+      cursorId: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
+      pageSize: 20,
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      error: 'Invalid cursor',
+    })
+  })
+
+  it('delegates API listing directly to getStationsPaginated', async () => {
+    getStationsPaginatedMock.mockResolvedValue({ items: [], hasMore: false, hasPrev: false })
+
+    const res = await listStationsForApi({
+      pageSize: 20,
+      sortBy: 'name',
+      order: 'asc',
+      query: 'jazz',
+    })
+
+    expect(res).toEqual({ items: [], hasMore: false, hasPrev: false })
+    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
+      pageSize: 20,
+      sortBy: 'name',
+      order: 'asc',
+      query: 'jazz',
+    })
+  })
+})

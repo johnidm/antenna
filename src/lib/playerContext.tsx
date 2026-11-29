@@ -1,26 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { createServerFn } from '@tanstack/react-start'
-import { getNextStation, getPreviousStation } from '@/lib/repositories/stations'
-import { validateStationIdInput } from '@/lib/validation'
-
-export type Station = {
-  id: string
-  name: string
-  country: string | null
-  language: string | null
-  streamUrl: string | null
-  homepageUrl: string | null
-  logoUrl: string | null
-  tags: string[]
-}
-
-const fetchNextStation = createServerFn({ method: 'GET' })
-  .inputValidator(validateStationIdInput)
-  .handler(({ data }) => getNextStation(data.id))
-
-const fetchPreviousStation = createServerFn({ method: 'GET' })
-  .inputValidator(validateStationIdInput)
-  .handler(({ data }) => getPreviousStation(data.id))
+import { fetchNextStation, fetchPreviousStation } from '@/server/functions/stations.fn'
+import type { Station } from '@/domain/station'
 
 type PlayerContextValue = {
   currentStation: Station | null
@@ -62,7 +42,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       const prev = await fetchPreviousStation({ data: { id: currentStation.id } })
       if (prev) {
-        setCurrentStationState(prev as Station)
+        setCurrentStationState(prev)
         setAtEnd(false)
       } else {
         setAtStart(true)
@@ -78,7 +58,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       const next = await fetchNextStation({ data: { id: currentStation.id } })
       if (next) {
-        setCurrentStationState(next as Station)
+        setCurrentStationState(next)
         setAtStart(false)
       } else {
         setAtEnd(true)

@@ -1,9 +1,8 @@
-import { db } from '@/lib/db'
+import { getDb } from '@/server/db'
+import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
+import type { Order, SortField, Station } from '@/domain/station'
 
-type SortField = 'name' | 'country'
-type Order = 'asc' | 'desc'
-
-interface GetStationsPaginatedOptions {
+export interface GetStationsPaginatedOptions {
   pageSize: number
   cursorId?: string
   beforeId?: string
@@ -15,17 +14,10 @@ interface GetStationsPaginatedOptions {
   tag?: string
 }
 
-interface PaginatedStationsResult {
-  items: Awaited<ReturnType<typeof db.radioStation.findMany>>
+export interface PaginatedStationsResult {
+  items: Station[]
   hasMore: boolean
   hasPrev: boolean
-}
-
-export class InvalidCursorError extends Error {
-  constructor(message = 'Invalid cursor') {
-    super(message)
-    this.name = 'InvalidCursorError'
-  }
 }
 
 function isRecordNotFoundError(error: unknown): boolean {
@@ -37,9 +29,24 @@ function isRecordNotFoundError(error: unknown): boolean {
   )
 }
 
-export async function getRandomStations(take = 20) {
+export async function countStations(): Promise<number> {
+  return getDb().radioStation.count()
+}
+
+export async function listDistinctCountries(): Promise<string[]> {
+  const rows = await getDb().radioStation.findMany({
+    where: { country: { not: null } },
+    select: { country: true },
+    distinct: ['country'],
+    orderBy: { country: 'asc' },
+  })
+  return rows.map((row) => row.country as string)
+}
+
+export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<Station[]> {
   if (take <= 0) return []
 
+  const db = getDb()
   const count = await db.radioStation.count()
   if (count === 0) return []
 
@@ -52,8 +59,8 @@ export async function getRandomStations(take = 20) {
   })
 }
 
-export async function getNextStation(id: string) {
-  return db.radioStation.findFirst({
+export async function getNextStation(id: string): Promise<Station | null> {
+  return getDb().radioStation.findFirst({
     where: {
       id: { gt: id },
       streamUrl: { not: null },
@@ -62,8 +69,8 @@ export async function getNextStation(id: string) {
   })
 }
 
-export async function getPreviousStation(id: string) {
-  return db.radioStation.findFirst({
+export async function getPreviousStation(id: string): Promise<Station | null> {
+  return getDb().radioStation.findFirst({
     where: {
       id: { lt: id },
       streamUrl: { not: null },
@@ -73,7 +80,7 @@ export async function getPreviousStation(id: string) {
 }
 
 export async function getStationsPaginated(
-  options: GetStationsPaginatedOptions
+  options: GetStationsPaginatedOptions,
 ): Promise<PaginatedStationsResult> {
   const { pageSize, cursorId, beforeId, sortBy, order, query, country, language, tag } = options
 
@@ -89,9 +96,9 @@ export async function getStationsPaginated(
 
   const activeCursorId = isBackwards ? beforeId : cursorId
 
-  let items: Awaited<ReturnType<typeof db.radioStation.findMany>>
+  let items: Station[]
   try {
-    items = await db.radioStation.findMany({
+    items = await getDb().radioStation.findMany({
       where: {
         ...(query !== undefined && query !== '' && {
           name: { contains: query, mode: 'insensitive' },
@@ -112,9 +119,7 @@ export async function getStationsPaginated(
   }
 
   const hasExtra = items.length > pageSize
-  const pageItems = isBackwards
-    ? items.slice(0, pageSize).reverse()
-    : items.slice(0, pageSize)
+  const pageItems = isBackwards ? items.slice(0, pageSize).reverse() : items.slice(0, pageSize)
 
   const hasMore = isBackwards ? pageItems.length > 0 : hasExtra
   const hasPrev = isBackwards ? hasExtra : cursorId !== undefined && pageItems.length > 0

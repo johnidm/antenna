@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { useAudio } from '@/lib/useAudio'
 import { usePlayer } from '@/lib/playerContext'
-import { toSafeHttpUrl } from '@/lib/validation'
+import { toSafeHttpUrl } from '@/domain/station'
 
 export function Player() {
   const { currentStation, playPrev, playNext, loading, atStart, atEnd, playRequestTick } = usePlayer()

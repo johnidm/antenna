@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import pkg from '../../package.json' with { type: 'json' }
-import { db } from '@/lib/db'
+import { getStationCount } from '@/server/services/stations.service'
 import { AboutHero } from '@/components/features/AboutHero'
 import { AboutBio } from '@/components/features/AboutBio'
 import { AboutFooter } from '@/components/features/AboutFooter'
@@ -13,7 +13,7 @@ import { StationCountCard } from '@/components/features/StationCountCard'
 
 const getAboutData = createServerFn({ method: 'GET' }).handler(async () => {
   return {
-    count: await db.radioStation.count(),
+    count: await getStationCount(),
     version: pkg.version,
   }
 })

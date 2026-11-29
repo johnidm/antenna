@@ -6,21 +6,23 @@ const { countMock, findManyMock, findFirstMock } = vi.hoisted(() => ({
   findFirstMock: vi.fn(),
 }))
 
-vi.mock('@/lib/db', () => ({
-  db: {
+vi.mock('@/server/db', () => ({
+  getDb: () => ({
     radioStation: {
       count: countMock,
       findMany: findManyMock,
       findFirst: findFirstMock,
     },
-  },
+  }),
 }))
 
+import { InvalidCursorError } from '@/domain/pagination'
 import {
-  InvalidCursorError,
+  countStations,
   getRandomStations,
   getStationsPaginated,
-} from '@/lib/repositories/stations'
+  listDistinctCountries,
+} from '@/server/repositories/stations.repo'
 
 function makeStation(id: string, name: string) {
   return {
@@ -45,6 +47,27 @@ describe('stations repository', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  describe('countStations & listDistinctCountries', () => {
+    it('returns total station count', async () => {
+      countMock.mockResolvedValue(62023)
+      await expect(countStations()).resolves.toBe(62023)
+    })
+
+    it('returns sorted distinct non-null countries', async () => {
+      findManyMock.mockResolvedValue([{ country: 'Argentina' }, { country: 'Brazil' }])
+
+      const countries = await listDistinctCountries()
+
+      expect(countries).toEqual(['Argentina', 'Brazil'])
+      expect(findManyMock).toHaveBeenCalledWith({
+        where: { country: { not: null } },
+        select: { country: true },
+        distinct: ['country'],
+        orderBy: { country: 'asc' },
+      })
+    })
   })
 
   describe('getRandomStations', () => {
@@ -149,9 +172,6 @@ describe('stations repository', () => {
     })
 
     it('slices lookahead BEFORE reversing on backwards pagination so closest item to beforeId is preserved', async () => {
-      // Full dataset ascending: [A, B, C, D, E, F], pageSize = 2, beforeId = E.
-      // Query runs descending before E with take = 3 -> DB returns [D, C, B].
-      // Extra lookahead item is B; actual previous page must be [C, D] with hasPrev=true.
       const b = makeStation('id-b', 'B')
       const c = makeStation('id-c', 'C')
       const d = makeStation('id-d', 'D')
@@ -180,7 +200,6 @@ describe('stations repository', () => {
     })
 
     it('handles backwards navigation reaching the very first page (exact pageSize rows)', async () => {
-      // Before C in [A, B, C, D], DB descending returns [B, A].
       const a = makeStation('id-a', 'A')
       const b = makeStation('id-b', 'B')
       findManyMock.mockResolvedValue([b, a])

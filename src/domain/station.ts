@@ -1,0 +1,126 @@
+import {
+  API_DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  clampPageSize,
+  isValidStationId,
+} from '@/domain/pagination'
+
+export type Station = {
+  id: string
+  name: string
+  country: string | null
+  countryCode: string | null
+  language: string | null
+  streamUrl: string | null
+  homepageUrl: string | null
+  logoUrl: string | null
+  tags: string[]
+}
+
+const SORT_FIELDS = ['name', 'country'] as const
+const ORDER_VALUES = ['asc', 'desc'] as const
+
+export type SortField = (typeof SORT_FIELDS)[number]
+export type Order = (typeof ORDER_VALUES)[number]
+
+export const MAX_QUERY_LENGTH = 200
+export const MAX_FILTER_LENGTH = 100
+
+export type ValidatedFetchStationsInput = {
+  query?: string
+  cursorId?: string
+  pageSize: number
+  country?: string
+}
+
+export function parseSortField(raw: string | null | undefined): SortField {
+  if (raw && (SORT_FIELDS as readonly string[]).includes(raw)) {
+    return raw as SortField
+  }
+  return 'name'
+}
+
+export function parseOrder(raw: string | null | undefined): Order {
+  if (raw && (ORDER_VALUES as readonly string[]).includes(raw)) {
+    return raw as Order
+  }
+  return 'asc'
+}
+
+export function normalizeOptionalText(
+  value: string | null | undefined,
+  maxLength: number,
+): string | undefined {
+  if (value === undefined || value === null) return undefined
+  const trimmed = value.trim()
+  if (trimmed === '') return undefined
+  return trimmed.slice(0, maxLength)
+}
+
+function parseStrictOptionalText(
+  value: unknown,
+  fieldName: string,
+  maxLength: number,
+): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string') {
+    throw new Error(`Invalid ${fieldName}`)
+  }
+  return normalizeOptionalText(value, maxLength)
+}
+
+export function validateFetchStationsInput(raw: unknown): ValidatedFetchStationsInput {
+  if (raw === undefined || raw === null) {
+    return { pageSize: API_DEFAULT_PAGE_SIZE }
+  }
+
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid stations request input')
+  }
+
+  const input = raw as Record<string, unknown>
+
+  let cursorId: string | undefined
+  if (input.cursorId !== undefined && input.cursorId !== null && input.cursorId !== '') {
+    if (!isValidStationId(input.cursorId)) {
+      throw new Error('Invalid cursorId')
+    }
+    cursorId = input.cursorId
+  }
+
+  return {
+    query: parseStrictOptionalText(input.query, 'query', MAX_QUERY_LENGTH),
+    country: parseStrictOptionalText(input.country, 'country', MAX_FILTER_LENGTH),
+    cursorId,
+    pageSize: clampPageSize(input.pageSize, API_DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
+  }
+}
+
+export function validateStationIdInput(raw: unknown): { id: string } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error('Invalid station id input')
+  }
+
+  const id = (raw as Record<string, unknown>).id
+  if (!isValidStationId(id)) {
+    throw new Error('Invalid station id')
+  }
+
+  return { id }
+}
+
+export function toSafeHttpUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href
+    }
+    return null
+  } catch {
+    return null
+  }
+}
