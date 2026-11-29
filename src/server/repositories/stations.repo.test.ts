@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countMock, findManyMock } = vi.hoisted(() => ({
+const { countMock, findManyMock, queryRawMock } = vi.hoisted(() => ({
   countMock: vi.fn(),
   findManyMock: vi.fn(),
+  queryRawMock: vi.fn(),
 }))
 
 vi.mock('@/server/db', () => ({
@@ -11,6 +12,7 @@ vi.mock('@/server/db', () => ({
       count: countMock,
       findMany: findManyMock,
     },
+    $queryRaw: queryRawMock,
   }),
 }))
 
@@ -40,6 +42,7 @@ describe('stations repository', () => {
   beforeEach(() => {
     countMock.mockReset()
     findManyMock.mockReset()
+    queryRawMock.mockReset()
   })
 
   afterEach(() => {
@@ -68,12 +71,26 @@ describe('stations repository', () => {
   })
 
   describe('getRandomStations', () => {
-    it('returns empty array without querying rows when table is empty', async () => {
+    it('returns TABLESAMPLE results immediately without fallback queries when enough rows are sampled', async () => {
+      const sampled = [makeStation('1', 'Alpha'), makeStation('2', 'Beta')]
+      queryRawMock.mockResolvedValue(sampled)
+
+      const result = await getRandomStations(2)
+
+      expect(result).toEqual(sampled)
+      expect(queryRawMock).toHaveBeenCalledTimes(1)
+      expect(countMock).not.toHaveBeenCalled()
+      expect(findManyMock).not.toHaveBeenCalled()
+    })
+
+    it('returns empty array without querying rows when fallback table is empty', async () => {
+      queryRawMock.mockResolvedValue([])
       countMock.mockResolvedValue(0)
 
       const result = await getRandomStations(32)
 
       expect(result).toEqual([])
+      expect(countMock).toHaveBeenCalledWith({ where: { streamUrl: { not: null } } })
       expect(findManyMock).not.toHaveBeenCalled()
     })
 
@@ -81,38 +98,55 @@ describe('stations repository', () => {
       const result = await getRandomStations(0)
 
       expect(result).toEqual([])
+      expect(queryRawMock).not.toHaveBeenCalled()
       expect(countMock).not.toHaveBeenCalled()
       expect(findManyMock).not.toHaveBeenCalled()
     })
 
-    it('uses skip 0 when row count is smaller than take (prevents negative skip crash)', async () => {
+    it('uses skip 0 in fallback when playable count is smaller than take', async () => {
       const stations = [makeStation('1', 'Alpha'), makeStation('2', 'Beta')]
+      queryRawMock.mockResolvedValue([])
       countMock.mockResolvedValue(2)
-      findManyMock.mockResolvedValue(stations)
+      findManyMock.mockResolvedValue([...stations])
 
       const result = await getRandomStations(32)
 
-      expect(result).toEqual(stations)
-      expect(findManyMock).toHaveBeenCalledWith({ skip: 0, take: 32 })
+      expect(result).toHaveLength(2)
+      expect(result.map((s) => s.id).sort()).toEqual(['1', '2'])
+      expect(findManyMock).toHaveBeenCalledWith({
+        where: { streamUrl: { not: null } },
+        skip: 0,
+        take: 32,
+      })
     })
 
-    it('uses skip 0 when row count equals take', async () => {
+    it('uses skip 0 in fallback when playable count equals take', async () => {
+      queryRawMock.mockResolvedValue([])
       countMock.mockResolvedValue(20)
       findManyMock.mockResolvedValue([])
 
       await getRandomStations(20)
 
-      expect(findManyMock).toHaveBeenCalledWith({ skip: 0, take: 20 })
+      expect(findManyMock).toHaveBeenCalledWith({
+        where: { streamUrl: { not: null } },
+        skip: 0,
+        take: 20,
+      })
     })
 
-    it('bounds randomSkip within [0, count - take] inclusive', async () => {
+    it('bounds fallback randomSkip within [0, count - take] inclusive', async () => {
+      queryRawMock.mockResolvedValue([])
       countMock.mockResolvedValue(100)
       findManyMock.mockResolvedValue([])
       vi.spyOn(Math, 'random').mockReturnValue(0.999999)
 
       await getRandomStations(20)
 
-      expect(findManyMock).toHaveBeenCalledWith({ skip: 80, take: 20 })
+      expect(findManyMock).toHaveBeenCalledWith({
+        where: { streamUrl: { not: null } },
+        skip: 80,
+        take: 20,
+      })
     })
   })
 
@@ -237,7 +271,9 @@ describe('stations repository', () => {
     })
 
     it('maps Prisma P2025 record-not-found on cursor to InvalidCursorError', async () => {
-      findManyMock.mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }))
+      findManyMock.mockRejectedValue(
+        Object.assign(new Error('Record not found'), { code: 'P2025' }),
+      )
 
       await expect(
         getStationsPaginated({

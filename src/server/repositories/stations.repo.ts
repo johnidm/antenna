@@ -1,6 +1,6 @@
-import { getDb } from '@/server/db'
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
 import type { Order, SortField, Station } from '@/domain/station'
+import { getDb } from '@/server/db'
 
 export interface GetStationsPaginatedOptions {
   pageSize: number
@@ -43,20 +43,58 @@ export async function listDistinctCountries(): Promise<string[]> {
   return rows.map((row) => row.country as string)
 }
 
+function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = items[i]
+    items[i] = items[j]
+    items[j] = tmp
+  }
+  return items
+}
+
 export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<Station[]> {
   if (take <= 0) return []
 
   const db = getDb()
-  const count = await db.radioStation.count()
+
+  // Fast path for large tables: page-level TABLESAMPLE avoids full-table COUNT(*) and large OFFSET scans
+  const sampled = await db.$queryRaw<Station[]>`
+    SELECT
+      id,
+      name,
+      country,
+      country_code AS "countryCode",
+      language,
+      stream_url AS "streamUrl",
+      homepage_url AS "homepageUrl",
+      logo_url AS "logoUrl",
+      tags
+    FROM "radio_station" TABLESAMPLE SYSTEM (5)
+    WHERE "stream_url" IS NOT NULL
+    ORDER BY random()
+    LIMIT ${take}
+  `
+
+  if (sampled.length >= take) {
+    return sampled
+  }
+
+  // Fallback for small/sparse tables (e.g., local fixtures, test DBs)
+  const playableWhere = { streamUrl: { not: null } } as const
+  const count = await db.radioStation.count({ where: playableWhere })
   if (count === 0) return []
 
   const maxSkip = Math.max(0, count - take)
   const randomSkip = maxSkip === 0 ? 0 : Math.floor(Math.random() * (maxSkip + 1))
 
-  return db.radioStation.findMany({
+  const fallbackItems = await db.radioStation.findMany({
+    where: playableWhere,
     skip: randomSkip,
     take,
   })
+
+  return shuffleInPlace(fallbackItems)
 }
 
 export async function getStationsPaginated(
@@ -80,9 +118,10 @@ export async function getStationsPaginated(
   try {
     items = await getDb().radioStation.findMany({
       where: {
-        ...(query !== undefined && query !== '' && {
-          name: { contains: query, mode: 'insensitive' },
-        }),
+        ...(query !== undefined &&
+          query !== '' && {
+            name: { contains: query, mode: 'insensitive' },
+          }),
         ...(country !== undefined && { country }),
         ...(language !== undefined && { language }),
         ...(tag !== undefined && { tags: { has: tag } }),
