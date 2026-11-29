@@ -19,7 +19,7 @@ export const fetchCountries = createServerFn({ method: 'GET' }).handler(async ()
 })
 
 export const fetchStations = createServerFn({ method: 'GET' })
-  .inputValidator(validateFetchStationsInput)
+  .validator(validateFetchStationsInput)
   .handler(async ({ data }) => {
     return listStationsForUi(data)
   })
