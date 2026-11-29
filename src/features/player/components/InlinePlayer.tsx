@@ -1,6 +1,6 @@
 import { Loader2, Pause, Play } from 'lucide-react'
-import { useAudio } from '@/features/player/hooks/useAudio'
 import { Equalizer } from '@/components/ui/Equalizer'
+import { useAudio } from '@/features/player/hooks/useAudio'
 
 type InlinePlayerProps = {
   src: string
@@ -13,33 +13,23 @@ export function InlinePlayer({ src, onPlay }: InlinePlayerProps) {
     onPlay,
   })
 
-  const label = error
-    ? 'Unavailable'
-    : isPlaying
-      ? 'Playing'
-      : isBuffering
-        ? 'Loading'
-        : 'Preview'
+  const label = error ? 'Unavailable' : isPlaying ? 'Playing' : isBuffering ? 'Loading' : 'Preview'
 
-  const ariaLabel = error
-    ? 'Retry preview'
-    : isPlaying
-      ? 'Pause preview'
-      : 'Play preview'
+  const ariaLabel = error ? 'Retry preview' : isPlaying ? 'Pause preview' : 'Play preview'
 
   return (
-    <div
-      className="flex items-center gap-2"
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
+    <div className="flex items-center gap-2">
       <audio ref={audioRef} src={src} preload="none" className="hidden" {...audioProps} />
 
       {isPlaying && <Equalizer />}
 
       <button
         type="button"
-        onClick={togglePlay}
+        onClick={(e) => {
+          e.stopPropagation()
+          togglePlay()
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
         aria-label={ariaLabel}
         aria-pressed={isPlaying}
         className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-fg transition-colors hover:border-fg hover:bg-fg hover:text-bg"

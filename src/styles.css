@@ -15,10 +15,12 @@
   --radius: 8px;
   --radius-lg: 12px;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
 }
 
 html.dark {
@@ -140,7 +142,9 @@ html.dark audio {
   border: 2px solid var(--surface);
   box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .player-volume:hover::-webkit-slider-thumb,
@@ -202,7 +206,11 @@ html.dark audio {
   justify-content: center;
   border-radius: 999px;
   color: var(--fg-muted);
-  transition: color 0.15s ease, background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.1s ease,
+    opacity 0.15s ease;
 }
 
 .player-btn:hover:not(:disabled) {
@@ -216,7 +224,9 @@ html.dark audio {
 
 .player-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in oklab, var(--fg) 35%, transparent);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px color-mix(in oklab, var(--fg) 35%, transparent);
 }
 
 .player-btn:disabled {
@@ -248,7 +258,8 @@ html.dark audio {
 /* ---------- Live pulsing dot ---------- */
 
 @keyframes live-pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--fg) 55%, transparent);
     opacity: 1;
   }
@@ -265,8 +276,12 @@ html.dark audio {
 /* ---------- Thin progress / live bar ---------- */
 
 @keyframes buffer-slide {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(400%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
 }
 
 .player-bar-buffer {
@@ -276,8 +291,13 @@ html.dark audio {
 /* ---------- Inline equalizer animation ---------- */
 
 @keyframes eq {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 .animate-eq-bar {
@@ -304,7 +324,10 @@ html.dark audio {
   line-height: 1;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
 }
 
 .tag-pill:active {
@@ -345,7 +368,11 @@ html.dark .tag-pill--idle {
   background: var(--surface);
   color: var(--fg-muted);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
 }
 
 .nav-arrow:active {
@@ -362,4 +389,3 @@ html.dark .tag-pill--idle {
   opacity: 0.35;
   cursor: not-allowed;
 }
-

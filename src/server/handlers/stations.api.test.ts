@@ -8,7 +8,7 @@ vi.mock('@/server/services/stations.service', () => ({
   listStationsForApi: listStationsForApiMock,
 }))
 
-import { InvalidCursorError, encodeCursor } from '@/domain/pagination'
+import { encodeCursor, InvalidCursorError } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { handleGetStationsRequest } from '@/server/handlers/stations.api'
 
@@ -40,9 +40,7 @@ describe('GET /api/radio/stations handler', () => {
       hasPrev: false,
     })
 
-    const res = await handleGetStationsRequest(
-      new URL('https://antenna.show/api/radio/stations'),
-    )
+    const res = await handleGetStationsRequest(new URL('https://antenna.show/api/radio/stations'))
 
     expect(res.status).toBe(200)
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
@@ -143,9 +141,7 @@ describe('GET /api/radio/stations handler', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     listStationsForApiMock.mockRejectedValue(new Error('secret database connection string'))
 
-    const res = await handleGetStationsRequest(
-      new URL('https://antenna.show/api/radio/stations'),
-    )
+    const res = await handleGetStationsRequest(new URL('https://antenna.show/api/radio/stations'))
 
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ error: 'Internal server error' })

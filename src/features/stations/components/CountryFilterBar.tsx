@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
@@ -30,6 +30,7 @@ export function CountryFilterBar({
   }
 
   useEffect(() => {
+    if (countries.length === 0) return
     updateScrollButtons()
     const el = scrollRef.current
     if (!el) return
@@ -42,7 +43,7 @@ export function CountryFilterBar({
 
     window.addEventListener('resize', updateScrollButtons)
     return () => window.removeEventListener('resize', updateScrollButtons)
-  }, [countries, updateScrollButtons])
+  }, [countries.length, updateScrollButtons])
 
   if (countries.length === 0) return null
 

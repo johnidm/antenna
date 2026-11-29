@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react'
-import { toSafeHttpUrl, type Station } from '@/domain/station'
+import { type Station, toSafeHttpUrl } from '@/domain/station'
 import { InlinePlayer } from '@/features/player/components/InlinePlayer'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
@@ -10,7 +10,8 @@ type StationCardProps = {
 }
 
 export function StationCard({ station, isActive, onSelect }: StationCardProps) {
-  const isPlayable = Boolean(station.streamUrl)
+  const streamUrl = station.streamUrl
+  const isPlayable = Boolean(streamUrl)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
 
   const handleSelect = () => {
@@ -27,20 +28,15 @@ export function StationCard({ station, isActive, onSelect }: StationCardProps) {
           handleSelect()
         }
       }}
-      role={isPlayable ? 'button' : undefined}
       tabIndex={isPlayable ? 0 : undefined}
-      aria-pressed={isPlayable ? isActive : undefined}
+      aria-current={isActive ? 'true' : undefined}
       className={`group relative flex flex-col overflow-hidden rounded-md border border-border bg-surface transition-colors focus:outline-none ${
         isPlayable
           ? 'cursor-pointer hover:border-fg/40 hover:bg-surface-2 focus-visible:border-fg'
           : 'opacity-80'
       } ${isActive ? 'border-fg/60 bg-surface-2' : ''}`}
     >
-      <StationAvatar
-        stationId={station.id}
-        stationName={station.name}
-        logoUrl={station.logoUrl}
-      />
+      <StationAvatar stationId={station.id} stationName={station.name} logoUrl={station.logoUrl} />
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
         <h3
@@ -56,10 +52,10 @@ export function StationCard({ station, isActive, onSelect }: StationCardProps) {
           </p>
         )}
 
-        {(isPlayable || safeHomepageUrl) && (
+        {(streamUrl || safeHomepageUrl) && (
           <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-            {isPlayable ? (
-              <InlinePlayer src={station.streamUrl!} />
+            {streamUrl ? (
+              <InlinePlayer src={streamUrl} />
             ) : (
               <span className="font-mono text-[10px] uppercase tracking-widest text-fg-muted">
                 Offline

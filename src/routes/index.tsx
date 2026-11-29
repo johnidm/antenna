@@ -1,16 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { fetchCountries, fetchStationCount, fetchStations } from '@/server/functions/stations.fn'
-import { usePlayer } from '@/features/player/context/PlayerContext'
+import { useEffect, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
+import { usePlayer } from '@/features/player/context/PlayerContext'
 import { CountryFilterBar } from '@/features/stations/components/CountryFilterBar'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
+import { fetchCountries, fetchStationCount, fetchStations } from '@/server/functions/stations.fn'
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): StationsSearch =>
-    parseStationsSearch(search),
+  validateSearch: (search: Record<string, unknown>): StationsSearch => parseStationsSearch(search),
   loaderDeps: ({ search }) => ({
     q: search.q,
     country: search.country,
@@ -44,27 +43,32 @@ function StationsPage() {
   const router = useRouter()
   const { currentStation, setCurrentStation, setQueue } = usePlayer()
 
-  const [extraItems, setExtraItems] = useState<Station[]>([])
-  const [extraHasMore, setExtraHasMore] = useState<boolean | null>(null)
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  const [paginationState, setPaginationState] = useState<{
+    source: typeof stationsResult
+    extraItems: Station[]
+    extraHasMore: boolean | null
+    loadMoreError: string | null
+  }>({
+    source: stationsResult,
+    extraItems: [],
+    extraHasMore: null,
+    loadMoreError: null,
+  })
   const [loadingMore, setLoadingMore] = useState(false)
 
   const requestIdRef = useRef(0)
   const preselectedRef = useRef(false)
-
-  useEffect(() => {
-    requestIdRef.current += 1
-    preselectedRef.current = false
-    setExtraItems([])
-    setExtraHasMore(null)
-    setLoadMoreError(null)
-    setLoadingMore(false)
-  }, [stationsResult])
+  const isCurrentSource = paginationState.source === stationsResult
 
   const initialItems = stationsResult.ok ? stationsResult.items : []
+  const extraItems = isCurrentSource ? paginationState.extraItems : []
   const items = extraItems.length > 0 ? [...initialItems, ...extraItems] : initialItems
-  const hasMore = extraHasMore ?? (stationsResult.ok ? stationsResult.hasMore : false)
-  const error = loadMoreError ?? (stationsResult.ok ? null : stationsResult.error)
+  const hasMore =
+    (isCurrentSource ? paginationState.extraHasMore : null) ??
+    (stationsResult.ok ? stationsResult.hasMore : false)
+  const error =
+    (isCurrentSource ? paginationState.loadMoreError : null) ??
+    (stationsResult.ok ? null : stationsResult.error)
   const lastCursorId = items[items.length - 1]?.id
 
   useEffect(() => {
@@ -90,6 +94,8 @@ function StationsPage() {
   }, [items, currentStation, setCurrentStation])
 
   const handleSelectCountry = (nextCountry: string | null) => {
+    requestIdRef.current += 1
+    setLoadingMore(false)
     void navigate({
       search: (prev) => ({
         ...prev,
@@ -104,7 +110,12 @@ function StationsPage() {
     if (!last) return
 
     setLoadingMore(true)
-    setLoadMoreError(null)
+    setPaginationState((prev) => ({
+      source: stationsResult,
+      extraItems: prev.source === stationsResult ? prev.extraItems : [],
+      extraHasMore: prev.source === stationsResult ? prev.extraHasMore : null,
+      loadMoreError: null,
+    }))
     const id = ++requestIdRef.current
     try {
       const res = await fetchStations({
@@ -118,15 +129,29 @@ function StationsPage() {
       if (id !== requestIdRef.current) return
 
       if (!res.ok) {
-        setLoadMoreError(res.error)
+        setPaginationState((prev) => ({
+          source: stationsResult,
+          extraItems: prev.source === stationsResult ? prev.extraItems : [],
+          extraHasMore: prev.source === stationsResult ? prev.extraHasMore : null,
+          loadMoreError: res.error,
+        }))
         return
       }
 
-      setExtraItems((prev) => [...prev, ...res.items])
-      setExtraHasMore(res.hasMore)
+      setPaginationState((prev) => ({
+        source: stationsResult,
+        extraItems: [...(prev.source === stationsResult ? prev.extraItems : []), ...res.items],
+        extraHasMore: res.hasMore,
+        loadMoreError: null,
+      }))
     } catch {
       if (id !== requestIdRef.current) return
-      setLoadMoreError('Failed to load stations')
+      setPaginationState((prev) => ({
+        source: stationsResult,
+        extraItems: prev.source === stationsResult ? prev.extraItems : [],
+        extraHasMore: prev.source === stationsResult ? prev.extraHasMore : null,
+        loadMoreError: 'Failed to load stations',
+      }))
     } finally {
       if (id === requestIdRef.current) {
         setLoadingMore(false)
@@ -135,7 +160,7 @@ function StationsPage() {
   }
 
   const handleRetry = () => {
-    if (loadMoreError) {
+    if (isCurrentSource && paginationState.loadMoreError) {
       void loadMore()
       return
     }

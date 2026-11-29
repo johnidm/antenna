@@ -1,8 +1,8 @@
 import {
   API_DEFAULT_PAGE_SIZE,
-  MAX_PAGE_SIZE,
   clampPageSize,
   isValidStationId,
+  MAX_PAGE_SIZE,
 } from '@/domain/pagination'
 
 export type Station = {

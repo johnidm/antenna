@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { fetchStations } from '@/server/functions/stations.fn'
+import { createContext, type ReactNode, useCallback, useContext, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
+import { fetchStations } from '@/server/functions/stations.fn'
 
 const MAX_CONTINUATION_PAGES = 3
 

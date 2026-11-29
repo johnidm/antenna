@@ -1,13 +1,13 @@
+import { InvalidCursorError } from '@/domain/pagination'
+import type { Station, ValidatedFetchStationsInput } from '@/domain/station'
 import {
   countStations,
+  type GetStationsPaginatedOptions,
   getRandomStations,
   getStationsPaginated,
   listDistinctCountries,
-  type GetStationsPaginatedOptions,
   type PaginatedStationsResult,
 } from '@/server/repositories/stations.repo'
-import { InvalidCursorError } from '@/domain/pagination'
-import type { Station, ValidatedFetchStationsInput } from '@/domain/station'
 
 export type FetchStationsResult =
   | {

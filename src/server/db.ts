@@ -1,5 +1,5 @@
-import { PrismaClient } from '../../generated/prisma/client.js'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '../../generated/prisma/client.js'
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback
@@ -8,17 +8,17 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
 }
 
 function createPrismaClient() {
-  const connectionString = process.env['DATABASE_URL']
+  const connectionString = process.env.DATABASE_URL
   if (!connectionString) {
     throw new Error('DATABASE_URL environment variable is required')
   }
 
-  const defaultPoolMax = process.env['NETLIFY'] ? 3 : 10
+  const defaultPoolMax = process.env.NETLIFY ? 3 : 10
   const adapter = new PrismaPg({
     connectionString,
-    max: parsePositiveInt(process.env['PG_POOL_MAX'], defaultPoolMax),
-    idleTimeoutMillis: parsePositiveInt(process.env['PG_IDLE_TIMEOUT_MS'], 30_000),
-    connectionTimeoutMillis: parsePositiveInt(process.env['PG_CONN_TIMEOUT_MS'], 10_000),
+    max: parsePositiveInt(process.env.PG_POOL_MAX, defaultPoolMax),
+    idleTimeoutMillis: parsePositiveInt(process.env.PG_IDLE_TIMEOUT_MS, 30_000),
+    connectionTimeoutMillis: parsePositiveInt(process.env.PG_CONN_TIMEOUT_MS, 10_000),
   })
 
   return new PrismaClient({ adapter })

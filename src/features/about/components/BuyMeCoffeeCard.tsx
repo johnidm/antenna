@@ -15,7 +15,9 @@ export function BuyMeCoffeeCard() {
             <Coffee className="h-5 w-5 text-fg" />
           </div>
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">Enjoying the project?</p>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
+              Enjoying the project?
+            </p>
             <p className="mt-1 text-base font-semibold text-fg sm:text-lg">Buy me a coffee ☕</p>
           </div>
         </div>

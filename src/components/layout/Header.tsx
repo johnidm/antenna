@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const DEBOUNCE_MS = 400
 

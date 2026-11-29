@@ -1,8 +1,18 @@
+import {
+  ExternalLink,
+  Loader2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ExternalLink, Loader2, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { toSafeHttpUrl } from '@/domain/station'
-import { useAudio } from '@/features/player/hooks/useAudio'
 import { usePlayer } from '@/features/player/context/PlayerContext'
+import { useAudio } from '@/features/player/hooks/useAudio'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 export function Player() {
@@ -19,6 +29,7 @@ export function Player() {
 
   // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
   useEffect(() => {
+    if (!src) return
     const el = audioRef.current
     if (!el) return
     el.volume = volume
@@ -40,17 +51,24 @@ export function Player() {
 
   const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
   const title = currentStation.name.toUpperCase()
-  const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS').toUpperCase().replace(/\s+/g, '_')
-  const statusLabel = error ? 'UNAVAILABLE' : isBuffering ? 'BUFFERING' : isPlaying ? 'LIVE' : 'READY'
+  const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS')
+    .toUpperCase()
+    .replace(/\s+/g, '_')
+  const statusLabel = error
+    ? 'UNAVAILABLE'
+    : isBuffering
+      ? 'BUFFERING'
+      : isPlaying
+        ? 'LIVE'
+        : 'READY'
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const effectiveVolume = isMuted ? 0 : volume
   const volumeFill = `${Math.round(effectiveVolume * 100)}%`
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4">
-      <div
+      <section
         className="player-shell pointer-events-auto relative mx-auto w-full max-w-7xl overflow-hidden rounded-2xl border border-border"
-        role="region"
         aria-label="Audio player"
       >
         <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
@@ -198,7 +216,7 @@ export function Player() {
             />
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

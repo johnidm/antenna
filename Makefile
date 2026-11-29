@@ -1,10 +1,10 @@
-.PHONY: install update-deps dev build preview typecheck test knip db-up db-down db-reset migrate migrate-deploy populate generate seed clean reset all
+.PHONY: install update-deps dev build preview typecheck lint format test knip db-up db-down db-reset migrate migrate-deploy generate seed studio all reset
 
 install:
 	pnpm install --frozen-lockfile
 
 update-deps:
-	pnpx npm-check-updates -u
+	pnpm dlx npm-check-updates -u
 	pnpm install
 
 dev:
@@ -18,6 +18,12 @@ preview:
 
 typecheck:
 	pnpm typecheck
+
+lint:
+	pnpm lint
+
+format:
+	pnpm format
 
 test:
 	pnpm test
@@ -34,26 +40,25 @@ db-down:
 db-reset:
 	docker compose down -v
 	docker compose up -d db
-	pnpx prisma migrate dev --name init
-	@test -f populate.sh && ./populate.sh || echo "populate.sh not found — skipping seed"
+	@sleep 2
+	pnpm exec prisma migrate deploy
+	pnpm db:seed
 
 migrate:
-	pnpx prisma migrate dev
+	pnpm exec prisma migrate dev
 
 migrate-deploy:
-	pnpx prisma migrate deploy
+	pnpm exec prisma migrate deploy
 
 generate:
-	pnpx prisma generate
+	pnpm exec prisma generate
 
-populate:
-	./populate.sh
-
-seed: populate
+seed:
+	pnpm db:seed
 
 studio:
-	pnpx prisma studio
+	pnpm exec prisma studio
 
-all: install db-up migrate populate dev
+all: install db-up migrate-deploy seed dev
 
 reset: db-reset

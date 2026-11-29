@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 export function ExternalCard({
   href,
@@ -30,4 +30,3 @@ export function ExternalCard({
     </a>
   )
 }
-

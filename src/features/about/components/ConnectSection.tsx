@@ -21,8 +21,12 @@ export function ConnectSection() {
   return (
     <section className="mb-12">
       <header className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-3">
-        <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">Connect &amp; Explore</h2>
-        <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">/links</span>
+        <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
+          Connect &amp; Explore
+        </h2>
+        <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
+          /links
+        </span>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">

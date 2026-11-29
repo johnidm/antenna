@@ -74,6 +74,7 @@ export function useAudio({
   }, [src, autoPlayOnSrcChange, play])
 
   useEffect(() => {
+    if (!src) return
     const el = audioRef.current
     return () => {
       if (el) release(el)

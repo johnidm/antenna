@@ -1,5 +1,5 @@
-import { HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import Header from '@/components/layout/Header'
 import { Player } from '@/features/player/components/Player'

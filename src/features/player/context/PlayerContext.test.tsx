@@ -14,7 +14,11 @@ vi.mock('@/server/functions/stations.fn', () => ({
 
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
 
-function makeStation(id: string, name: string, streamUrl: string | null = `https://stream.example.com/${id}`): Station {
+function makeStation(
+  id: string,
+  name: string,
+  streamUrl: string | null = `https://stream.example.com/${id}`,
+): Station {
   return {
     id,
     name,
@@ -28,15 +32,15 @@ function makeStation(id: string, name: string, streamUrl: string | null = `https
   }
 }
 
+function PlayerHarness({ onUpdate }: { onUpdate: (value: ReturnType<typeof usePlayer>) => void }) {
+  onUpdate(usePlayer())
+  return null
+}
+
 describe('PlayerContext filtered queue navigation', () => {
   let container: HTMLDivElement
   let root: Root
   let latestPlayer: ReturnType<typeof usePlayer>
-
-  function Harness() {
-    latestPlayer = usePlayer()
-    return null
-  }
 
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -47,7 +51,11 @@ describe('PlayerContext filtered queue navigation', () => {
     act(() => {
       root.render(
         <PlayerProvider>
-          <Harness />
+          <PlayerHarness
+            onUpdate={(value) => {
+              latestPlayer = value
+            }}
+          />
         </PlayerProvider>,
       )
     })

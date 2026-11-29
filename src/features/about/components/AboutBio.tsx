@@ -10,9 +10,9 @@ export function AboutBio() {
         daily life better, and occasionally just to have fun.
       </p>
       <p>
-        As an enthusiast of radio, I built this project to help me discover stations from around
-        the world. Radio takes me back to my childhood — I was born and raised in the countryside,
-        where listening to the radio was a big part of growing up.
+        As an enthusiast of radio, I built this project to help me discover stations from around the
+        world. Radio takes me back to my childhood — I was born and raised in the countryside, where
+        listening to the radio was a big part of growing up.
       </p>
       <p>
         This is an open source project. You can find the source code on{' '}

@@ -10,8 +10,6 @@
   "ignoreDependencies": [
     "@tanstack/router-plugin",
     "@prisma/client",
-    "pg",
-    "tailwindcss",
-    "@types/pg"
+    "tailwindcss"
   ]
 }

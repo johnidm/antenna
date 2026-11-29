@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   API_DEFAULT_PAGE_SIZE,
-  MAX_PAGE_SIZE,
-  UI_PAGE_SIZE,
   buildNextPageUrl,
   buildPrevPageUrl,
   clampPageSize,
   decodeCursor,
   encodeCursor,
   isValidStationId,
+  MAX_PAGE_SIZE,
+  UI_PAGE_SIZE,
 } from '@/domain/pagination'
 
 describe('domain/pagination', () => {
@@ -81,7 +81,8 @@ describe('domain/pagination', () => {
       const next = buildNextPageUrl(url, 'nextCursor123')
 
       expect(next).not.toBeNull()
-      const parsed = new URL(next!)
+      if (!next) throw new Error('Expected next URL')
+      const parsed = new URL(next)
       expect(parsed.searchParams.get('cursor')).toBe('nextCursor123')
       expect(parsed.searchParams.get('before')).toBeNull()
       expect(parsed.searchParams.get('pageSize')).toBe('10')
@@ -105,7 +106,8 @@ describe('domain/pagination', () => {
       const prev = buildPrevPageUrl(url, 'prevCursor456')
 
       expect(prev).not.toBeNull()
-      const parsed = new URL(prev!)
+      if (!prev) throw new Error('Expected prev URL')
+      const parsed = new URL(prev)
       expect(parsed.searchParams.get('before')).toBe('prevCursor456')
       expect(parsed.searchParams.get('cursor')).toBeNull()
       expect(parsed.searchParams.get('pageSize')).toBe('10')

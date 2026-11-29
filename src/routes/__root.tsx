@@ -1,6 +1,6 @@
 import { createRootRoute } from '@tanstack/react-router'
-import { NotFound } from '@/components/ui/NotFound'
 import { RootDocument } from '@/components/layout/RootDocument'
+import { NotFound } from '@/components/ui/NotFound'
 import { DEFAULT_META } from '@/config/meta'
 
 import appCss from '@/styles.css?url'

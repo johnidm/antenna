@@ -4,16 +4,21 @@ export function ApiDocs() {
   return (
     <section className="mb-12">
       <header className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-3">
-        <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">REST API</h2>
+        <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
+          REST API
+        </h2>
         <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">/api</span>
       </header>
 
       <p className="mb-6 text-sm leading-relaxed text-fg-muted">
-        Antenna exposes a public HTTP API so you can query the radio station database programmatically.
+        Antenna exposes a public HTTP API so you can query the radio station database
+        programmatically.
       </p>
 
       <div className="mb-6 flex items-center gap-3 rounded-md border border-border bg-surface px-4 py-3">
-        <span className="shrink-0 rounded-sm bg-fg px-2 py-0.5 font-mono text-[11px] font-semibold text-bg">GET</span>
+        <span className="shrink-0 rounded-sm bg-fg px-2 py-0.5 font-mono text-[11px] font-semibold text-bg">
+          GET
+        </span>
         <code className="font-mono text-sm text-fg">/api/radio/stations</code>
       </div>
 
@@ -38,8 +43,18 @@ export function ApiDocs() {
           <tbody className="divide-y divide-border bg-surface">
             {[
               ['pageSize', 'number', '20', 'Items per page (max 100)'],
-              ['cursor', 'string', '—', "Opaque cursor from a previous response's pagination.nextCursor"],
-              ['before', 'string', '—', "Opaque cursor from pagination.prevPage to fetch the previous page"],
+              [
+                'cursor',
+                'string',
+                '—',
+                "Opaque cursor from a previous response's pagination.nextCursor",
+              ],
+              [
+                'before',
+                'string',
+                '—',
+                'Opaque cursor from pagination.prevPage to fetch the previous page',
+              ],
               ['q', 'string', '—', 'Case-insensitive substring search by station name'],
               ['sortBy', 'name | country', 'name', 'Field to sort by'],
               ['order', 'asc | desc', 'asc', 'Sort direction'],

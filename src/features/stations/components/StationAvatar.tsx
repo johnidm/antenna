@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import Avatar from 'boring-avatars'
+import { useState } from 'react'
 
 type StationAvatarProps = {
   stationId: string
@@ -15,10 +15,6 @@ export function StationAvatar({
   variant = 'card',
 }: StationAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    setFailedUrl(null)
-  }, [logoUrl])
 
   const initial = stationName.charAt(0).toUpperCase()
   const showLogo = Boolean(logoUrl) && failedUrl !== logoUrl
