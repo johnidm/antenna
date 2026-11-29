@@ -1,8 +1,8 @@
 # Antenna — Agent Guide
 
-Concise operational reference for AI coding agents working in the **Antenna** repository. Grounded in the current implementation (`v0.1.2`).
+Concise operational reference for AI coding agents working in the **Antenna** repository. Grounded in the current refactored implementation on `refactor/architecture-modernization` (all roadmap waves `T1`–`T14` complete).
 
-For deep architectural details and planned migrations, see:
+For deeper architectural details and decision records, see:
 - [Architecture Overview](docs/architecture/overview.md)
 - [Module Boundaries](docs/architecture/module-boundaries.md)
 - [Dependencies & Integrations](docs/architecture/dependencies.md)
@@ -12,85 +12,83 @@ For deep architectural details and planned migrations, see:
 
 ## Project Summary
 
-Antenna is a full-stack web application for discovering, filtering, and streaming live radio stations from a curated PostgreSQL database (~62k stations), with a minimalist monochrome UI (light/dark) and a public cursor-paginated REST API (`GET /api/radio/stations`).
+Antenna is a full-stack web application for discovering, filtering, and streaming live radio stations from a PostgreSQL database, with a minimalist monochrome UI (light/dark), URL-driven SSR discovery, and a public cursor-paginated REST API (`GET /api/radio/stations`).
 
 ## Tech Stack
 
 | Layer | Technology (exact versions in `package.json`) |
 |---|---|
 | Framework | TanStack Start `1.168.34` + TanStack Router `1.170.18` (React `19.2.8` SSR, file-based routing) |
-| Bundler / Runtime | Vite `8.2.0` + Nitro (`npm:nitro-nightly@latest`, lockfile-pinned `3.0.1-20260731...`) |
+| Bundler / Runtime | Vite `8.2.0` + Nitro `3.0.261103-rc` (dual preset: `node-server` for Docker & `netlify` for Netlify) |
 | Database / ORM | PostgreSQL 15 (`postgres:15-alpine`) + Prisma `7.9.1` with `@prisma/adapter-pg` + `pg` |
 | Styling | Tailwind CSS `4.3.3` (`@tailwindcss/vite`) + CSS variables in `src/styles.css` |
-| Testing & Analysis | Vitest `4.1.10` (`vitest.config.ts`), Knip `6.31.0`, TypeScript `7.0.2` (`pnpm typecheck`) |
+| Testing & Quality | Vitest `4.1.10` (`vitest.config.ts`), Biome `2.6.9` (`biome.json`), Knip `6.31.0`, TypeScript `7.0.2` |
 | Package Manager / Node | `pnpm@10.33.0` (`packageManager` + `save-exact=true`), Node.js `24+` |
 
 ---
 
-## Repository Map (Current)
+## Repository Map
 
 - `src/routes/__root.tsx` — Root route (`RootDocument` shell, `DEFAULT_META`, `styles.css?url`, favicon/manifest links, `NotFound`).
-- `src/routes/index.tsx` — Main station explorer (`/`). Uses URL search params (`validateSearch`: `{ q?, country? }`) and parallel SSR route `loader` (`countries`, `totalStations`, initial stations).
-- `src/routes/about.tsx` — About page (`/about`). Uses route `loader` + `createServerFn`.
-- `src/routes/api/radio/stations.ts` — Thin REST route adapter delegating to `src/server/handlers/stations.api.ts`.
-- `src/domain/station.ts` + `src/domain/pagination.ts` — Isomorphic `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), strict base64 cursor helpers, and URL builders.
-- `src/server/db.ts` — Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with `DATABASE_URL` check and env-tunable `pg.Pool` config. **Server-only.**
-- `src/server/repositories/stations.repo.ts` — All Prisma queries (`countStations`, `listDistinctCountries`, `getRandomStations`, `getStationsPaginated`). Sole importer of `src/server/db.ts`. **Server-only.**
+- `src/routes/index.tsx` — Station explorer (`/`). Uses `validateSearch` (`{ q?, country? }`) and parallel SSR route `loader`.
+- `src/routes/about.tsx` — About page (`/about`). Uses SSR route `loader` (`getAboutData`) + `Cache-Control` headers.
+- `src/routes/api/radio/stations.ts` — Thin REST adapter delegating to `src/server/handlers/stations.api.ts`.
+- `src/domain/station.ts` + `src/domain/pagination.ts` — Pure isomorphic `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), `InvalidCursorError`, strict base64 cursor helpers, and page URL builders.
+- `src/server/db.ts` — Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with explicit `DATABASE_URL` check and env-tunable `pg.Pool` config (`PG_POOL_MAX`, `PG_IDLE_TIMEOUT_MS`, `PG_CONN_TIMEOUT_MS`). **Server-only.**
+- `src/server/repositories/stations.repo.ts` — All Prisma queries (`countStations`, `listDistinctCountries`, `TABLESAMPLE`-backed `getRandomStations`, `getStationsPaginated`). **Sole importer of `src/server/db.ts`.**
 - `src/server/services/stations.service.ts` — Station business logic and error sanitization shared by UI RPCs and REST API. **Server-only.**
-- `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`).
-- `src/server/handlers/stations.api.ts` — HTTP request handler for `GET /api/radio/stations` (supports `q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`, `Cache-Control`, CORS).
-- `src/features/stations/` — Station discovery UI (`CountryFilterBar`, `StationGrid`, `StationCard`, `StationAvatar`) and URL search param parser (`search.ts`).
-- `src/features/player/` — Audio player feature (`PlayerContext` with filtered queue navigation, `useAudio`, `audioRegistry`, `Player`, independent `InlinePlayer`).
+- `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`) with runtime input validation and `Cache-Control` metadata headers.
+- `src/server/handlers/stations.api.ts` — HTTP handler for `GET /api/radio/stations` (`q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`, `Cache-Control`, CORS).
+- `src/features/stations/` — Discovery UI (`CountryFilterBar`, `StationGrid`, `StationCard`, `StationAvatar`) and URL search parser (`search.ts`).
+- `src/features/player/` — Audio player (`PlayerContext` with filtered queue navigation + next-page continuation, `useAudio`, `audioRegistry`, `Player`, independent retryable `InlinePlayer`).
 - `src/features/about/components/` — About page sections (`AboutHero`, `StationCountCard`, `AboutBio`, `BuyMeCoffeeCard`, `ConnectSection`, `InspirationSection`, `ApiDocs`, `AboutFooter`).
-- `src/components/layout/` — App shell (`RootDocument`, router-backed `Header`).
+- `src/components/layout/` — App shell (`RootDocument` with DEV-gated Devtools, router-backed `Header` with mobile `About` link).
 - `src/components/ui/` — Reusable presentational primitives (`BrandIcons`, `Equalizer`, `ExternalCard`, `NotFound`).
-- `src/config/` — Static app metadata & links (`links.ts`, `meta.ts`).
-- `prisma/schema.prisma` — Single model `RadioStation` mapped to `radio_station`. Generated client outputs to `generated/prisma/` (gitignored).
+- `src/config/` — Static links and SEO metadata (`links.ts`, `meta.ts`).
+- `prisma/` — `schema.prisma` (single `RadioStation` model with `pg_trgm` GIN name index), SQL migrations, idempotent Node 24 `seed.ts`, and sample fixture `fixtures/sample-stations.csv`.
 - `src/routeTree.gen.ts` — Auto-generated by TanStack Router plugin. **Never hand-edit.**
 
 ---
 
 ## Essential Commands
 
-Always use `pnpm` / `pnpx` (never `npm` or `npx`).
+Always use `pnpm` / `pnpm exec` (never `npm`, `npx`, or `pnpx prisma` — `pnpx` fetches Prisma 8 from npm instead of using local Prisma `7.9.1`).
 
 ```bash
-# Development
-docker compose up -d db          # Start local PostgreSQL 15
-pnpm install --frozen-lockfile   # Installs deps & runs `postinstall` -> `prisma generate`
-pnpm dev                         # Vite dev server on http://localhost:3000
+# Development & Database
+docker compose up -d db              # Start local PostgreSQL 15
+pnpm install --frozen-lockfile       # Installs deps & runs `postinstall` -> `prisma generate`
+pnpm exec prisma migrate deploy      # Apply SQL migrations (including pg_trgm index)
+pnpm db:seed                         # Seed sample fixture (or SEED_CSV_PATH=/path/to.csv pnpm db:seed)
+pnpm dev                             # Vite dev server on http://localhost:3000
 
-# Database (Prisma 7)
-pnpx prisma generate             # Regenerate typed client into generated/prisma/
-pnpx prisma migrate dev --name <name>
-pnpx prisma migrate deploy       # Apply existing migrations (used in Docker entrypoint.sh)
-pnpx prisma studio
+# Prisma 7 CLI
+pnpm exec prisma generate            # Regenerate typed client into generated/prisma/
+pnpm exec prisma migrate dev --name <name>
+pnpm exec prisma studio
 
-# Verification
-pnpm typecheck                   # TypeScript strict type-check (`tsc --noEmit`)
-pnpm test                        # Vitest unit test suite (`vitest.config.ts`)
-pnpm knip                        # Unused files/deps/exports check
-pnpm build                       # Production build (.output/ via Nitro)
+# Verification (CI gates)
+pnpm typecheck                       # TypeScript strict type-check (`tsc --noEmit`)
+pnpm lint                            # Biome lint & format check (`biome check`)
+pnpm format                          # Auto-format & safe lint fixes (`biome check --write`)
+pnpm test                            # Vitest unit & jsdom suite (`vitest.config.ts`)
+pnpm knip                            # Unused files/deps/exports check
+pnpm build                           # Production build (.output/ via Nitro node-server)
+NITRO_PRESET=netlify pnpm build      # Verify Netlify serverless target build
 ```
 
 ---
 
 ## Conventions & Guardrails
 
-1. **Path aliases**: Prefer `@/*` (`src/*`) for imports inside `src/`. Avoid adding new `#/*` or deep relative imports. Generated Prisma files outside `src/` currently use relative imports (`../../generated/prisma/client.js`).
-2. **Server-only boundary**: Never import `src/server/db.ts`, `src/server/repositories/*`, `src/server/services/*`, or `src/server/handlers/*` into client-executed component code. Expose server data to the client strictly through `src/server/functions/*` (`createServerFn`) or route `server.handlers`. Only `src/server/repositories/*` may import `src/server/db.ts`.
+1. **Path aliases**: Always use `@/*` (`src/*`) for imports inside `src/`. Never add relative cross-directory imports inside `src/`. Generated Prisma client outside `src/` uses `../../generated/prisma/client.js` from `src/server/db.ts` only.
+2. **Strict server-only boundary**:
+   - Only `src/server/repositories/*` may import `src/server/db.ts` or `generated/prisma/*`.
+   - Never import `src/server/db.ts`, `src/server/repositories/*`, `src/server/services/*`, or `src/server/handlers/*` into client components or contexts. Expose server data to the client strictly through `src/server/functions/*` (`createServerFn`) or route `server.handlers`.
+   - Keep `src/domain/*` pure isomorphic TypeScript (zero React, TanStack, or Prisma runtime imports).
 3. **Prisma 7 driver adapter**: `DATABASE_URL` is configured in `prisma.config.ts` (CLI) and `src/server/db.ts` (`PrismaPg` adapter at runtime) — never add `url = env(...)` to `prisma/schema.prisma`.
-4. **Validate all server inputs**: Do not use identity `.inputValidator((data) => data)` functions on new or modified `createServerFn` endpoints; validate types, bounds (e.g., `pageSize <= 100`), and error responses explicitly.
-5. **Preserve public API contract**: The live REST endpoint is `GET /api/radio/stations` (not `/api/radios/stations`) and returns `pagination.prevPage` (not `previousPage`). Do not silently break response keys.
-6. **Do not edit generated files**: `src/routeTree.gen.ts` and `generated/prisma/**` are generated artifacts.
-7. **Commits & Releases**: Use Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`). Merging to `main` triggers Release Please after CI passes.
-
----
-
-## Known Pitfalls in the Current Codebase
-
-Be aware of these remaining issues before modifying adjacent code (tracked in `docs/refactoring/roadmap.md`; Wave 1 `T1`–`T4` fixes are now complete):
-
-- **No linter/formatter yet (T14)**: Match surrounding file style (2-space indent, single quotes, no semicolons in newer `src/` files).
-- **Missing seed script (T13)**: `Makefile` and `README.md` reference `./populate.sh`, which is gitignored and absent from the repo; `prisma/data/stations.csv` (12 MB) is still tracked in git until T13.
-- **Deployment dual-target (confirmed)**: `vite.config.ts` auto-selects Nitro preset `netlify` when `NETLIFY` is set, otherwise `node-server` (Docker). **Both** Netlify and Docker are active production targets — keep DB pooling, caching (`Cache-Control`), and builds compatible with both.
+4. **Validate all server inputs & external URLs**: Never use identity `.inputValidator((data) => data)` functions; validate bounds and sanitize errors before returning to clients. Pass external `homepageUrl` links through `toSafeHttpUrl()`.
+5. **Preserve public API contract**: `GET /api/radio/stations` returns `pagination.prevPage` (using `before`) and supports `q` search. Keep handler tests (`src/server/handlers/stations.api.test.ts`), `ApiDocs.tsx`, and `README.md` in sync.
+6. **Dual production targets**: Both Docker (`node-server`) and Netlify (`netlify`) are active targets — keep `pg.Pool` env-tunable, use HTTP `Cache-Control` headers instead of server-only caches, and verify both Nitro builds after runtime upgrades.
+7. **Do not edit generated files**: `src/routeTree.gen.ts` and `generated/prisma/**` are generated artifacts.
+8. **Commits & Releases**: Use Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`). Merging to `main` triggers Release Please after CI passes.

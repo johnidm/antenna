@@ -1,122 +1,110 @@
 # Module Boundaries
 
-This document maps the **current modules, their responsibilities, their import dependencies, and observed boundary violations** in `src/`. It serves as the baseline for enforcing clean boundaries during refactoring (see [Target Architecture](../refactoring/target-architecture.md)).
+This document maps the **implemented module boundaries and enforced dependency rules** across `src/` after completing the architecture modernization roadmap (`T1`–`T14`).
 
 ---
 
-## 1. Current Module Inventory
+## 1. Module Inventory
 
-| Layer / Directory | Files | Intended Responsibility | Actual Observations |
-|---|---|---|---|
-| **Routing / Entry** (`src/routes/`, `src/router.tsx`) | `router.tsx`, `__root.tsx`, `index.tsx`, `about.tsx`, `api/radio/stations.ts` | Route definitions, SSR loaders, HTTP endpoint adapters. | `index.tsx` (395 LOC) holds full UI, scroll geometry, logo fallback state, and client data orchestration. `about.tsx` imports `db` directly. `api/radio/stations.ts` imports generated Prisma model types directly. |
-| **Services / RPC** (`src/lib/services/`) | `stations.ts` | Server functions (`createServerFn`) callable from client routes/components. | Mixes repository calls (`getRandomStations`, `getStationsPaginated`) with direct `db` queries (`fetchStationCount`, `fetchCountries`). No runtime input validation. |
-| **Repositories** (`src/lib/repositories/`) | `stations.ts` | Data access over Prisma `db.radioStation`. | Only covers 4 of 6 DB queries (`count` and `countries` live outside). Imported directly by `playerContext.tsx` and `api/radio/stations.ts`. |
-| **Database** (`src/lib/db.ts`) | `db.ts` | Prisma 7 client singleton with `@prisma/adapter-pg`. | Server-only, but lacks connection pool configuration and env validation. |
-| **Client State / Audio** (`src/lib/`) | `playerContext.tsx`, `searchContext.tsx`, `useAudio.ts`, `audioRegistry.ts` | React Context state and HTML5 audio playback coordination. | `playerContext.tsx` mixes client React Context with `createServerFn` definitions and repository imports, and defines the canonical client `Station` type (missing `countryCode`). |
-| **Pagination & Constants** (`src/lib/pagination.ts`, `src/lib/constants/`) | `pagination.ts`, `constants/pagination.ts`, `constants/links.ts`, `constants/meta.ts` | Shared pagination helpers and static constants. | Split pagination config (`DEFAULT_PAGE_SIZE = 20` vs `PAGE_SIZE = 32` vs inline `20`). |
-| **Audio UI Components** (`src/components/`) | `Player.tsx`, `InlinePlayer.tsx` | Sticky global player and card preview player. | Placed directly under `src/components/` rather than grouped with audio state/hooks. |
-| **UI Primitives & Shell** (`src/components/ui/`) | `Root.tsx`, `Header.tsx`, `NotFound.tsx`, `Equalizer.tsx`, `BrandIcons.tsx` | Reusable low-level UI elements. | `Root.tsx` and `Header.tsx` are application-level shell/layout components coupled to `SearchProvider`, `PlayerProvider`, `Player`, and Devtools — not generic UI primitives. |
-| **Feature Components** (`src/components/features/`) | `AboutHero.tsx`, `AboutBio.tsx`, `AboutFooter.tsx`, `ApiDocs.tsx`, `BuyMeCoffeeCard.tsx`, `ConnectSection.tsx`, `ExternalCard.tsx`, `InspirationItem.tsx`, `InspirationSection.tsx`, `StationCountCard.tsx` | Feature-specific sections (currently exclusively `/about` sections). | All 10 files belong to the About page (`ExternalCard` is a generic link card inside `features/`). Stations page UI is not decomposed into feature components at all. |
+| Layer / Directory | Files | Responsibility |
+|---|---|---|
+| **Domain (Isomorphic)** (`src/domain/`) | `station.ts`, `pagination.ts` (+ unit tests) | Canonical `Station` DTO, `SortField`, `Order`, `InvalidCursorError`, page size constants (`20`/`32`/`100`), strict base64 cursor codec, page URL builders, input validators, and `toSafeHttpUrl()`. Zero React, TanStack, or Prisma runtime imports. |
+| **Server Infrastructure** (`src/server/db.ts`) | `db.ts` | Lazy Prisma 7 + `PrismaPg` singleton (`getDb()`) with `DATABASE_URL` validation and env-tunable `pg.Pool` limits. **Server-only.** |
+| **Repositories** (`src/server/repositories/`) | `stations.repo.ts` (+ unit tests) | All Prisma / PostgreSQL queries (`countStations`, `listDistinctCountries`, `getRandomStations`, `getStationsPaginated`). **Sole importer of `src/server/db.ts`.** |
+| **Services** (`src/server/services/`) | `stations.service.ts` (+ unit tests) | Station business logic (discovery vs paginated listing, safe error mapping) shared by UI RPCs and REST API. |
+| **Server Functions** (`src/server/functions/`) | `stations.fn.ts` | TanStack Start `createServerFn` RPC boundaries with runtime input validation and `Cache-Control` headers. |
+| **HTTP API Handlers** (`src/server/handlers/`) | `stations.api.ts` (+ unit tests) | HTTP parsing, validation, response serialization, and headers for `GET /api/radio/stations`. |
+| **Routes** (`src/routes/`, `src/router.tsx`) | `router.tsx`, `__root.tsx`, `index.tsx`, `about.tsx`, `api/radio/stations.ts` | Thin route adapters: URL search validation, SSR loaders, and feature view composition. |
+| **Stations Feature** (`src/features/stations/`) | `search.ts` (+ test), `components/{CountryFilterBar,StationAvatar,StationCard,StationGrid}.tsx` | Station discovery UI and URL search param parsing. |
+| **Player Feature** (`src/features/player/`) | `context/PlayerContext.tsx` (+ test), `hooks/{useAudio,audioRegistry}.ts` (+ test), `components/{Player,InlinePlayer}.tsx` (+ test) | Persistent bottom player with filtered queue navigation, independent card preview player, and HTML5 `<audio>` lifecycle/exclusion hooks. |
+| **About Feature** (`src/features/about/components/`) | `AboutHero`, `StationCountCard`, `AboutBio`, `BuyMeCoffeeCard`, `ConnectSection`, `InspirationSection`, `InspirationItem`, `ApiDocs`, `AboutFooter` | Presentational sections for `/about`. |
+| **Layout Shell** (`src/components/layout/`) | `RootDocument.tsx`, `Header.tsx` | HTML shell, theme initialization, `PlayerProvider`, router-backed search header, mobile nav, and DEV-gated Devtools. |
+| **UI Primitives** (`src/components/ui/`) | `BrandIcons.tsx`, `Equalizer.tsx`, `ExternalCard.tsx`, `NotFound.tsx` | Stateless, context-free presentational UI primitives. |
+| **Static Config** (`src/config/`) | `links.ts`, `meta.ts` | Static outbound links and default OpenGraph/Twitter head metadata. |
 
 ---
 
-## 2. Actual Module Dependency Graph
+## 2. Implemented Dependency Graph
 
 ```mermaid
-flowchart LR
-    subgraph Routes["src/routes"]
+flowchart TB
+    subgraph Routes["src/routes (Thin Adapters)"]
         RootRoute["__root.tsx"]
         IndexRoute["index.tsx"]
         AboutRoute["about.tsx"]
-        ApiStations["api/radio/stations.ts"]
+        ApiRoute["api/radio/stations.ts"]
     end
 
-    subgraph Components["src/components"]
-        RootShell["ui/Root.tsx"]
-        Header["ui/Header.tsx"]
-        Player["Player.tsx"]
-        InlinePlayer["InlinePlayer.tsx"]
-        AboutFeatures["features/About* & ApiDocs"]
+    subgraph LayoutUI["src/components"]
+        Layout["layout/{RootDocument,Header}"]
+        UI["ui/{BrandIcons,Equalizer,ExternalCard,NotFound}"]
     end
 
-    subgraph ClientLib["src/lib (Client / Shared)"]
-        SearchCtx["searchContext.tsx"]
-        PlayerCtx["playerContext.tsx\n(Client Context + ServerFn!)"]
-        UseAudio["useAudio.ts"]
-        AudioReg["audioRegistry.ts"]
-        Pagination["pagination.ts"]
+    subgraph Features["src/features"]
+        Stations["stations/{search,components/*}"]
+        Player["player/{context,hooks,components}/*"]
+        About["about/components/*"]
     end
 
-    subgraph ServerLib["src/lib (Server)"]
-        StationSvc["services/stations.ts"]
-        StationRepo["repositories/stations.ts"]
+    subgraph Domain["src/domain & src/config"]
+        Dom["domain/{station,pagination}"]
+        Cfg["config/{links,meta}"]
+    end
+
+    subgraph Server["src/server (Server-Only)"]
+        ServerFns["functions/stations.fn.ts"]
+        ApiHandler["handlers/stations.api.ts"]
+        Service["services/stations.service.ts"]
+        Repo["repositories/stations.repo.ts"]
         Db["db.ts"]
     end
 
     PrismaGen["generated/prisma/*"]
 
-    RootRoute --> RootShell
-    RootShell --> Header
-    RootShell --> Player
-    RootShell --> SearchCtx
-    RootShell --> PlayerCtx
-    Header --> SearchCtx
+    RootRoute --> Layout
+    RootRoute --> UI
+    RootRoute --> Cfg
+    Layout --> Player
 
-    IndexRoute --> StationSvc
-    IndexRoute --> PlayerCtx
-    IndexRoute --> SearchCtx
-    IndexRoute --> InlinePlayer
+    IndexRoute --> Stations
+    IndexRoute --> Player
+    IndexRoute --> ServerFns
+    IndexRoute --> Dom
 
-    Player --> PlayerCtx
-    Player --> UseAudio
-    InlinePlayer --> UseAudio
-    UseAudio --> AudioReg
+    AboutRoute --> About
+    AboutRoute --> Service
 
-    AboutRoute --> AboutFeatures
-    AboutRoute -. "VIOLATION: direct db" .-> Db
+    Stations --> Player
+    Stations --> Dom
+    Player --> ServerFns
+    Player --> Stations
+    Player --> UI
+    Player --> Dom
+    About --> UI
+    About --> Cfg
 
-    PlayerCtx -. "VIOLATION: client ctx imports repo" .-> StationRepo
+    ApiRoute --> ApiHandler
+    ApiHandler --> Service
+    ApiHandler --> Dom
 
-    ApiStations --> Pagination
-    ApiStations -. "bypasses service" .-> StationRepo
-    ApiStations -. "relative path to generated" .-> PrismaGen
-
-    StationSvc --> StationRepo
-    StationSvc -. "VIOLATION: direct db" .-> Db
-    StationRepo --> Db
+    ServerFns --> Service
+    ServerFns --> Dom
+    Service --> Repo
+    Service --> Dom
+    Repo --> Db
+    Repo --> Dom
     Db --> PrismaGen
 ```
 
-No circular imports exist today (verified across all 34 source files), which makes tightening boundaries straightforward.
+Zero circular imports exist across the codebase, and `src/lib/` has been fully retired.
 
 ---
 
-## 3. Observed Boundary Violations
+## 3. Enforced Boundary Rules
 
-1. **Server/Client Responsibility Mixing (`src/lib/playerContext.tsx`)**
-   - Lines `2-3, 16-22` define `createServerFn` handlers and import `getNextStation`/`getPreviousStation` from `@/lib/repositories/stations` inside the same file as `PlayerProvider` and `usePlayer`. While TanStack Start's compiler strips server handler bodies from client bundles, co-locating repository imports inside a React Context module blurs the server/client boundary and makes unit testing `PlayerProvider` harder.
-2. **Database Layer Bypass in Routes & Services**
-   - `src/routes/about.tsx:4,16` imports `@/lib/db` directly instead of calling a station service/repository function, duplicating `fetchStationCount` (`src/lib/services/stations.ts:12-14`).
-   - `src/lib/services/stations.ts:2,12-24` imports `@/lib/db` directly for `fetchStationCount` and `fetchCountries` instead of delegating to `src/lib/repositories/stations.ts`.
-3. **Domain Type Ownership & Duplication**
-   - `Station` is owned by `src/lib/playerContext.tsx:5-14` rather than a shared domain module, and omits `countryCode`. Consumers (`src/routes/index.tsx:64`, `src/lib/playerContext.tsx:64,80`) rely on `as Station` casts.
-   - `SortField` and `Order` are declared independently in `src/routes/api/radio/stations.ts:15-19` and `src/lib/repositories/stations.ts:3-4`.
-4. **UI Primitive vs Application Layout Mixing (`src/components/ui/`)**
-   - `src/components/ui/Root.tsx` imports `PlayerProvider`, `SearchProvider`, `Header`, `Player`, and `@tanstack/react-devtools`.
-   - `src/components/ui/Header.tsx` imports `useSearch` and TanStack Router `Link`.
-   - Neither is a reusable presentational primitive; both are app layout shell components.
-5. **Inconsistent Import Paths**
-   - `src/routes/__root.tsx` and `src/components/ui/Root.tsx` use relative paths (`../`, `../../`) while other modules use `@/*`.
-   - `src/routes/api/radio/stations.ts:13` reaches directly into `../../../../generated/prisma/models/RadioStation.js`.
-
----
-
-## 4. Boundary Rules to Follow Immediately
-
-Even before executing the full refactoring roadmap, all new changes should respect these rules:
-
-- **Only `src/lib/repositories/*`** should issue Prisma queries against `db`.
-- **Only `src/lib/services/*`** (or dedicated server function modules) should declare `createServerFn` wrappers.
-- **Route files (`src/routes/*`)** should stay thin: parse params/search, call service/server functions, and compose feature components.
-- **UI primitives (`src/components/ui/*`)** should remain free of app contexts (`PlayerContext`, `SearchContext`) and server functions.
-- **No module inside `src/`** should bypass `@/*` aliases for internal imports.
+1. **`src/domain/*`** imports nothing outside `src/domain/*` (pure isomorphic TypeScript).
+2. **`src/server/repositories/*`** is the **only** layer permitted to import `src/server/db.ts`.
+3. **`src/server/db.ts`** is the **only** file permitted to import `generated/prisma/*`.
+4. **Client UI (`src/features/*`, `src/components/*`)** never imports `src/server/db.ts`, `src/server/repositories/*`, `src/server/services/*`, or `src/server/handlers/*` — only `createServerFn` RPCs from `src/server/functions/*`.
+5. **`src/components/ui/*`** stays free of app contexts, router search state, and server functions.
+6. **All internal imports** inside `src/` use the `@/*` path alias (`#/*` has been removed).

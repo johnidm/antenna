@@ -1,17 +1,17 @@
 # Architecture Overview
 
-This document describes the **current implemented architecture** of **Antenna** (`v0.1.2`), grounded directly in the repository source code. For the proposed future architecture and migration plan, see [Target Architecture](../refactoring/target-architecture.md) and [Refactoring Roadmap](../refactoring/roadmap.md).
+This document describes the **implemented architecture** of **Antenna** after completing the architecture modernization roadmap (`T1`–`T14`).
 
 ---
 
 ## 1. System Purpose
 
-Antenna is a full-stack web application for browsing, searching, filtering, and streaming live internet radio stations stored in a PostgreSQL database (~62,023 stations in the tracked CSV dataset). It provides:
+Antenna is a full-stack web application for discovering, filtering, and streaming live internet radio stations stored in PostgreSQL. It provides:
 
-1. **Interactive Web UI** (`/` and `/about`): Monochrome light/dark React 19 UI with country filtering, debounced text search, random station discovery, inline card preview playback, and a persistent sticky audio player bar.
-2. **Public REST API** (`GET /api/radio/stations`): Read-only, cursor-paginated JSON endpoint supporting sorting (`name`, `country`) and filtering (`country`, `language`, `tag`).
+1. **Interactive SSR Web UI** (`/` and `/about`): Minimalist monochrome light/dark React 19 UI with URL-driven search and country filtering, playable random discovery, independent card preview playback (`InlinePlayer`), and a persistent sticky audio player (`Player`) with filtered queue navigation.
+2. **Public REST API** (`GET /api/radio/stations`): Read-only, cursor-paginated JSON endpoint supporting case-insensitive name search (`q`), sorting (`name`, `country`), and filtering (`country`, `language`, `tag`) with explicit `Cache-Control` and CORS headers.
 
-There is currently **no authentication, no write/mutation endpoints, and no background job runner**.
+There is no authentication, write API, or runtime background worker.
 
 ---
 
@@ -22,28 +22,29 @@ flowchart TB
     Browser["Browser (React 19 + TanStack Router)"]
     ApiClient["External HTTP Clients"]
 
-    subgraph Server["Nitro Server Runtime (Node Server / Netlify)"]
-        SSR["TanStack Start SSR & File Router"]
-        ServerFns["Server Functions (createServerFn RPC)"]
-        RestApi["REST Handler (GET /api/radio/stations)"]
-        Repo["Station Repository (src/lib/repositories/stations.ts)"]
-        DbClient["Prisma 7 Client + @prisma/adapter-pg (src/lib/db.ts)"]
+    subgraph Server["Nitro Server Runtime (Docker node-server / Netlify)"]
+        SSR["TanStack Start SSR & File Router\n(/ validateSearch + loader, /about loader)"]
+        ServerFns["Server Functions\n(src/server/functions/stations.fn.ts)"]
+        ApiHandler["REST API Handler\n(src/server/handlers/stations.api.ts)"]
+        Service["Station Service\n(src/server/services/stations.service.ts)"]
+        Repo["Station Repository\n(src/server/repositories/stations.repo.ts)"]
+        DbClient["Lazy Prisma 7 + PrismaPg Pool\n(src/server/db.ts)"]
     end
 
-    PG[("PostgreSQL 15\nradio_station table")]
-    Streams["External Third-Party\nRadio Stream & Logo URLs"]
+    PG[("PostgreSQL 15\nradio_station + pg_trgm GIN index")]
+    Streams["External Third-Party\nRadio Streams & Station Logos"]
 
-    Browser -- "SSR HTML + Hydration" --> SSR
-    Browser -- "GET RPC (fetchStations, fetchCountries,\nfetchStationCount, next/prev)" --> ServerFns
+    Browser -- "SSR HTML + URL Navigation (?q, ?country)" --> SSR
+    Browser -- "Validated GET RPCs (fetchStations, countries, count)" --> ServerFns
     Browser -- "Direct HTML5 <audio> & <img>" --> Streams
-    ApiClient -- "GET /api/radio/stations" --> RestApi
+    ApiClient -- "GET /api/radio/stations" --> ApiHandler
 
     SSR --> ServerFns
-    ServerFns --> Repo
-    ServerFns -. "direct db bypass\n(count, countries, about)" .-> DbClient
-    RestApi --> Repo
+    ServerFns --> Service
+    ApiHandler --> Service
+    Service --> Repo
     Repo --> DbClient
-    DbClient -- "pg Pool / TCP" --> PG
+    DbClient -- "Env-tunable pg.Pool / TCP" --> PG
 ```
 
 ---
@@ -53,80 +54,45 @@ flowchart TB
 | Entry Point | File | Responsibility |
 |---|---|---|
 | Router factory | `src/router.tsx` | Instantiates TanStack Router with generated `routeTree`, `scrollRestoration: true`, `defaultPreload: 'intent'`, `defaultPreloadStaleTime: 0`. |
-| Root layout & HTML shell | `src/routes/__root.tsx` → `src/components/ui/Root.tsx` | Renders `<html>`/`<head>`/`<body>`, inline theme-init script, `DEFAULT_META`, global CSS, `SearchProvider`, `PlayerProvider`, `Header`, page outlet, `Player`, `TanStackDevtools`, and `NotFound`. |
-| Home / Discovery route | `src/routes/index.tsx` | Station explorer (`/`). No route `loader`; loads countries, total count, and initial/filtered stations via `useEffect` calling `createServerFn` RPCs. |
-| About route | `src/routes/about.tsx` | Static & informational page (`/about`) with live station count and `package.json` version fetched via SSR route `loader` (`getAboutData`). |
-| Public REST API route | `src/routes/api/radio/stations.ts` | Server route handler (`GET`) exposing cursor-paginated `RadioStation` JSON. |
-| Production container startup | `entrypoint.sh` | Runs `prisma migrate deploy`, then launches `node .output/server/index.mjs`. |
+| Root shell | `src/routes/__root.tsx` → `src/components/layout/RootDocument.tsx` | Renders `<html>`/`<head>`/`<body>`, inline theme script, `DEFAULT_META`, favicon & `/site.webmanifest` links, `PlayerProvider`, `Header`, outlet, `Player`, DEV-gated `TanStackDevtools`, and `NotFound`. |
+| Discovery route | `src/routes/index.tsx` | Validates `{ q?, country? }` URL search params (`validateSearch`), runs parallel SSR `loader` (`countries`, `totalStations`, initial stations), syncs filtered queue to `PlayerContext`, and handles incremental `"See more"` pagination. |
+| About route | `src/routes/about.tsx` | SSR `loader` fetches station count via `getStationCount()`, `package.json` version, and UTC copyright year; sets HTTP `Cache-Control` headers. |
+| Public REST API | `src/routes/api/radio/stations.ts` → `src/server/handlers/stations.api.ts` | Parses/validates query params (`q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`), calls `listStationsForApi`, returns `{ data, pagination }` with `Cache-Control` and `Access-Control-Allow-Origin: *`. |
+| Docker startup | `entrypoint.sh` | Applies Prisma migrations (`prisma migrate deploy`), then executes `node .output/server/index.mjs`. |
+| Database seeding | `prisma/seed.ts` | Idempotent Node 24 CSV seeder defaulting to `prisma/fixtures/sample-stations.csv` (or custom `SEED_CSV_PATH`). |
 
 ---
 
-## 4. Request & Data Flows
+## 4. Key Request & Data Flows
 
 ### 4.1 Station Discovery & Filtering (`/`)
-1. `RootDocument` mounts `SearchProvider`, `PlayerProvider`, `Header`, route content, and `Player`.
-2. On mount of `StationsPage` (`src/routes/index.tsx:80-91`), three independent client-side `createServerFn` calls fire:
-   - `fetchCountries()` → `SELECT DISTINCT country FROM radio_station WHERE country IS NOT NULL ORDER BY country ASC`
-   - `fetchStationCount()` → `SELECT COUNT(*) FROM radio_station`
-   - `fetchStations({ query, country, cursorId, pageSize: 32 })`
-3. In `fetchStations` (`src/lib/services/stations.ts:34-58`):
-   - **Discovery mode** (no `query`, no `country`, no `cursorId`): calls `getRandomStations(pageSize)` (`COUNT(*)` + `OFFSET randomSkip`). Returns `hasMore: false`.
-   - **Filtered / Search mode** (`query`, `country`, or `cursorId` present): calls `getStationsPaginated(...)` sorted by `name ASC, id ASC` with `pageSize + 1` lookahead.
-4. Typing in `Header` updates `SearchContext.query`, debounced by `400ms` into `submittedQuery` (or immediately on form submit), triggering a new `fetchStations` call with stale-response suppression via `requestIdRef`.
-5. Once `items` load, `StationsPage` preselects the first playable station (`streamUrl != null`) into `PlayerContext.currentStation` without auto-playing.
+1. Navigating to `/`, `/?q=rock`, or `/?country=Brazil` validates search params with `parseStationsSearch()` (`src/features/stations/search.ts`).
+2. The SSR route `loader` fetches `fetchCountries()`, `fetchStationCount()`, and `fetchStations()` in parallel (`Promise.all`), returning hydrated initial HTML with zero client waterfall.
+3. Typing in `Header` debounces (`400ms`) a router navigation (`replace: true` on `/`, push navigation from `/about` → `/?q=...`), keeping URL, browser history, and input synchronized.
+4. Clicking `"See more"` appends cursor-paginated pages via `fetchStations` while `StationsPage` derives synchronous reset state whenever `stationsResult` changes.
 
-### 4.2 Audio Playback
-Two separate UI controls render independent HTML5 `<audio preload="none">` elements:
-- **Global sticky player** (`src/components/Player.tsx`): Bound to `PlayerContext.currentStation`, uses `useAudio({ src, autoPlayOnSrcChange: true })`. Provides Play/Pause, Previous/Next station (server RPC via `getPreviousStation`/`getNextStation` ordered by `id`), mute toggle, and volume slider.
-- **Card inline preview** (`src/components/InlinePlayer.tsx`): Mounted inside each playable station card, uses `useAudio({ src })` without auto-play.
-- **Mutual exclusion**: `src/lib/audioRegistry.ts` tracks a single module-level `active: HTMLAudioElement | null` and calls `.pause()` on the previous element whenever another element calls `claim(el)`.
+### 4.2 Audio Playback & Filtered Queue Navigation
+- **Global sticky player** (`src/features/player/components/Player.tsx`): Bound to `PlayerContext.currentStation`, syncs `volume` and `muted` on every `<audio>` mount/change, renders broken-logo fallback via `StationAvatar`, and steps `Previous`/`Next` through the user's active filtered/searched playable queue (automatically fetching the next page via `fetchStations` when `hasMore` is `true`, and persisting queue state across route navigation to `/about`).
+- **Independent card preview** (`src/features/player/components/InlinePlayer.tsx`): Renders an independent `<audio preload="none">` element per playable card, allows retrying after transient errors, and coordinates mutual exclusion with `Player` via `src/features/player/hooks/audioRegistry.ts`.
 
 ### 4.3 Public REST API (`GET /api/radio/stations`)
-1. Parses `cursor`, `before`, `pageSize` (clamped `1..100`, default `20`), `sortBy` (`name | country`), `order` (`asc | desc`), `country`, `language`, and `tag` from `getRequestUrl().searchParams`.
-2. Decodes base64 `cursor` / `before` via `atob` (`src/lib/pagination.ts`), returning `400` on decode failure.
-3. Queries `getStationsPaginated(...)` directly in `src/lib/repositories/stations.ts`.
-4. Encodes `nextCursor` / `prevCursor` via `btoa` and returns `{ data, pagination: { nextCursor, nextPage, prevPage, hasMore, pageSize } }`.
+- Validates `pageSize` (`1..100`, default `20`), `sortBy` (`name | country`), `order` (`asc | desc`), trimmed/bounded `q`, `country`, `language`, `tag`, and strict base64 `cursor`/`before` IDs.
+- Returns `{ data: Station[], pagination: { nextCursor, nextPage, prevPage, hasMore, pageSize } }` with `Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600` and `Access-Control-Allow-Origin: *`.
+- Maps invalid/missing cursors to structured HTTP `400` JSON and unexpected DB failures to sanitized HTTP `500` JSON.
 
 ---
 
 ## 5. Data Model & Persistence
 
-Database schema (`prisma/schema.prisma`):
-
-```prisma
-model RadioStation {
-  id          String   @id @default(uuid(7))
-  name        String
-  country     String?
-  countryCode String?  @map("country_code")
-  language    String?
-  streamUrl   String?  @unique @map("stream_url")
-  homepageUrl String?  @map("homepage_url")
-  logoUrl     String?  @map("logo_url")
-  tags        String[]
-
-  @@index([country])
-  @@index([language])
-  @@index([name])
-  @@index([tags], type: Gin)
-  @@map("radio_station")
-}
-```
-
-- **Single entity**: `RadioStation` (no relations, no timestamps, no audit/health-check fields).
-- **Migrations**: Single initial migration `prisma/migrations/20260422234902_init_db/migration.sql`.
-- **Prisma 7 configuration**: `prisma.config.ts` loads `DATABASE_URL` via `dotenv/config` for CLI commands; runtime connects through `@prisma/adapter-pg` in `src/lib/db.ts` using a `globalThis` singleton in non-production environments.
-- **Seeding / Ingestion**: No automated seed script is tracked in git. Local data preparation uses gitignored artifacts (`data/generate-inserts.ipynb`, `data/insert_stations.sql`, `populate.sh`) alongside a tracked 12 MB CSV (`prisma/data/stations.csv`).
+`prisma/schema.prisma` defines the `RadioStation` model (`radio_station` table) with:
+- Primary key `id` (UUIDv7), unique `stream_url`, B-tree indexes on `country`, `language`, `name`, GIN index on `tags`, and a `pg_trgm` GIN trigram index `radio_station_name_trgm_idx` (`prisma/migrations/20261129153600_add_name_trgm_index/migration.sql`) accelerating `ILIKE '%query%'` substring searches.
+- Random discovery (`getRandomStations`) uses PostgreSQL `TABLESAMPLE SYSTEM (5)` filtered to `stream_url IS NOT NULL` for O(1)-page sampling on large catalogs, with an automatic safe fallback for small/test tables.
+- `src/server/db.ts` lazily instantiates `PrismaClient` + `PrismaPg` with explicit `DATABASE_URL` validation and environment-tunable pool limits (`PG_POOL_MAX` defaults to `3` on Netlify, `10` on Docker/Node).
 
 ---
 
-## 6. Build, Testing & Deployment Architecture
+## 6. Build, Verification & Deployment
 
-| Concern | Current Implementation |
-|---|---|
-| **Build pipeline** | `vite build` with `@tanstack/devtools-vite`, `nitro/vite`, `@tailwindcss/vite`, `@tanstack/react-start/plugin/vite`, `@vitejs/plugin-react`. |
-| **Deployment targets** | Dual Nitro preset in `vite.config.ts`: `NITRO_PRESET` override, else `netlify` when `process.env.NETLIFY` is truthy (`netlify.toml`), else `node-server` (`Dockerfile` + `compose.yml`). |
-| **Container runtime** | 3-stage `Dockerfile` (`node:24-alpine`), non-root user `antenna:nodejs`, `HEALTHCHECK` against `http://localhost:3000/`, migrations executed at container start via `entrypoint.sh`. |
-| **CI/CD** | `.github/workflows/ci.yml` runs `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm knip`, `pnpm build` on pushes/PRs to `main`. `.github/workflows/release-please.yml` runs Release Please after `CI` succeeds on `main`. |
-| **Testing** | Vitest `4.1.10` configured with `passWithNoTests: true` in `vite.config.ts`. Currently **0 test files** exist in the repository. |
-| **Static checks** | Knip `6.31.0` runs in CI (`knip.json`). `tsc --noEmit` is **not** in CI and currently fails due to deprecated `baseUrl` in `tsconfig.json`. No ESLint/Biome/Prettier configured. |
+- **Dual Nitro Targets**: `vite.config.ts` selects `netlify` when `NETLIFY` is set, otherwise `node-server` (`Dockerfile` + `compose.yml`).
+- **Slim Docker Image**: 4-stage `Dockerfile` isolates minimal `prisma` + `dotenv` migration deps in `migrate-deps`, excludes `prisma/data/` and `prisma/fixtures/`, and copies only `.output/`, schema, and migrations into the non-root `antenna:nodejs` runner.
+- **CI Gates** (`.github/workflows/ci.yml`): `pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm lint` (Biome) → `pnpm test` (Vitest, 59 tests across 9 files) → `pnpm knip` → `pnpm build`, triggering Release Please on `main`.
