@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.3](https://github.com/johnidm/antenna/compare/antenna-v0.1.2...antenna-v0.1.3) (2026-11-29)
+
+
+### Features
+
+* **api:** consolidate domain/server layers and expose q search on stations API ([9aa3103](https://github.com/johnidm/antenna/commit/9aa310376273d589ec95e01ed689b436a0fd7800))
+* **ui:** modularize frontend, enable SSR URL search, and add filtered player queue ([fd39c09](https://github.com/johnidm/antenna/commit/fd39c09eb772430f499ce7b1d5a71041a2580d71))
+
+
+### Bug Fixes
+
+* prevent SSR cache bleed and stale player queue continuation ([ce6a87d](https://github.com/johnidm/antenna/commit/ce6a87da04dbe82fa1410db2865926fc5660fb81))
+* **security:** add runtime input validation, safe errors, and URL guard ([588064d](https://github.com/johnidm/antenna/commit/588064d20271df901a00532d5c4000750a3ea5b4))
+* **stations:** guard random skip bounds and backwards pagination slicing ([d900f00](https://github.com/johnidm/antenna/commit/d900f00109df91409c1010f88bde2facc64012c6))
+
+
+### Performance Improvements
+
+* **db:** add pg_trgm search index, TABLESAMPLE discovery, and metadata caching ([2326ecf](https://github.com/johnidm/antenna/commit/2326ecf1018debfe2b30af950324142634c69249))
+
 ## [0.1.2](https://github.com/johnidm/antenna/compare/antenna-v0.1.1...antenna-v0.1.2) (2026-08-02)
 
 
