@@ -5,6 +5,7 @@ type StationGridProps = {
   items: Station[]
   currentStationId: string | null
   activeCountry: string | null
+  isFavoritesView?: boolean
   submittedQuery: string
   loading: boolean
   loadingMore: boolean
@@ -19,6 +20,7 @@ export function StationGrid({
   items,
   currentStationId,
   activeCountry,
+  isFavoritesView = false,
   submittedQuery,
   loading,
   loadingMore,
@@ -28,17 +30,25 @@ export function StationGrid({
   onRetry,
   onLoadMore,
 }: StationGridProps) {
-  const heading = activeCountry
-    ? `Stations in ${activeCountry}`
-    : submittedQuery
-      ? 'Matching Stations'
-      : 'Recommended Stations'
-
-  const emptyMessage = submittedQuery
-    ? `No stations found for "${submittedQuery}"`
+  const heading = isFavoritesView
+    ? submittedQuery
+      ? 'Matching Favorites'
+      : 'Favorite Stations'
     : activeCountry
-      ? `No stations found for ${activeCountry}`
-      : 'No stations available'
+      ? `Stations in ${activeCountry}`
+      : submittedQuery
+        ? 'Matching Stations'
+        : 'Recommended Stations'
+
+  const emptyMessage = isFavoritesView
+    ? submittedQuery
+      ? `No favorite stations found for "${submittedQuery}"`
+      : 'No favorite stations yet — tap the heart in the player to save one'
+    : submittedQuery
+      ? `No stations found for "${submittedQuery}"`
+      : activeCountry
+        ? `No stations found for ${activeCountry}`
+        : 'No stations available'
 
   return (
     <section>

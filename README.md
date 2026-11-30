@@ -72,6 +72,29 @@ pnpm exec prisma migrate deploy
 pnpm db:seed
 ```
 
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` for local development. Only `DATABASE_URL` is required; all other variables are optional.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string for the runtime (`PrismaPg`), Prisma migrations, and seeding |
+| `PG_POOL_MAX` | No | `10` (`3` on Netlify) | Maximum `pg.Pool` connections |
+| `PG_IDLE_TIMEOUT_MS` | No | `30000` | Idle `pg.Pool` client timeout (ms) |
+| `PG_CONN_TIMEOUT_MS` | No | `10000` | `pg.Pool` connection timeout (ms) |
+| `SEED_CSV_PATH` | No | `prisma/fixtures/sample-stations.csv` | Custom CSV path for `pnpm db:seed` (overridden by a positional CLI arg) |
+| `NITRO_PRESET` | No | `node-server` (`netlify` if `NETLIFY` is set) | Nitro build target preset |
+| `NETLIFY` | No | — | Auto-set by Netlify; selects the `netlify` Nitro preset and defaults `PG_POOL_MAX` to `3` |
+| `NODE_ENV` | No | `production` (Docker) | Caches the Prisma singleton on `globalThis` when not `production` |
+| `POSTGRES_USER` | No | `postgres` | PostgreSQL user for `compose.yml` |
+| `POSTGRES_PASSWORD` | No | `postgres` | PostgreSQL password for `compose.yml` |
+| `POSTGRES_DB` | No | `antenna` | PostgreSQL database name for `compose.yml` |
+| `PORT` | No | `3000` | Host port mapped to container port `3000` in `compose.yml` |
+
+---
+
 ## Releasing
 
 Releases are automated with [Release Please](https://github.com/googleapis/release-please). Each release bumps the version in `package.json`, creates a git tag (e.g. `v0.1.1`), and publishes a [GitHub Release](https://github.com/johnidm/antenna/releases).

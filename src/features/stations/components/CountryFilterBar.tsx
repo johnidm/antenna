@@ -1,16 +1,20 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
   activeCountry: string | null
+  isFavoritesActive: boolean
   onSelectCountry: (country: string | null) => void
+  onSelectFavorites: () => void
 }
 
 export function CountryFilterBar({
   countries,
   activeCountry,
+  isFavoritesActive,
   onSelectCountry,
+  onSelectFavorites,
 }: CountryFilterBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -30,22 +34,34 @@ export function CountryFilterBar({
   }
 
   useEffect(() => {
-    if (countries.length === 0) return
     updateScrollButtons()
     const el = scrollRef.current
     if (!el) return
 
+    const cleanups: Array<() => void> = []
+
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateScrollButtons)
-      observer.observe(el)
-      return () => observer.disconnect()
+      const resizeObserver = new ResizeObserver(updateScrollButtons)
+      resizeObserver.observe(el)
+      cleanups.push(() => resizeObserver.disconnect())
+    } else {
+      window.addEventListener('resize', updateScrollButtons)
+      cleanups.push(() => window.removeEventListener('resize', updateScrollButtons))
     }
 
-    window.addEventListener('resize', updateScrollButtons)
-    return () => window.removeEventListener('resize', updateScrollButtons)
-  }, [countries.length, updateScrollButtons])
+    // Pill list changes can alter scrollWidth without resizing the box.
+    if (typeof MutationObserver !== 'undefined') {
+      const mutationObserver = new MutationObserver(updateScrollButtons)
+      mutationObserver.observe(el, { childList: true, subtree: true })
+      cleanups.push(() => mutationObserver.disconnect())
+    }
 
-  if (countries.length === 0) return null
+    return () => {
+      for (const cleanup of cleanups) cleanup()
+    }
+  }, [updateScrollButtons])
+
+  const isRecommendationActive = !isFavoritesActive && activeCountry === null
 
   return (
     <div className="flex items-center gap-2">
@@ -68,16 +84,31 @@ export function CountryFilterBar({
         >
           <button
             type="button"
+            onClick={onSelectFavorites}
+            aria-pressed={isFavoritesActive}
+            className={`tag-pill shrink-0 gap-1.5 ${
+              isFavoritesActive ? 'tag-pill--active' : 'tag-pill--idle'
+            }`}
+          >
+            <Heart
+              className="h-3.5 w-3.5 shrink-0"
+              fill={isFavoritesActive ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+            Favorite
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectCountry(null)}
-            aria-pressed={activeCountry === null}
+            aria-pressed={isRecommendationActive}
             className={`tag-pill shrink-0 ${
-              activeCountry === null ? 'tag-pill--active' : 'tag-pill--idle'
+              isRecommendationActive ? 'tag-pill--active' : 'tag-pill--idle'
             }`}
           >
             Recommendation
           </button>
           {countries.map((country) => {
-            const isSelected = activeCountry === country
+            const isSelected = !isFavoritesActive && activeCountry === country
             return (
               <button
                 key={country}

@@ -8,6 +8,8 @@ vi.mock('@/server/functions/stations.fn', () => ({
   fetchStations: vi.fn(),
 }))
 
+import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
+import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
 import { InlinePlayer } from '@/features/player/components/InlinePlayer'
 import { Player } from '@/features/player/components/Player'
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
@@ -22,6 +24,18 @@ const sampleStation: Station = {
   homepageUrl: 'https://nova.example.com',
   logoUrl: 'https://nova.example.com/broken-logo.png',
   tags: ['jazz'],
+}
+
+const secondStation: Station = {
+  id: 'st-2',
+  name: 'Radio FIP',
+  country: 'France',
+  countryCode: 'FR',
+  language: 'french',
+  streamUrl: 'https://stream.example.com/fip',
+  homepageUrl: null,
+  logoUrl: null,
+  tags: ['eclectic'],
 }
 
 function PlayerController({
@@ -40,6 +54,8 @@ describe('Player & InlinePlayer UI behavior', () => {
 
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    window.localStorage.clear()
+    syncFavoritesFromStorage()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -50,6 +66,8 @@ describe('Player & InlinePlayer UI behavior', () => {
       root.unmount()
     })
     container.remove()
+    window.localStorage.clear()
+    syncFavoritesFromStorage()
     vi.restoreAllMocks()
   })
 
@@ -116,5 +134,68 @@ describe('Player & InlinePlayer UI behavior', () => {
     })
 
     expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('toggles favorites in the player, persists to localStorage, and updates when switching stations', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    let setStation: ((station: Station | null) => void) | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(setter) => {
+              setStation = setter
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      setStation?.(sampleStation)
+    })
+
+    const getFavButton = () =>
+      container.querySelector(
+        'button[aria-label="Add to favorites"], button[aria-label="Remove from favorites"]',
+      ) as HTMLButtonElement | null
+
+    const favButton = getFavButton()
+    expect(favButton).not.toBeNull()
+    expect(favButton?.getAttribute('aria-pressed')).toBe('false')
+    expect(favButton?.getAttribute('aria-label')).toBe('Add to favorites')
+
+    // Mark station as favorite
+    act(() => {
+      favButton?.click()
+    })
+
+    expect(getFavButton()?.getAttribute('aria-pressed')).toBe('true')
+    expect(getFavButton()?.getAttribute('aria-label')).toBe('Remove from favorites')
+    expect(JSON.parse(window.localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')).toEqual([
+      sampleStation,
+    ])
+
+    // Switching to another station updates favorite button state
+    act(() => {
+      setStation?.(secondStation)
+    })
+    expect(getFavButton()?.getAttribute('aria-pressed')).toBe('false')
+    expect(getFavButton()?.getAttribute('aria-label')).toBe('Add to favorites')
+
+    // Switching back reflects persisted favorite state
+    act(() => {
+      setStation?.(sampleStation)
+    })
+    expect(getFavButton()?.getAttribute('aria-pressed')).toBe('true')
+
+    // Clicking again unfavorites the station
+    act(() => {
+      getFavButton()?.click()
+    })
+    expect(getFavButton()?.getAttribute('aria-pressed')).toBe('false')
+    expect(JSON.parse(window.localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')).toEqual([])
   })
 })

@@ -42,10 +42,14 @@ export default function Header() {
       void navigate({
         to: '/',
         search: (prev) => {
+          const prevFavorites = pathname === '/' && prev.favorites === true ? true : undefined
           const prevCountry =
-            pathname === '/' && typeof prev.country === 'string' ? prev.country : undefined
+            pathname === '/' && !prevFavorites && typeof prev.country === 'string'
+              ? prev.country
+              : undefined
           return {
             ...(trimmed ? { q: trimmed } : {}),
+            ...(prevFavorites ? { favorites: true as const } : {}),
             ...(prevCountry ? { country: prevCountry } : {}),
           }
         },

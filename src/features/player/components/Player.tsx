@@ -1,5 +1,6 @@
 import {
   ExternalLink,
+  Heart,
   Loader2,
   Pause,
   Play,
@@ -11,12 +12,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toSafeHttpUrl } from '@/domain/station'
+import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { useAudio } from '@/features/player/hooks/useAudio'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 export function Player() {
   const { currentStation, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
+  const { isFavorite, toggleFavorite } = useFavorites()
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
 
@@ -49,6 +52,7 @@ export function Player() {
 
   if (!currentStation) return null
 
+  const favorited = isFavorite(currentStation.id)
   const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
   const title = currentStation.name.toUpperCase()
   const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS')
@@ -193,7 +197,21 @@ export function Player() {
             </span>
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center justify-end gap-2">
+          <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => toggleFavorite(currentStation)}
+              aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
+              aria-pressed={favorited}
+              title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+              className={`player-btn h-9 w-9 sm:h-10 sm:w-10 ${favorited ? 'player-btn--active' : ''}`}
+            >
+              <Heart
+                className="h-[18px] w-[18px]"
+                fill={favorited ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            </button>
             <button
               type="button"
               onClick={toggleMute}

@@ -2,6 +2,8 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
+import { filterFavoriteStations } from '@/features/favorites/storage'
+import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { CountryFilterBar } from '@/features/stations/components/CountryFilterBar'
 import { StationGrid } from '@/features/stations/components/StationGrid'
@@ -12,6 +14,9 @@ const EMPTY_STATIONS: Station[] = []
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): StationsSearch => parseStationsSearch(search),
+  // Favorites is client-only — omit it from loaderDeps so toggling the view
+  // does not replace stationsResult with an empty stub (which flashed "No
+  // stations available" on the way back to Recommendation).
   loaderDeps: ({ search }) => ({
     q: search.q,
     country: search.country,
@@ -39,11 +44,12 @@ export const Route = createFileRoute('/')({
 })
 
 function StationsPage() {
-  const { q = '', country = null } = Route.useSearch()
+  const { q = '', country = null, favorites: isFavoritesActive = false } = Route.useSearch()
   const { countries, totalStations, stationsResult } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
   const { currentStation, setCurrentStation, setQueue } = usePlayer()
+  const { favorites } = useFavorites()
 
   const [paginationState, setPaginationState] = useState<{
     source: typeof stationsResult
@@ -62,27 +68,34 @@ function StationsPage() {
   const preselectedRef = useRef(false)
   const isCurrentSource = paginationState.source === stationsResult
 
-  const items = useMemo(() => {
+  const serverItems = useMemo(() => {
     const base = stationsResult.ok ? stationsResult.items : EMPTY_STATIONS
     const extra = isCurrentSource ? paginationState.extraItems : EMPTY_STATIONS
     return extra.length > 0 ? [...base, ...extra] : base
   }, [stationsResult, isCurrentSource, paginationState.extraItems])
-  const hasMore =
-    (isCurrentSource ? paginationState.extraHasMore : null) ??
-    (stationsResult.ok ? stationsResult.hasMore : false)
-  const error =
-    (isCurrentSource ? paginationState.loadMoreError : null) ??
-    (stationsResult.ok ? null : stationsResult.error)
-  const lastCursorId = items[items.length - 1]?.id
+
+  const items = useMemo(
+    () => (isFavoritesActive ? filterFavoriteStations(favorites, q) : serverItems),
+    [isFavoritesActive, favorites, q, serverItems],
+  )
+  const hasMore = isFavoritesActive
+    ? false
+    : ((isCurrentSource ? paginationState.extraHasMore : null) ??
+      (stationsResult.ok ? stationsResult.hasMore : false))
+  const error = isFavoritesActive
+    ? null
+    : ((isCurrentSource ? paginationState.loadMoreError : null) ??
+      (stationsResult.ok ? null : stationsResult.error))
+  const lastCursorId = isFavoritesActive ? undefined : items[items.length - 1]?.id
 
   useEffect(() => {
     setQueue(items, {
-      query: q || undefined,
-      country: country ?? undefined,
+      query: isFavoritesActive ? undefined : q || undefined,
+      country: isFavoritesActive ? undefined : (country ?? undefined),
       hasMore,
       lastCursorId,
     })
-  }, [items, q, country, hasMore, lastCursorId, setQueue])
+  }, [items, isFavoritesActive, q, country, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
     if (preselectedRef.current) return
@@ -103,7 +116,20 @@ function StationsPage() {
     void navigate({
       search: (prev) => ({
         ...prev,
+        favorites: undefined,
         country: nextCountry ?? undefined,
+      }),
+    })
+  }
+
+  const handleSelectFavorites = () => {
+    requestIdRef.current += 1
+    setLoadingMore(false)
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        country: undefined,
+        favorites: isFavoritesActive ? undefined : true,
       }),
     })
   }
@@ -191,7 +217,9 @@ function StationsPage() {
         <CountryFilterBar
           countries={countries}
           activeCountry={country}
+          isFavoritesActive={isFavoritesActive}
           onSelectCountry={handleSelectCountry}
+          onSelectFavorites={handleSelectFavorites}
         />
       </header>
 
@@ -199,6 +227,7 @@ function StationsPage() {
         items={items}
         currentStationId={currentStation?.id ?? null}
         activeCountry={country}
+        isFavoritesView={isFavoritesActive}
         submittedQuery={q}
         loading={false}
         loadingMore={loadingMore}
