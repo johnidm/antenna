@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.6](https://github.com/johnidm/antenna/compare/antenna-v0.1.5...antenna-v0.1.6) (2026-11-30)
+
+
+### Features
+
+* add client-side station favorites ([95685d1](https://github.com/johnidm/antenna/commit/95685d1081f535df131c1c6b42dd0980dd7e908e))
+* add client-side station favorites ([c0baba0](https://github.com/johnidm/antenna/commit/c0baba08c9f37f75575fdddd42612324abce2d17))
+
+
+### Bug Fixes
+
+* remeasure country filter scroll via MutationObserver ([babaa23](https://github.com/johnidm/antenna/commit/babaa230cc51c6696683a845390a5906b7b4f49b))
+
 ## [0.1.5](https://github.com/johnidm/antenna/compare/antenna-v0.1.4...antenna-v0.1.5) (2026-11-29)
 
 
