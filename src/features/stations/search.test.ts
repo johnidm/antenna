@@ -24,4 +24,16 @@ describe('parseStationsSearch', () => {
   it('ignores non-string params cleanly', () => {
     expect(parseStationsSearch({ q: 123, country: ['Brazil'] })).toEqual({})
   })
+
+  it('parses favorites flag and enforces mutual exclusivity with country', () => {
+    expect(parseStationsSearch({ favorites: true })).toEqual({ favorites: true })
+    expect(parseStationsSearch({ favorites: 'true' })).toEqual({ favorites: true })
+    expect(parseStationsSearch({ favorites: '1' })).toEqual({ favorites: true })
+    expect(parseStationsSearch({ favorites: 'false' })).toEqual({})
+    expect(parseStationsSearch({ favorites: '0' })).toEqual({})
+    expect(parseStationsSearch({ favorites: true, country: 'Brazil', q: 'jazz' })).toEqual({
+      favorites: true,
+      q: 'jazz',
+    })
+  })
 })

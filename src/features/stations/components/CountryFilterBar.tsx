@@ -1,16 +1,20 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
   activeCountry: string | null
+  isFavoritesActive: boolean
   onSelectCountry: (country: string | null) => void
+  onSelectFavorites: () => void
 }
 
 export function CountryFilterBar({
   countries,
   activeCountry,
+  isFavoritesActive,
   onSelectCountry,
+  onSelectFavorites,
 }: CountryFilterBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -30,7 +34,6 @@ export function CountryFilterBar({
   }
 
   useEffect(() => {
-    if (countries.length === 0) return
     updateScrollButtons()
     const el = scrollRef.current
     if (!el) return
@@ -45,7 +48,7 @@ export function CountryFilterBar({
     return () => window.removeEventListener('resize', updateScrollButtons)
   }, [countries.length, updateScrollButtons])
 
-  if (countries.length === 0) return null
+  const isRecommendationActive = !isFavoritesActive && activeCountry === null
 
   return (
     <div className="flex items-center gap-2">
@@ -68,16 +71,31 @@ export function CountryFilterBar({
         >
           <button
             type="button"
+            onClick={onSelectFavorites}
+            aria-pressed={isFavoritesActive}
+            className={`tag-pill shrink-0 gap-1.5 ${
+              isFavoritesActive ? 'tag-pill--active' : 'tag-pill--idle'
+            }`}
+          >
+            <Heart
+              className="h-3.5 w-3.5 shrink-0"
+              fill={isFavoritesActive ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+            Favorite
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectCountry(null)}
-            aria-pressed={activeCountry === null}
+            aria-pressed={isRecommendationActive}
             className={`tag-pill shrink-0 ${
-              activeCountry === null ? 'tag-pill--active' : 'tag-pill--idle'
+              isRecommendationActive ? 'tag-pill--active' : 'tag-pill--idle'
             }`}
           >
             Recommendation
           </button>
           {countries.map((country) => {
-            const isSelected = activeCountry === country
+            const isSelected = !isFavoritesActive && activeCountry === country
             return (
               <button
                 key={country}

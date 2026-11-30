@@ -234,6 +234,10 @@ html.dark audio {
   cursor: not-allowed;
 }
 
+.player-btn--active {
+  color: var(--fg);
+}
+
 .player-btn--primary {
   color: var(--bg);
   background: var(--fg);
