@@ -31,9 +31,17 @@ describe('parseStationsSearch', () => {
     expect(parseStationsSearch({ favorites: '1' })).toEqual({ favorites: true })
     expect(parseStationsSearch({ favorites: 'false' })).toEqual({})
     expect(parseStationsSearch({ favorites: '0' })).toEqual({})
-    expect(parseStationsSearch({ favorites: true, country: 'Brazil', q: 'jazz' })).toEqual({
+    expect(
+      parseStationsSearch({ favorites: true, country: 'Brazil', tag: 'jazz', q: 'fm' }),
+    ).toEqual({
       favorites: true,
-      q: 'jazz',
+      q: 'fm',
     })
+  })
+
+  it('trims and bounds valid tag param', () => {
+    expect(parseStationsSearch({ tag: '  jazz  ' })).toEqual({ tag: 'jazz' })
+    expect(parseStationsSearch({ tag: '   ' })).toEqual({})
+    expect(parseStationsSearch({ tag: 't'.repeat(200) }).tag).toHaveLength(100)
   })
 })

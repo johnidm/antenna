@@ -4,6 +4,8 @@ import {
   countStations,
   type GetStationsPaginatedOptions,
   getRandomStations,
+  getRelatedStations,
+  getStationById,
   getStationsPaginated,
   listDistinctCountries,
   type PaginatedStationsResult,
@@ -21,6 +23,20 @@ export type FetchStationsResult =
       error: string
     }
 
+export type StationProfileResult =
+  | {
+      ok: true
+      station: Station
+      relatedStations: Station[]
+    }
+  | {
+      ok: false
+      reason: 'not_found' | 'error'
+      error: string
+    }
+
+const RELATED_STATIONS_LIMIT = 4
+
 export async function getStationCount(): Promise<number> {
   return countStations()
 }
@@ -29,14 +45,47 @@ export async function getCountries(): Promise<string[]> {
   return listDistinctCountries()
 }
 
+export async function getStationProfile(id: string): Promise<StationProfileResult> {
+  try {
+    const station = await getStationById(id)
+    if (!station) {
+      return {
+        ok: false,
+        reason: 'not_found',
+        error: 'Station not found',
+      }
+    }
+
+    let relatedStations: Station[] = []
+    try {
+      relatedStations = await getRelatedStations(station, RELATED_STATIONS_LIMIT)
+    } catch (error) {
+      console.error('[getStationProfile] Failed to load related stations:', error)
+    }
+
+    return {
+      ok: true,
+      station,
+      relatedStations,
+    }
+  } catch (error) {
+    console.error('[getStationProfile] Failed to load station:', error)
+    return {
+      ok: false,
+      reason: 'error',
+      error: 'Failed to load station',
+    }
+  }
+}
+
 export async function listStationsForUi(
   input: ValidatedFetchStationsInput,
 ): Promise<FetchStationsResult> {
   try {
-    const { query, country, cursorId, pageSize } = input
+    const { query, country, tag, cursorId, pageSize } = input
 
-    // No query, no country filter, no pagination cursor => random stations (discovery mode)
-    if (!query && !country && !cursorId) {
+    // No query, no country/tag filter, no pagination cursor => random stations (discovery mode)
+    if (!query && !country && !tag && !cursorId) {
       const items = await getRandomStations(pageSize)
       return {
         ok: true,
@@ -49,6 +98,7 @@ export async function listStationsForUi(
     const result = await getStationsPaginated({
       query,
       country,
+      ...(tag !== undefined ? { tag } : {}),
       cursorId,
       pageSize,
       sortBy: 'name',

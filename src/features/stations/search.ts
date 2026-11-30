@@ -3,6 +3,7 @@ import { MAX_FILTER_LENGTH, MAX_QUERY_LENGTH, normalizeOptionalText } from '@/do
 export type StationsSearch = {
   q?: string
   country?: string
+  tag?: string
   favorites?: true
 }
 
@@ -19,10 +20,15 @@ export function parseStationsSearch(search: Record<string, unknown>): StationsSe
     favorites === undefined && typeof search.country === 'string'
       ? normalizeOptionalText(search.country, MAX_FILTER_LENGTH)
       : undefined
+  const tag =
+    favorites === undefined && typeof search.tag === 'string'
+      ? normalizeOptionalText(search.tag, MAX_FILTER_LENGTH)
+      : undefined
 
   return {
     ...(q !== undefined ? { q } : {}),
     ...(favorites !== undefined ? { favorites } : {}),
     ...(country !== undefined ? { country } : {}),
+    ...(tag !== undefined ? { tag } : {}),
   }
 }

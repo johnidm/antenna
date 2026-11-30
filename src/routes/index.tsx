@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/')({
   loaderDeps: ({ search }) => ({
     q: search.q,
     country: search.country,
+    tag: search.tag,
   }),
   loader: async ({ deps }) => {
     const [countries, totalStations, stationsResult] = await Promise.all([
@@ -29,6 +31,7 @@ export const Route = createFileRoute('/')({
         data: {
           query: deps.q,
           country: deps.country,
+          ...(deps.tag ? { tag: deps.tag } : {}),
           pageSize: UI_PAGE_SIZE,
         },
       }),
@@ -44,7 +47,12 @@ export const Route = createFileRoute('/')({
 })
 
 function StationsPage() {
-  const { q = '', country = null, favorites: isFavoritesActive = false } = Route.useSearch()
+  const {
+    q = '',
+    country = null,
+    tag = null,
+    favorites: isFavoritesActive = false,
+  } = Route.useSearch()
   const { countries, totalStations, stationsResult } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
@@ -92,10 +100,11 @@ function StationsPage() {
     setQueue(items, {
       query: isFavoritesActive ? undefined : q || undefined,
       country: isFavoritesActive ? undefined : (country ?? undefined),
+      tag: isFavoritesActive ? undefined : (tag ?? undefined),
       hasMore,
       lastCursorId,
     })
-  }, [items, isFavoritesActive, q, country, hasMore, lastCursorId, setQueue])
+  }, [items, isFavoritesActive, q, country, tag, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
     if (preselectedRef.current) return
@@ -117,6 +126,7 @@ function StationsPage() {
       search: (prev) => ({
         ...prev,
         favorites: undefined,
+        tag: undefined,
         country: nextCountry ?? undefined,
       }),
     })
@@ -129,7 +139,19 @@ function StationsPage() {
       search: (prev) => ({
         ...prev,
         country: undefined,
+        tag: undefined,
         favorites: isFavoritesActive ? undefined : true,
+      }),
+    })
+  }
+
+  const handleClearTag = () => {
+    requestIdRef.current += 1
+    setLoadingMore(false)
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        tag: undefined,
       }),
     })
   }
@@ -152,6 +174,7 @@ function StationsPage() {
         data: {
           query: q || undefined,
           country: country ?? undefined,
+          ...(tag ? { tag } : {}),
           cursorId: last.id,
           pageSize: UI_PAGE_SIZE,
         },
@@ -221,12 +244,30 @@ function StationsPage() {
           onSelectCountry={handleSelectCountry}
           onSelectFavorites={handleSelectFavorites}
         />
+
+        {tag && !isFavoritesActive && (
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
+              Tag filter
+            </span>
+            <button
+              type="button"
+              onClick={handleClearTag}
+              aria-label={`Clear tag filter ${tag}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-2.5 py-1 font-mono text-xs text-bg transition-opacity hover:opacity-85"
+            >
+              #{tag}
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </header>
 
       <StationGrid
         items={items}
         currentStationId={currentStation?.id ?? null}
         activeCountry={country}
+        activeTag={tag}
         isFavoritesView={isFavoritesActive}
         submittedQuery={q}
         loading={false}

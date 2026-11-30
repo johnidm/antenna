@@ -5,11 +5,15 @@ const {
   listDistinctCountriesMock,
   getRandomStationsMock,
   getStationsPaginatedMock,
+  getStationByIdMock,
+  getRelatedStationsMock,
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
   listDistinctCountriesMock: vi.fn(),
   getRandomStationsMock: vi.fn(),
   getStationsPaginatedMock: vi.fn(),
+  getStationByIdMock: vi.fn(),
+  getRelatedStationsMock: vi.fn(),
 }))
 
 vi.mock('@/server/repositories/stations.repo', () => ({
@@ -17,12 +21,15 @@ vi.mock('@/server/repositories/stations.repo', () => ({
   listDistinctCountries: listDistinctCountriesMock,
   getRandomStations: getRandomStationsMock,
   getStationsPaginated: getStationsPaginatedMock,
+  getStationById: getStationByIdMock,
+  getRelatedStations: getRelatedStationsMock,
 }))
 
 import { InvalidCursorError } from '@/domain/pagination'
 import {
   getCountries,
   getStationCount,
+  getStationProfile,
   listStationsForApi,
   listStationsForUi,
 } from '@/server/services/stations.service'
@@ -33,6 +40,8 @@ describe('stations service', () => {
     listDistinctCountriesMock.mockReset()
     getRandomStationsMock.mockReset()
     getStationsPaginatedMock.mockReset()
+    getStationByIdMock.mockReset()
+    getRelatedStationsMock.mockReset()
   })
 
   it('delegates count and countries to repository', async () => {
@@ -134,5 +143,72 @@ describe('stations service', () => {
       order: 'asc',
       query: 'jazz',
     })
+  })
+
+  it('passes tag filter to getStationsPaginated in listStationsForUi', async () => {
+    getStationsPaginatedMock.mockResolvedValue({ items: [], hasMore: false, hasPrev: false })
+
+    await listStationsForUi({ tag: 'jazz', pageSize: 32 })
+
+    expect(getRandomStationsMock).not.toHaveBeenCalled()
+    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
+      query: undefined,
+      country: undefined,
+      tag: 'jazz',
+      cursorId: undefined,
+      pageSize: 32,
+      sortBy: 'name',
+      order: 'asc',
+    })
+  })
+
+  it('loads station profile with related stations and handles not_found and errors safely', async () => {
+    const station = {
+      id: 'st-1',
+      name: 'Nova FM',
+      country: 'Brazil',
+      countryCode: 'BR',
+      language: 'portuguese',
+      streamUrl: 'https://stream.example.com/nova',
+      homepageUrl: 'https://nova.example.com',
+      logoUrl: null,
+      tags: ['jazz'],
+    }
+    const related = [{ ...station, id: 'st-2', name: 'Jazz BR' }]
+
+    getStationByIdMock.mockResolvedValueOnce(station)
+    getRelatedStationsMock.mockResolvedValueOnce(related)
+    await expect(getStationProfile('st-1')).resolves.toEqual({
+      ok: true,
+      station,
+      relatedStations: related,
+    })
+
+    // Missing station => not_found
+    getStationByIdMock.mockResolvedValueOnce(null)
+    await expect(getStationProfile('missing')).resolves.toEqual({
+      ok: false,
+      reason: 'not_found',
+      error: 'Station not found',
+    })
+
+    // Related query failure degrades gracefully to empty list
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getStationByIdMock.mockResolvedValueOnce(station)
+    getRelatedStationsMock.mockRejectedValueOnce(new Error('related timeout'))
+    await expect(getStationProfile('st-1')).resolves.toEqual({
+      ok: true,
+      station,
+      relatedStations: [],
+    })
+
+    // Primary lookup failure returns sanitized error
+    getStationByIdMock.mockRejectedValueOnce(new Error('secret db failure'))
+    await expect(getStationProfile('st-1')).resolves.toEqual({
+      ok: false,
+      reason: 'error',
+      error: 'Failed to load station',
+    })
+    consoleErrorSpy.mockRestore()
   })
 })

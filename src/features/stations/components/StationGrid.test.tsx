@@ -1,8 +1,35 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    ...rest
+  }: {
+    to: string
+    params?: Record<string, string>
+    children?: ReactNode
+    [key: string]: unknown
+  }) => {
+    let href = to
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        href = href.replace(`$${key}`, encodeURIComponent(value))
+      }
+    }
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    )
+  },
+}))
+
 import { StationGrid } from '@/features/stations/components/StationGrid'
 
 const sampleStation: Station = {
@@ -58,6 +85,7 @@ describe('StationGrid favorites view', () => {
     expect(container.querySelector('h2')?.textContent).toBe('Favorite Stations')
     expect(container.textContent).toContain('01 shown')
     expect(container.textContent).toContain('Nova FM')
+    expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('Nova FM')
     expect(container.textContent).not.toContain('See more')
     expect(
       container.querySelector(

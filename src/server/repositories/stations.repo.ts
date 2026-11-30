@@ -33,6 +33,91 @@ export async function countStations(): Promise<number> {
   return getDb().radioStation.count()
 }
 
+export async function getStationById(id: string): Promise<Station | null> {
+  return getDb().radioStation.findUnique({
+    where: { id },
+  })
+}
+
+const RELATED_TAG_SAMPLE_LIMIT = 5
+
+function scoreRelatedCandidate(source: Station, candidate: Station): number {
+  let score = 0
+  if (source.tags.length > 0 && candidate.tags.length > 0) {
+    const sourceTags = new Set(source.tags)
+    for (const tag of candidate.tags) {
+      if (sourceTags.has(tag)) score += 3
+    }
+  }
+  if (source.country && candidate.country === source.country) score += 1
+  if (source.language && candidate.language === source.language) score += 1
+  return score
+}
+
+export async function getRelatedStations(station: Station, take = 4): Promise<Station[]> {
+  if (take <= 0) return []
+
+  const sampledTags = station.tags.slice(0, RELATED_TAG_SAMPLE_LIMIT)
+  const poolSize = take * 3
+  const baseWhere = {
+    id: { not: station.id },
+    streamUrl: { not: null },
+  } as const
+
+  // Query each affinity separately so tag matches are not drowned out by a
+  // large alphabetical country slice from a single OR + take.
+  const queries: Array<Promise<Station[]>> = []
+
+  if (sampledTags.length > 0) {
+    queries.push(
+      getDb().radioStation.findMany({
+        where: { ...baseWhere, tags: { hasSome: sampledTags } },
+        take: poolSize,
+      }),
+    )
+  }
+  if (station.country) {
+    queries.push(
+      getDb().radioStation.findMany({
+        where: { ...baseWhere, country: station.country },
+        take: poolSize,
+      }),
+    )
+  }
+  if (queries.length === 0 && station.language) {
+    queries.push(
+      getDb().radioStation.findMany({
+        where: { ...baseWhere, language: station.language },
+        take: poolSize,
+      }),
+    )
+  }
+
+  if (queries.length === 0) return []
+
+  const batches = await Promise.all(queries)
+  const byId = new Map<string, Station>()
+  for (const batch of batches) {
+    for (const candidate of batch) {
+      byId.set(candidate.id, candidate)
+    }
+  }
+
+  return [...byId.values()]
+    .map((candidate) => ({
+      candidate,
+      score: scoreRelatedCandidate(station, candidate),
+    }))
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      const byName = a.candidate.name.localeCompare(b.candidate.name)
+      if (byName !== 0) return byName
+      return a.candidate.id.localeCompare(b.candidate.id)
+    })
+    .slice(0, take)
+    .map((entry) => entry.candidate)
+}
+
 export async function listDistinctCountries(): Promise<string[]> {
   const rows = await getDb().radioStation.findMany({
     where: { country: { not: null } },

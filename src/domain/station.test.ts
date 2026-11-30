@@ -7,6 +7,7 @@ import {
   parseSortField,
   toSafeHttpUrl,
   validateFetchStationsInput,
+  validateStationIdInput,
 } from '@/domain/station'
 
 describe('domain/station', () => {
@@ -86,6 +87,32 @@ describe('domain/station', () => {
         'Invalid cursorId',
       )
       expect(() => validateFetchStationsInput({ cursorId: 42 })).toThrow('Invalid cursorId')
+      expect(() => validateFetchStationsInput({ tag: 123 })).toThrow('Invalid tag')
+    })
+
+    it('trims and bounds valid tag filter', () => {
+      const result = validateFetchStationsInput({
+        tag: `  ${'t'.repeat(150)}  `,
+        pageSize: 32,
+      })
+      expect(result.tag).toHaveLength(MAX_FILTER_LENGTH)
+    })
+  })
+
+  describe('validateStationIdInput', () => {
+    it('accepts valid station ids', () => {
+      expect(validateStationIdInput({ id: '01950f4b-7c1d-7a2e-8b3f-123456789abc' })).toEqual({
+        id: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
+      })
+    })
+
+    it('rejects non-object inputs and invalid station ids', () => {
+      expect(() => validateStationIdInput(null)).toThrow('Invalid station request input')
+      expect(() => validateStationIdInput('st-1')).toThrow('Invalid station request input')
+      expect(() => validateStationIdInput([])).toThrow('Invalid station request input')
+      expect(() => validateStationIdInput({ id: '' })).toThrow('Invalid station id')
+      expect(() => validateStationIdInput({ id: 'bad id!' })).toThrow('Invalid station id')
+      expect(() => validateStationIdInput({ id: 123 })).toThrow('Invalid station id')
     })
   })
 
