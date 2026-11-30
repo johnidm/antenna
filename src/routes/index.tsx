@@ -56,7 +56,7 @@ function StationsPage() {
   const { countries, totalStations, stationsResult } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { currentStation, setCurrentStation, setQueue } = usePlayer()
+  const { currentStation, setCurrentStation, playStation, setQueue } = usePlayer()
   const { favorites } = useFavorites()
 
   const [paginationState, setPaginationState] = useState<{
@@ -265,7 +265,6 @@ function StationsPage() {
 
       <StationGrid
         items={items}
-        currentStationId={currentStation?.id ?? null}
         activeCountry={country}
         activeTag={tag}
         isFavoritesView={isFavoritesActive}
@@ -274,7 +273,7 @@ function StationsPage() {
         loadingMore={loadingMore}
         hasMore={hasMore}
         error={error}
-        onSelectStation={setCurrentStation}
+        onSelectStation={playStation}
         onRetry={handleRetry}
         onLoadMore={() => {
           void loadMore()

@@ -52,11 +52,9 @@ src/
 │   │   ├── context/
 │   │   │   └── PlayerContext.tsx       # Client playback state & filtered queue navigation (zero server imports)
 │   │   ├── hooks/
-│   │   │   ├── useAudio.ts             # Hardened <audio> lifecycle + volume/mute sync
-│   │   │   └── audioRegistry.ts        # Single-active-audio coordinator between Player & InlinePlayer
+│   │   │   └── useAudio.ts             # Hardened <audio> lifecycle + volume/mute sync
 │   │   └── components/
-│   │       ├── Player.tsx              # Persistent bottom bar + StationAvatar fallback
-│   │       └── InlinePlayer.tsx        # Independent card preview player (retryable on error)
+│   │       └── Player.tsx              # Persistent bottom bar + StationAvatar fallback
 │   └── about/
 │       └── components/
 │           ├── AboutHero.tsx
@@ -75,7 +73,6 @@ src/
 │   │   └── Header.tsx              # Router-backed search input + mobile-accessible navigation
 │   └── ui/
 │       ├── BrandIcons.tsx
-│       ├── Equalizer.tsx
 │       ├── ExternalCard.tsx
 │       └── NotFound.tsx
 │
@@ -175,10 +172,10 @@ flowchart TB
 
 ### AD-5: Audio Engine & Filtered Queue Navigation (Confirmed)
 - **Decisions**:
-  1. **Keep `InlinePlayer` as a separate preview player**: `InlinePlayer` retains its own `<audio>` element inside each station card, coordinated with the global sticky `Player` via `audioRegistry.ts` so only one stream plays at a time. Unused `playStation` / `playRequestTick` dead code is removed.
-  2. **Filtered/searched queue for `Player` Previous/Next**: `PlayerContext` maintains the active playable queue synced from the user's current list on `/` (whether discovery, country-filtered, or searched), plus optional pagination continuation via `fetchStations` when `hasMore` is `true` in filtered/search mode. The global ID-ordered `getNextStation` / `getPreviousStation` queries are retired.
-- **Pros**: Matches user mental model (Next/Prev stays inside the active search/country results), works instantaneously in-memory even after navigating to `/about`, eliminates 2 global-ID RPCs, and preserves instant card preview without replacing the active station in the bottom bar.
-- **Cons / Trade-offs**: Maintaining two `<audio>` lifecycles (`Player` + `InlinePlayer`) keeps `audioRegistry.ts` necessary, and `Player` volume/mute only applies to the global bar (not inline card previews).
+  1. **Single sticky `Player` audio engine**: Station cards navigate to profiles (stretched link) and start playback only via `playStation`, which sets `currentStation` and increments `playRequestId`. `Player` watches `playRequestId` to call `play()` (including same-station retry after errors). `setCurrentStation` remains silent for home preselect. Card-level `InlinePlayer` / `Equalizer` / `audioRegistry` are removed.
+  2. **Filtered/searched queue for `Player` Previous/Next**: `PlayerContext` maintains the active playable queue synced from the user's current list on `/` (whether discovery, country-filtered, or searched), plus optional pagination continuation via `fetchStations` when `hasMore` is `true` in filtered/search mode. The global ID-ordered `getNextStation` / `getPreviousStation` queries are retired. `playPrev` / `playNext` also bump `playRequestId` so navigation actually starts playback.
+- **Pros**: Matches user mental model (Next/Prev stays inside the active search/country results), works instantaneously in-memory even after navigating to `/about`, eliminates 2 global-ID RPCs, and keeps a single `<audio>` lifecycle with clear silent-vs-play semantics.
+- **Cons / Trade-offs**: Cards no longer preview independently of the bottom bar; starting play always selects that station in the sticky player.
 
 ### AD-6: Public REST API Contract & Text Search `q` (Confirmed)
 - **Decision**: Preserve the live wire contract (`GET /api/radio/stations`, `pagination.prevPage`, `before` query param), fix documentation (`ApiDocs.tsx`, `README.md`, `docs/updating-dependencies.md`) to match reality, and expose a new optional `q` query parameter for case-insensitive station name search (reusing the existing `query` filter already implemented in `getStationsPaginated`).
@@ -201,7 +198,7 @@ flowchart TB
 
 | Layer | Tooling | Scope & Target Coverage |
 |---|---|---|
-| **Domain & Pure Utilities** (`src/domain/*`, `audioRegistry.ts`) | Vitest (Node env) | 100% branch coverage: cursor encode/decode/reject invalid, pagination URL builders (`nextPage`, `prevPage`, preserving filters), `pageSize` clamping, `toSafeHttpUrl` (blocking `javascript:`, `data:`, malformed URLs). |
+| **Domain & Pure Utilities** (`src/domain/*`) | Vitest (Node env) | 100% branch coverage: cursor encode/decode/reject invalid, pagination URL builders (`nextPage`, `prevPage`, preserving filters), `pageSize` clamping, `toSafeHttpUrl` (blocking `javascript:`, `data:`, malformed URLs). |
 | **Server Services** (`src/server/services/*`) | Vitest with mocked repo | Discovery vs paginated branching, backwards `beforeId` slicing (boundary cases: 0 items, `< pageSize`, `=== pageSize`, `pageSize + 1`), error sanitization (no Prisma stack/message leak). |
 | **Repositories** (`src/server/repositories/*`) | Vitest integration suite against ephemeral Postgres 15 (CI service container) | `getRandomStations` with `0`, `5`, and `50` rows; `getStationsPaginated` forward & backward cursor traversal with ties, filters (`query`, `country`, `language`, `tag`), and non-existent cursor handling; `getNextStation` / `getPreviousStation` skipping `streamUrl = null`. |
 | **REST API Route** (`GET /api/radio/stations`) | Vitest handler tests | Query parsing defaults/clamping, `400` on invalid `cursor`/`before`, `500` structured JSON on repo failure, exact response shape snapshot (`data`, `pagination.prevPage`, `nextPage`, `nextCursor`, `hasMore`, `pageSize`), `Cache-Control` / CORS headers. |
@@ -215,7 +212,7 @@ flowchart TB
 All key product and infrastructure choices have been confirmed and incorporated above:
 
 1. **Production hosting**: Support **both** Docker (`node-server`) and Netlify (`netlify`).
-2. **Inline preview UX**: `InlinePlayer` remains an independent card preview `<audio>` element coordinated with `Player` via `audioRegistry.ts`.
+2. **Single-player UX**: Cards link to station profiles and start the sticky `Player` via `playStation` / `playRequestId` (no per-card `InlinePlayer`).
 3. **Player Next/Prev scope**: `Previous` / `Next` in the bottom `Player` step through the user's current filtered/searched station list (replacing global DB `id` stepping in `T10`).
 4. **Public REST API**: Preserve `pagination.prevPage` / `before` contract and expose text search (`q`) on `GET /api/radio/stations` (`T7`), backed by the `pg_trgm` index (`T12`).
 5. **Catalog seeding**: Add a tracked small sample fixture + `prisma/seed.ts`, and untrack/exclude `prisma/data/stations.csv` from git and Docker (`T13`).

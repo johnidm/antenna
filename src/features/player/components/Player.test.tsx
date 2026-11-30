@@ -36,7 +36,6 @@ vi.mock('@/server/functions/stations.fn', () => ({
 
 import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
-import { InlinePlayer } from '@/features/player/components/InlinePlayer'
 import { Player } from '@/features/player/components/Player'
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
 
@@ -64,17 +63,12 @@ const secondStation: Station = {
   tags: ['eclectic'],
 }
 
-function PlayerController({
-  onReady,
-}: {
-  onReady: (setter: (station: Station | null) => void) => void
-}) {
-  const { setCurrentStation } = usePlayer()
-  onReady(setCurrentStation)
+function PlayerController({ onReady }: { onReady: (api: ReturnType<typeof usePlayer>) => void }) {
+  onReady(usePlayer())
   return null
 }
 
-describe('Player & InlinePlayer UI behavior', () => {
+describe('Player UI behavior', () => {
   let container: HTMLDivElement
   let root: Root
 
@@ -98,14 +92,14 @@ describe('Player & InlinePlayer UI behavior', () => {
   })
 
   it('applies initial 0.8 volume on late <audio> mount and falls back when station logo fails', () => {
-    let setStation: ((station: Station | null) => void) | undefined
+    let playerApi: ReturnType<typeof usePlayer> | undefined
 
     act(() => {
       root.render(
         <PlayerProvider>
           <PlayerController
-            onReady={(setter) => {
-              setStation = setter
+            onReady={(api) => {
+              playerApi = api
             }}
           />
           <Player />
@@ -118,7 +112,7 @@ describe('Player & InlinePlayer UI behavior', () => {
 
     // Select a station -> <audio> mounts and must immediately receive volume=0.8
     act(() => {
-      setStation?.(sampleStation)
+      playerApi?.setCurrentStation(sampleStation)
     })
 
     const audio = container.querySelector('audio') as HTMLAudioElement | null
@@ -136,43 +130,86 @@ describe('Player & InlinePlayer UI behavior', () => {
     expect(container.textContent).toContain('N')
   })
 
-  it('allows retrying InlinePlayer after a transient stream error', () => {
+  it('starts playback on an already-preselected station and retries after a stream error via playStation', () => {
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-
-    act(() => {
-      root.render(<InlinePlayer src="https://stream.example.com/preview" />)
-    })
-
-    const audio = container.querySelector('audio') as HTMLAudioElement
-    const button = container.querySelector('button') as HTMLButtonElement
-    expect(button.disabled).toBe(false)
-
-    // Simulate stream failure
-    act(() => {
-      audio.dispatchEvent(new Event('error'))
-    })
-
-    expect(button.disabled).toBe(false)
-    expect(button.getAttribute('aria-label')).toBe('Retry preview')
-
-    // Clicking retries playback
-    act(() => {
-      button.click()
-    })
-
-    expect(playSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('toggles favorites in the player, persists to localStorage, and updates when switching stations', () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
-    let setStation: ((station: Station | null) => void) | undefined
+    let playerApi: ReturnType<typeof usePlayer> | undefined
 
     act(() => {
       root.render(
         <PlayerProvider>
           <PlayerController
-            onReady={(setter) => {
-              setStation = setter
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    // Preselect station silently (matches initial load on `/`)
+    act(() => {
+      playerApi?.setCurrentStation(sampleStation)
+    })
+    expect(playSpy).not.toHaveBeenCalled()
+
+    // Clicking the card play button on the already-preselected station must start playback
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+    expect(playSpy).toHaveBeenCalledTimes(1)
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+
+    // Simulate transient stream error, then retry via playStation
+    act(() => {
+      audio.dispatchEvent(new Event('error'))
+    })
+    expect(container.textContent).toContain('UNAVAILABLE')
+
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+    expect(playSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('starts playback immediately via playStation when no station was preselected', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    expect(container.querySelector('audio')).toBeNull()
+
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+
+    expect(container.querySelector('audio')).not.toBeNull()
+    expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('toggles favorites in the player, persists to localStorage, and updates when switching stations', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
             }}
           />
           <Player />
@@ -181,7 +218,7 @@ describe('Player & InlinePlayer UI behavior', () => {
     })
 
     act(() => {
-      setStation?.(sampleStation)
+      playerApi?.setCurrentStation(sampleStation)
     })
 
     const getFavButton = () =>
@@ -207,14 +244,14 @@ describe('Player & InlinePlayer UI behavior', () => {
 
     // Switching to another station updates favorite button state
     act(() => {
-      setStation?.(secondStation)
+      playerApi?.setCurrentStation(secondStation)
     })
     expect(getFavButton()?.getAttribute('aria-pressed')).toBe('false')
     expect(getFavButton()?.getAttribute('aria-label')).toBe('Add to favorites')
 
     // Switching back reflects persisted favorite state
     act(() => {
-      setStation?.(sampleStation)
+      playerApi?.setCurrentStation(sampleStation)
     })
     expect(getFavButton()?.getAttribute('aria-pressed')).toBe('true')
 

@@ -258,7 +258,7 @@ flowchart LR
   - Extract `src/features/stations/components/`:
     - `CountryFilterBar.tsx` (uses `ChevronLeft`/`ChevronRight` from `lucide-react` + `ResizeObserver` to update scroll buttons on resize).
     - `StationAvatar.tsx` (reusable across cards and `Player`, owns broken-logo `onError` state with `boring-avatars` / monogram fallback).
-    - `StationCard.tsx` (clean accessible card with safe homepage link & `InlinePlayer`).
+    - `StationCard.tsx` (accessible card; later: profile stretched link + Play → `playStation`).
     - `StationGrid.tsx` (loading, error+retry, empty, grid, and "See more" button).
   - Move `Root.tsx` → `src/components/layout/RootDocument.tsx` and `Header.tsx` → `src/components/layout/Header.tsx`; move `ExternalCard.tsx` → `src/components/ui/ExternalCard.tsx`; group About sections under `src/features/about/components/`; move `src/lib/constants/` → `src/config/`.
   - Standardize all internal imports to `@/*` and remove the `#/*` alias from `tsconfig.json` and `package.json`.
@@ -300,6 +300,7 @@ flowchart LR
 ---
 
 ### T10 — Harden Audio, Separate Inline Preview & Filtered Queue Player Navigation (`src/features/player/`)
+> **Later update:** Card-level `InlinePlayer` / `Equalizer` / `audioRegistry` were removed. Playback is a single sticky `Player` driven by `playStation` / `playRequestId` (silent `setCurrentStation` for home preselect). See AD-5 in `target-architecture.md`.
 - **Objective**: Consolidate audio playback modules under `src/features/player/`, fix verified audio/player defects, keep `InlinePlayer` as a separate preview, and switch bottom `Player` Previous/Next to step through the user's current filtered/searched station list.
 - **Current problem**:
   - `Player.tsx:18-22` only syncs `el.volume` when `[volume]` changes; when `<audio>` mounts after `currentStation` transitions `null -> Station`, browser volume starts at `1.0` instead of `0.8` (and mute state can desync).

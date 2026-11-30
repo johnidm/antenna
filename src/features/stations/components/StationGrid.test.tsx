@@ -67,7 +67,6 @@ describe('StationGrid favorites view', () => {
       root.render(
         <StationGrid
           items={[sampleStation]}
-          currentStationId={null}
           activeCountry={null}
           isFavoritesView={true}
           submittedQuery=""
@@ -86,6 +85,9 @@ describe('StationGrid favorites view', () => {
     expect(container.textContent).toContain('01 shown')
     expect(container.textContent).toContain('Nova FM')
     expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('Nova FM')
+    expect(container.querySelector('audio')).toBeNull()
+    expect(container.querySelector('a[href="https://nova.example.com/"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Play Nova FM"]')).not.toBeNull()
     expect(container.textContent).not.toContain('See more')
     expect(
       container.querySelector(
@@ -99,7 +101,6 @@ describe('StationGrid favorites view', () => {
       root.render(
         <StationGrid
           items={[]}
-          currentStationId={null}
           activeCountry={null}
           isFavoritesView={true}
           submittedQuery=""
@@ -123,7 +124,6 @@ describe('StationGrid favorites view', () => {
       root.render(
         <StationGrid
           items={[]}
-          currentStationId={null}
           activeCountry={null}
           isFavoritesView={true}
           submittedQuery="ambient"

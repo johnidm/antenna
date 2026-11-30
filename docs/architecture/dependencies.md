@@ -51,9 +51,9 @@ Inventory of runtime dependencies, development tooling, external services, and b
 | Integration | Where Used | Security & Performance Controls |
 |---|---|---|
 | **PostgreSQL 15** | `src/server/db.ts`, `prisma/seed.ts`, `prisma.config.ts` | Explicit `DATABASE_URL` validation; env-tunable `pg.Pool` (`PG_POOL_MAX` defaults to `3` on Netlify, `10` on Docker/Node); `pg_trgm` GIN index on `name`; `TABLESAMPLE SYSTEM (5)` for fast discovery. |
-| **Third-party Radio Streams** | `Player.tsx`, `InlinePlayer.tsx` | Client-direct `<audio preload="none">`; `InlinePlayer` retries cleanly on transient errors; `audioRegistry` enforces one active stream. |
+| **Third-party Radio Streams** | `Player.tsx` | Single client-direct `<audio preload="none">` in the sticky player; `playStation` / `playRequestId` start and retry playback. |
 | **Third-party Station Logos** | `StationAvatar.tsx` (used in `StationCard` & `Player`) | `onError` fallback to `boring-avatars` (cards) or station monogram (bottom player). |
-| **Third-party Station Homepages** | `StationCard.tsx`, `Player.tsx` | Guarded by `toSafeHttpUrl()` (`http:`/`https:` only) with `rel="noopener noreferrer"`. |
+| **Third-party Station Homepages** | `Player.tsx`, `StationProfile.tsx` | Guarded by `toSafeHttpUrl()` (`http:`/`https:` only) with `rel="noopener noreferrer"`. |
 | **Catalog Dataset Seeding** | `prisma/seed.ts`, `prisma/fixtures/sample-stations.csv` | Small 36-station sample fixture tracked for dev/tests; large CSVs (`prisma/data/`) untracked from git and excluded from Docker, importable via `SEED_CSV_PATH`. |
 
 ---

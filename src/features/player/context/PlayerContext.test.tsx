@@ -86,24 +86,31 @@ describe('PlayerContext filtered queue navigation', () => {
 
     expect(latestPlayer.atStart).toBe(true)
     expect(latestPlayer.atEnd).toBe(false)
+    expect(latestPlayer.playRequestId).toBe(0)
 
+    const afterFirstSelect = latestPlayer.playRequestId
     await act(async () => {
       await latestPlayer.playNext()
     })
     expect(latestPlayer.currentStation?.id).toBe('st-2')
+    expect(latestPlayer.playRequestId).toBe(afterFirstSelect + 1)
     expect(latestPlayer.atStart).toBe(false)
     expect(latestPlayer.atEnd).toBe(false)
 
+    const afterFirstNext = latestPlayer.playRequestId
     await act(async () => {
       await latestPlayer.playNext()
     })
     expect(latestPlayer.currentStation?.id).toBe('st-3')
+    expect(latestPlayer.playRequestId).toBe(afterFirstNext + 1)
     expect(latestPlayer.atEnd).toBe(true)
 
+    const afterSecondNext = latestPlayer.playRequestId
     act(() => {
       latestPlayer.playPrev()
     })
     expect(latestPlayer.currentStation?.id).toBe('st-2')
+    expect(latestPlayer.playRequestId).toBe(afterSecondNext + 1)
     expect(fetchStationsMock).not.toHaveBeenCalled()
   })
 
@@ -130,6 +137,7 @@ describe('PlayerContext filtered queue navigation', () => {
     })
 
     expect(latestPlayer.atEnd).toBe(false)
+    const beforeContinuation = latestPlayer.playRequestId
 
     await act(async () => {
       await latestPlayer.playNext()
@@ -144,6 +152,7 @@ describe('PlayerContext filtered queue navigation', () => {
       },
     })
     expect(latestPlayer.currentStation?.id).toBe('st-3')
+    expect(latestPlayer.playRequestId).toBe(beforeContinuation + 1)
     expect(latestPlayer.atEnd).toBe(true)
     expect(latestPlayer.loading).toBe(false)
   })
@@ -161,15 +170,38 @@ describe('PlayerContext filtered queue navigation', () => {
       })
       latestPlayer.setCurrentStation(s1)
     })
+    const beforeFailedNext = latestPlayer.playRequestId
 
     await act(async () => {
       await latestPlayer.playNext()
     })
 
     expect(latestPlayer.currentStation?.id).toBe('st-1')
+    expect(latestPlayer.playRequestId).toBe(beforeFailedNext)
     expect(latestPlayer.loading).toBe(false)
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
     consoleErrorSpy.mockRestore()
+  })
+
+  it('increments playRequestId from playStation without requiring a station change', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+
+    act(() => {
+      latestPlayer.setQueue([s1], { hasMore: false, lastCursorId: s1.id })
+      latestPlayer.setCurrentStation(s1)
+    })
+    expect(latestPlayer.playRequestId).toBe(0)
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+    expect(latestPlayer.playRequestId).toBe(1)
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    expect(latestPlayer.playRequestId).toBe(2)
   })
 
   it('discards stale playNext results when the queue is replaced mid-fetch', async () => {

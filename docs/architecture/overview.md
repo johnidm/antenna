@@ -8,7 +8,7 @@ This document describes the **implemented architecture** of **Antenna** after co
 
 Antenna is a full-stack web application for discovering, filtering, and streaming live internet radio stations stored in PostgreSQL. It provides:
 
-1. **Interactive SSR Web UI** (`/` and `/about`): Minimalist monochrome light/dark React 19 UI with URL-driven search and country filtering, playable random discovery, independent card preview playback (`InlinePlayer`), and a persistent sticky audio player (`Player`) with filtered queue navigation.
+1. **Interactive SSR Web UI** (`/` and `/about`): Minimalist monochrome light/dark React 19 UI with URL-driven search and country filtering, playable random discovery, station cards that navigate to profiles and start the sticky `Player` via `playStation`, and filtered queue navigation.
 2. **Public REST API** (`GET /api/radio/stations`): Read-only, cursor-paginated JSON endpoint supporting case-insensitive name search (`q`), sorting (`name`, `country`), and filtering (`country`, `language`, `tag`) with explicit `Cache-Control` and CORS headers.
 
 There is no authentication, write API, or runtime background worker.
@@ -72,8 +72,8 @@ flowchart TB
 4. Clicking `"See more"` appends cursor-paginated pages via `fetchStations` while `StationsPage` derives synchronous reset state whenever `stationsResult` changes.
 
 ### 4.2 Audio Playback & Filtered Queue Navigation
-- **Global sticky player** (`src/features/player/components/Player.tsx`): Bound to `PlayerContext.currentStation`, syncs `volume` and `muted` on every `<audio>` mount/change, renders broken-logo fallback via `StationAvatar`, and steps `Previous`/`Next` through the user's active filtered/searched playable queue (automatically fetching the next page via `fetchStations` when `hasMore` is `true`, and persisting queue state across route navigation to `/about`).
-- **Independent card preview** (`src/features/player/components/InlinePlayer.tsx`): Renders an independent `<audio preload="none">` element per playable card, allows retrying after transient errors, and coordinates mutual exclusion with `Player` via `src/features/player/hooks/audioRegistry.ts`.
+- **Global sticky player** (`src/features/player/components/Player.tsx`): Single `<audio>` element bound to `PlayerContext.currentStation`. Watches `playRequestId` to start/retry playback (via `playStation`, `playPrev`, `playNext`). Syncs `volume` and `muted` on every `<audio>` mount/change, renders broken-logo fallback via `StationAvatar`, and steps `Previous`/`Next` through the user's active filtered/searched playable queue (automatically fetching the next page via `fetchStations` when `hasMore` is `true`, and persisting queue state across route navigation to `/about`).
+- **Silent vs explicit select**: Home silently preselects the first playable station with `setCurrentStation` (no autoplay). Card/profile Play buttons call `playStation`, which sets the station and increments `playRequestId` so the sticky player starts (or retries) playback.
 
 ### 4.3 Public REST API (`GET /api/radio/stations`)
 - Validates `pageSize` (`1..100`, default `20`), `sortBy` (`name | country`), `order` (`asc | desc`), trimmed/bounded `q`, `country`, `language`, `tag`, and strict base64 `cursor`/`before` IDs.
