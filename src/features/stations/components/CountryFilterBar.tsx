@@ -38,15 +38,28 @@ export function CountryFilterBar({
     const el = scrollRef.current
     if (!el) return
 
+    const cleanups: Array<() => void> = []
+
     if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateScrollButtons)
-      observer.observe(el)
-      return () => observer.disconnect()
+      const resizeObserver = new ResizeObserver(updateScrollButtons)
+      resizeObserver.observe(el)
+      cleanups.push(() => resizeObserver.disconnect())
+    } else {
+      window.addEventListener('resize', updateScrollButtons)
+      cleanups.push(() => window.removeEventListener('resize', updateScrollButtons))
     }
 
-    window.addEventListener('resize', updateScrollButtons)
-    return () => window.removeEventListener('resize', updateScrollButtons)
-  }, [countries.length, updateScrollButtons])
+    // Pill list changes can alter scrollWidth without resizing the box.
+    if (typeof MutationObserver !== 'undefined') {
+      const mutationObserver = new MutationObserver(updateScrollButtons)
+      mutationObserver.observe(el, { childList: true, subtree: true })
+      cleanups.push(() => mutationObserver.disconnect())
+    }
+
+    return () => {
+      for (const cleanup of cleanups) cleanup()
+    }
+  }, [updateScrollButtons])
 
   const isRecommendationActive = !isFavoritesActive && activeCountry === null
 
