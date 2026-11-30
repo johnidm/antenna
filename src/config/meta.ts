@@ -3,7 +3,7 @@ const SITE_DESCRIPTION =
   'Tune in to curated live radio stations from around the world with Antenna.'
 
 export const SITE_URL = 'https://antenna.show'
-export const OG_IMAGE_PATH = '/logo/antenna-512.png'
+const OG_IMAGE_PATH = '/logo/antenna-512.png'
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`
 
 export const DEFAULT_META = [
