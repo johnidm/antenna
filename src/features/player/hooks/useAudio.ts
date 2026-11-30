@@ -53,6 +53,9 @@ export function useAudio({ src }: UseAudioOptions): UseAudioReturn {
     setIsPlaying(false)
     setIsBuffering(false)
     setError(null)
+    if (!src) {
+      audioRef.current?.pause()
+    }
   }, [src])
 
   const audioProps = {
