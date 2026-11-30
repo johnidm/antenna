@@ -8,6 +8,7 @@ const MAX_CONTINUATION_PAGES = 3
 export type PlayerQueueMeta = {
   query?: string
   country?: string
+  tag?: string
   hasMore: boolean
   lastCursorId?: string
 }
@@ -96,6 +97,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           data: {
             query: queueMeta.query,
             country: queueMeta.country,
+            ...(queueMeta.tag ? { tag: queueMeta.tag } : {}),
             cursorId,
             pageSize: UI_PAGE_SIZE,
           },

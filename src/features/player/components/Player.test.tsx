@@ -1,8 +1,34 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    ...rest
+  }: {
+    to: string
+    params?: Record<string, string>
+    children?: ReactNode
+    [key: string]: unknown
+  }) => {
+    let href = to
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        href = href.replace(`$${key}`, encodeURIComponent(value))
+      }
+    }
+    return (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    )
+  },
+}))
 
 vi.mock('@/server/functions/stations.fn', () => ({
   fetchStations: vi.fn(),
@@ -98,6 +124,7 @@ describe('Player & InlinePlayer UI behavior', () => {
     const audio = container.querySelector('audio') as HTMLAudioElement | null
     expect(audio).not.toBeNull()
     expect(audio?.volume).toBeCloseTo(0.8, 2)
+    expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('NOVA FM')
 
     // Broken logo fires error -> StationAvatar switches to monogram fallback "N"
     const img = container.querySelector('img')

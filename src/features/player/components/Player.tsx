@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import {
   ExternalLink,
   Heart,
@@ -107,12 +108,14 @@ export function Player() {
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p
-                  className="truncate font-mono text-[13px] font-bold tracking-wider text-fg sm:text-sm"
+                <Link
+                  to="/stations/$stationId"
+                  params={{ stationId: currentStation.id }}
+                  className="truncate font-mono text-[13px] font-bold tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
                   title={currentStation.name}
                 >
                   {title}
-                </p>
+                </Link>
                 {safeHomepageUrl && (
                   <a
                     href={safeHomepageUrl}

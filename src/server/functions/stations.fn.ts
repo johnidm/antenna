@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
-import { validateFetchStationsInput } from '@/domain/station'
+import { validateFetchStationsInput, validateStationIdInput } from '@/domain/station'
 import {
   getCountries,
   getStationCount,
+  getStationProfile,
   listStationsForUi,
 } from '@/server/services/stations.service'
 
@@ -22,4 +23,10 @@ export const fetchStations = createServerFn({ method: 'GET' })
   .validator(validateFetchStationsInput)
   .handler(async ({ data }) => {
     return listStationsForUi(data)
+  })
+
+export const fetchStationProfile = createServerFn({ method: 'GET' })
+  .validator(validateStationIdInput)
+  .handler(async ({ data }) => {
+    return getStationProfile(data.id)
   })

@@ -31,6 +31,11 @@ export type ValidatedFetchStationsInput = {
   cursorId?: string
   pageSize: number
   country?: string
+  tag?: string
+}
+
+export type ValidatedStationIdInput = {
+  id: string
 }
 
 export function parseSortField(raw: string | null | undefined): SortField {
@@ -88,12 +93,28 @@ export function validateFetchStationsInput(raw: unknown): ValidatedFetchStations
     cursorId = input.cursorId
   }
 
+  const tag = parseStrictOptionalText(input.tag, 'tag', MAX_FILTER_LENGTH)
+
   return {
     query: parseStrictOptionalText(input.query, 'query', MAX_QUERY_LENGTH),
     country: parseStrictOptionalText(input.country, 'country', MAX_FILTER_LENGTH),
+    ...(tag !== undefined ? { tag } : {}),
     cursorId,
     pageSize: clampPageSize(input.pageSize, API_DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
   }
+}
+
+export function validateStationIdInput(raw: unknown): ValidatedStationIdInput {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid station request input')
+  }
+
+  const { id } = raw as Record<string, unknown>
+  if (!isValidStationId(id)) {
+    throw new Error('Invalid station id')
+  }
+
+  return { id }
 }
 
 export function toSafeHttpUrl(raw: string | null | undefined): string | null {

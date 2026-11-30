@@ -47,10 +47,15 @@ export default function Header() {
             pathname === '/' && !prevFavorites && typeof prev.country === 'string'
               ? prev.country
               : undefined
+          const prevTag =
+            pathname === '/' && !prevFavorites && typeof prev.tag === 'string'
+              ? prev.tag
+              : undefined
           return {
             ...(trimmed ? { q: trimmed } : {}),
             ...(prevFavorites ? { favorites: true as const } : {}),
             ...(prevCountry ? { country: prevCountry } : {}),
+            ...(prevTag ? { tag: prevTag } : {}),
           }
         },
         replace,

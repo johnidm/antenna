@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countMock, findManyMock, queryRawMock } = vi.hoisted(() => ({
+const { countMock, findManyMock, findUniqueMock, queryRawMock } = vi.hoisted(() => ({
   countMock: vi.fn(),
   findManyMock: vi.fn(),
+  findUniqueMock: vi.fn(),
   queryRawMock: vi.fn(),
 }))
 
@@ -11,6 +12,7 @@ vi.mock('@/server/db', () => ({
     radioStation: {
       count: countMock,
       findMany: findManyMock,
+      findUnique: findUniqueMock,
     },
     $queryRaw: queryRawMock,
   }),
@@ -20,6 +22,8 @@ import { InvalidCursorError } from '@/domain/pagination'
 import {
   countStations,
   getRandomStations,
+  getRelatedStations,
+  getStationById,
   getStationsPaginated,
   listDistinctCountries,
 } from '@/server/repositories/stations.repo'
@@ -42,6 +46,7 @@ describe('stations repository', () => {
   beforeEach(() => {
     countMock.mockReset()
     findManyMock.mockReset()
+    findUniqueMock.mockReset()
     queryRawMock.mockReset()
   })
 
@@ -283,6 +288,90 @@ describe('stations repository', () => {
           order: 'asc',
         }),
       ).rejects.toBeInstanceOf(InvalidCursorError)
+    })
+  })
+
+  describe('getStationById & getRelatedStations', () => {
+    it('looks up a single station by id', async () => {
+      const station = makeStation('st-1', 'Alpha')
+      findUniqueMock.mockResolvedValue(station)
+
+      await expect(getStationById('st-1')).resolves.toEqual(station)
+      expect(findUniqueMock).toHaveBeenCalledWith({ where: { id: 'st-1' } })
+    })
+
+    it('ranks related playable stations by overlapping tags and country', async () => {
+      const source = { ...makeStation('st-src', 'Source'), tags: ['jazz', 'mpb'] }
+      const countryOnly = { ...makeStation('st-1', 'Country Only'), tags: ['news'] }
+      const tagAndCountry = { ...makeStation('st-2', 'Best Match'), tags: ['jazz', 'mpb'] }
+      const oneTag = {
+        ...makeStation('st-3', 'One Tag'),
+        country: 'France',
+        language: 'french',
+        tags: ['jazz'],
+      }
+      // Separate affinity queries: tags first, then country
+      findManyMock
+        .mockResolvedValueOnce([oneTag, tagAndCountry])
+        .mockResolvedValueOnce([countryOnly, tagAndCountry])
+
+      const related = await getRelatedStations(source, 2)
+
+      expect(related.map((s) => s.id)).toEqual(['st-2', 'st-3'])
+      expect(findManyMock).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: {
+            id: { not: 'st-src' },
+            streamUrl: { not: null },
+            tags: { hasSome: ['jazz', 'mpb'] },
+          },
+          take: 6,
+        }),
+      )
+      expect(findManyMock).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          where: {
+            id: { not: 'st-src' },
+            streamUrl: { not: null },
+            country: 'Brazil',
+          },
+          take: 6,
+        }),
+      )
+    })
+
+    it('keeps strong tag matches that would be truncated by an alphabetical country pool', async () => {
+      const source = { ...makeStation('st-src', 'Source'), tags: ['jazz'] }
+      const earlyCountryOnly = {
+        ...makeStation('st-a', 'Alpha News'),
+        tags: ['news'],
+      }
+      const lateTagMatch = {
+        ...makeStation('st-z', 'ZZ Jazz Club'),
+        country: 'France',
+        language: 'french',
+        tags: ['jazz'],
+      }
+
+      findManyMock.mockResolvedValueOnce([lateTagMatch]).mockResolvedValueOnce([earlyCountryOnly])
+
+      const related = await getRelatedStations(source, 1)
+
+      expect(related.map((s) => s.id)).toEqual(['st-z'])
+    })
+
+    it('short-circuits without querying when station has no tags, country, or language', async () => {
+      const isolated = {
+        ...makeStation('st-iso', 'Isolated'),
+        country: null,
+        language: null,
+        tags: [],
+      }
+
+      await expect(getRelatedStations(isolated, 4)).resolves.toEqual([])
+      expect(findManyMock).not.toHaveBeenCalled()
     })
   })
 })
