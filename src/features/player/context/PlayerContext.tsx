@@ -15,7 +15,9 @@ export type PlayerQueueMeta = {
 
 type PlayerContextValue = {
   currentStation: Station | null
+  playRequestId: number
   setCurrentStation: (station: Station | null) => void
+  playStation: (station: Station) => void
   setQueue: (playableStations: Station[], meta: PlayerQueueMeta) => void
   playPrev: () => void
   playNext: () => Promise<void>
@@ -32,6 +34,7 @@ const EMPTY_META: PlayerQueueMeta = {
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [currentStation, setCurrentStationState] = useState<Station | null>(null)
+  const [playRequestId, setPlayRequestId] = useState(0)
   const [queue, setQueueState] = useState<Station[]>([])
   const [queueMeta, setQueueMeta] = useState<PlayerQueueMeta>(EMPTY_META)
   const [loading, setLoading] = useState(false)
@@ -48,9 +51,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ? queue.length === 0
       : currentIndex >= queue.length - 1 && !queueMeta.hasMore)
 
+  const requestPlay = useCallback(() => {
+    setPlayRequestId((prev) => prev + 1)
+  }, [])
+
   const setCurrentStation = useCallback((station: Station | null) => {
     setCurrentStationState(station)
   }, [])
+
+  const playStation = useCallback(
+    (station: Station) => {
+      if (!station.streamUrl) return
+      setCurrentStationState(station)
+      requestPlay()
+    },
+    [requestPlay],
+  )
 
   const setQueue = useCallback((playableStations: Station[], meta: PlayerQueueMeta) => {
     queueGenerationRef.current += 1
@@ -64,8 +80,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const prev = queue[currentIndex - 1]
     if (prev) {
       setCurrentStationState(prev)
+      requestPlay()
     }
-  }, [currentIndex, loading, queue])
+  }, [currentIndex, loading, queue, requestPlay])
 
   const playNext = useCallback(async () => {
     if (!currentStation || loading) return
@@ -73,12 +90,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (currentIndex === -1) {
       if (queue.length > 0) {
         setCurrentStationState(queue[0])
+        requestPlay()
       }
       return
     }
 
     if (currentIndex < queue.length - 1) {
       setCurrentStationState(queue[currentIndex + 1])
+      requestPlay()
       return
     }
 
@@ -135,6 +154,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (appendedPlayable.length > 0) {
         setQueueState((prev) => [...prev, ...appendedPlayable])
         setCurrentStationState(appendedPlayable[0])
+        requestPlay()
       }
     } catch (error) {
       if (generation !== queueGenerationRef.current) return
@@ -144,13 +164,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setLoading(false)
       }
     }
-  }, [currentIndex, currentStation, loading, queue, queueMeta])
+  }, [currentIndex, currentStation, loading, queue, queueMeta, requestPlay])
 
   return (
     <PlayerContext.Provider
       value={{
         currentStation,
+        playRequestId,
         setCurrentStation,
+        playStation,
         setQueue,
         playPrev,
         playNext,

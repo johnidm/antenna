@@ -16,10 +16,10 @@ This document maps the **implemented module boundaries and enforced dependency r
 | **HTTP API Handlers** (`src/server/handlers/`) | `stations.api.ts` (+ unit tests) | HTTP parsing, validation, response serialization, and headers for `GET /api/radio/stations`. |
 | **Routes** (`src/routes/`, `src/router.tsx`) | `router.tsx`, `__root.tsx`, `index.tsx`, `about.tsx`, `api/radio/stations.ts` | Thin route adapters: URL search validation, SSR loaders, and feature view composition. |
 | **Stations Feature** (`src/features/stations/`) | `search.ts` (+ test), `components/{CountryFilterBar,StationAvatar,StationCard,StationGrid}.tsx` | Station discovery UI and URL search param parsing. |
-| **Player Feature** (`src/features/player/`) | `context/PlayerContext.tsx` (+ test), `hooks/{useAudio,audioRegistry}.ts` (+ test), `components/{Player,InlinePlayer}.tsx` (+ test) | Persistent bottom player with filtered queue navigation, independent card preview player, and HTML5 `<audio>` lifecycle/exclusion hooks. |
+| **Player Feature** (`src/features/player/`) | `context/PlayerContext.tsx` (+ test), `hooks/useAudio.ts`, `components/Player.tsx` (+ test) | Persistent bottom player with filtered queue navigation, `playStation` / `playRequestId` playback requests, and a single HTML5 `<audio>` lifecycle. |
 | **About Feature** (`src/features/about/components/`) | `AboutHero`, `StationCountCard`, `AboutBio`, `BuyMeCoffeeCard`, `ConnectSection`, `InspirationSection`, `InspirationItem`, `ApiDocs`, `AboutFooter` | Presentational sections for `/about`. |
 | **Layout Shell** (`src/components/layout/`) | `RootDocument.tsx`, `Header.tsx` | HTML shell, theme initialization, `PlayerProvider`, router-backed search header, mobile nav, and DEV-gated Devtools. |
-| **UI Primitives** (`src/components/ui/`) | `BrandIcons.tsx`, `Equalizer.tsx`, `ExternalCard.tsx`, `NotFound.tsx` | Stateless, context-free presentational UI primitives. |
+| **UI Primitives** (`src/components/ui/`) | `BrandIcons.tsx`, `ExternalCard.tsx`, `NotFound.tsx` | Stateless, context-free presentational UI primitives. |
 | **Static Config** (`src/config/`) | `links.ts`, `meta.ts` | Static outbound links and default OpenGraph/Twitter head metadata. |
 
 ---
@@ -37,7 +37,7 @@ flowchart TB
 
     subgraph LayoutUI["src/components"]
         Layout["layout/{RootDocument,Header}"]
-        UI["ui/{BrandIcons,Equalizer,ExternalCard,NotFound}"]
+        UI["ui/{BrandIcons,ExternalCard,NotFound}"]
     end
 
     subgraph Features["src/features"]

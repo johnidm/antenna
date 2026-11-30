@@ -299,12 +299,7 @@ export function StationProfile({
 
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {relatedStations.map((related) => (
-              <StationCard
-                key={related.id}
-                station={related}
-                isActive={currentStationId === related.id}
-                onSelect={onPlayStation}
-              />
+              <StationCard key={related.id} station={related} onSelect={onPlayStation} />
             ))}
           </ul>
         </section>

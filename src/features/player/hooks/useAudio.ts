@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { claim, release } from '@/features/player/hooks/audioRegistry'
 
 type UseAudioOptions = {
   src: string | null
-  onPlay?: () => void
-  // When true, changing src auto-plays (after the initial non-null src).
-  // Player needs this; InlinePlayer doesn't.
-  autoPlayOnSrcChange?: boolean
 }
 
 type UseAudioReturn = {
@@ -14,6 +9,7 @@ type UseAudioReturn = {
   isPlaying: boolean
   isBuffering: boolean
   error: string | null
+  play: () => void
   togglePlay: () => void
   audioProps: {
     onPlaying: () => void
@@ -24,13 +20,8 @@ type UseAudioReturn = {
   }
 }
 
-export function useAudio({
-  src,
-  onPlay,
-  autoPlayOnSrcChange = false,
-}: UseAudioOptions): UseAudioReturn {
+export function useAudio({ src }: UseAudioOptions): UseAudioReturn {
   const audioRef = useRef<HTMLAudioElement>(null)
-  const isFirstSrcRef = useRef(true)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isBuffering, setIsBuffering] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +31,6 @@ export function useAudio({
     if (!el) return
     setIsBuffering(true)
     setError(null)
-    claim(el)
     el.play().catch((e) => {
       setError(e instanceof Error ? e.message : 'Playback failed')
       setIsBuffering(false)
@@ -54,6 +44,8 @@ export function useAudio({
       play()
     } else {
       el.pause()
+      setIsPlaying(false)
+      setIsBuffering(false)
     }
   }, [play])
 
@@ -61,24 +53,6 @@ export function useAudio({
     setIsPlaying(false)
     setIsBuffering(false)
     setError(null)
-
-    if (!src || !autoPlayOnSrcChange) return
-
-    // Skip auto-play on the initial mount — only play on subsequent src changes.
-    if (isFirstSrcRef.current) {
-      isFirstSrcRef.current = false
-      return
-    }
-
-    play()
-  }, [src, autoPlayOnSrcChange, play])
-
-  useEffect(() => {
-    if (!src) return
-    const el = audioRef.current
-    return () => {
-      if (el) release(el)
-    }
   }, [src])
 
   const audioProps = {
@@ -86,7 +60,6 @@ export function useAudio({
       setIsPlaying(true)
       setIsBuffering(false)
       setError(null)
-      onPlay?.()
     },
     onPause() {
       setIsPlaying(false)
@@ -104,5 +77,5 @@ export function useAudio({
     },
   }
 
-  return { audioRef, isPlaying, isBuffering, error, togglePlay, audioProps }
+  return { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps }
 }

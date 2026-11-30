@@ -11,7 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
@@ -19,16 +19,17 @@ import { useAudio } from '@/features/player/hooks/useAudio'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 export function Player() {
-  const { currentStation, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
+  const { currentStation, playRequestId, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavorites()
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
+  const handledPlayRequestIdRef = useRef(0)
+  const lastSrcRef = useRef<string | null>(null)
 
   const src = currentStation?.streamUrl ?? null
 
-  const { audioRef, isPlaying, isBuffering, error, togglePlay, audioProps } = useAudio({
+  const { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps } = useAudio({
     src,
-    autoPlayOnSrcChange: true,
   })
 
   // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
@@ -39,6 +40,16 @@ export function Player() {
     el.volume = volume
     el.muted = isMuted
   }, [volume, isMuted, src, audioRef])
+
+  useEffect(() => {
+    if (playRequestId === handledPlayRequestIdRef.current) return
+    if (!src || !audioRef.current) return
+    handledPlayRequestIdRef.current = playRequestId
+    const isSameSrc = lastSrcRef.current === src
+    lastSrcRef.current = src
+    if (isSameSrc && !audioRef.current.paused) return
+    play()
+  }, [playRequestId, src, audioRef, play])
 
   function toggleMute() {
     setIsMuted((prev) => !prev)
