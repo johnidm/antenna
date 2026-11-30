@@ -70,14 +70,14 @@ export function StationAvatar({
   }
 
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-surface-2">
+    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-t-lg border-b border-border bg-surface-2">
       {showLogo && logoUrl ? (
         <img
           src={logoUrl}
           alt=""
           loading="lazy"
           onError={() => setFailedUrl(logoUrl)}
-          className="absolute inset-0 h-full w-full object-contain p-6 transition-transform duration-300 group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-[1.04] sm:p-6"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center p-6 transition-transform duration-300 group-hover:scale-[1.03]">
