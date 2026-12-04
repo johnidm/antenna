@@ -1,4 +1,4 @@
-import { index, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const radioStation = sqliteTable(
   'radio_station',
@@ -21,13 +21,4 @@ export const radioStation = sqliteTable(
     index('idx_radio_station_language').on(table.language),
     index('idx_radio_station_deleted_at').on(table.deletedAt),
   ],
-)
-
-export const radioStationTag = sqliteTable(
-  'radio_station_tag',
-  {
-    tag: text('tag').notNull(),
-    stationId: text('station_id').notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.tag, table.stationId] })],
 )

@@ -18,7 +18,7 @@ import {
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
 import type { Order, SortField, Station } from '@/domain/station'
 import { getDb } from '@/server/db'
-import { radioStation, radioStationTag } from '@/server/schema'
+import { radioStation } from '@/server/schema'
 
 export interface GetStationsPaginatedOptions {
   pageSize: number
@@ -138,16 +138,19 @@ export async function getRelatedStations(station: Station, take = 4): Promise<St
   // Query each affinity separately so tag matches are not drowned out by a
   // large alphabetical country slice from a single OR + LIMIT.
   if (sampledTags.length > 0) {
+    const tagList = sql.join(
+      sampledTags.map((sampledTag) => sql`${sampledTag}`),
+      sql`, `,
+    )
     const rows = await db
-      .selectDistinct(STATION_SELECT)
+      .select(STATION_SELECT)
       .from(radioStation)
-      .innerJoin(radioStationTag, eq(radioStationTag.stationId, radioStation.id))
       .where(
         and(
           ne(radioStation.id, station.id),
           isNull(radioStation.deletedAt),
           isNotNull(radioStation.streamUrl),
-          inArray(radioStationTag.tag, sampledTags),
+          exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value IN (${tagList}))`),
         ),
       )
       .limit(poolSize)
@@ -287,10 +290,6 @@ export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<S
   return fallbackRows.map(mapRowToStation)
 }
 
-function escapeFts5TrigramPhrase(query: string): string {
-  return `"${query.replace(/"/g, '""')}"`
-}
-
 function buildKeysetCondition(
   sortBy: SortField,
   order: Order,
@@ -385,11 +384,6 @@ export async function getStationsPaginated(
 
   if (query !== undefined && query !== '') {
     const queryLower = query.toLowerCase()
-    if ([...query].length >= 3) {
-      whereClauses.push(
-        sql`rowid IN (SELECT rowid FROM radio_station_fts WHERE name MATCH ${escapeFts5TrigramPhrase(query)})`,
-      )
-    }
     whereClauses.push(sql`instr(${radioStation.nameLower}, ${queryLower}) > 0`)
   }
 
@@ -403,12 +397,7 @@ export async function getStationsPaginated(
 
   if (tag !== undefined) {
     whereClauses.push(
-      exists(
-        db
-          .select({ one: sql`1` })
-          .from(radioStationTag)
-          .where(and(eq(radioStationTag.stationId, radioStation.id), eq(radioStationTag.tag, tag))),
-      ),
+      exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value = ${tag})`),
     )
   }
 
