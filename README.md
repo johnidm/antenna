@@ -2,95 +2,56 @@
 
 ## Getting Started
 
-### 1. Start the database
+Antenna bundles a read-only SQLite radio station catalog (`src/server/data/stations.sqlite`) accessed via Drizzle ORM (`drizzle-orm/node-sqlite`) over Node.js 24's built-in `node:sqlite`. No external database server or environment variables are required.
 
-Spin up the local PostgreSQL container (defaults: user `postgres`, password `postgres`, db `antenna` on port `5432`):
-
-```bash
-docker compose up -d db
-```
-
-Override any credential via environment variables if needed:
-
-```bash
-POSTGRES_USER=myuser POSTGRES_PASSWORD=secret POSTGRES_DB=mydb docker compose up -d db
-```
-
-### 2. Install dependencies and apply database migrations
+### 1. Install dependencies
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec prisma migrate deploy
 ```
 
-### 3. Seed with sample station data
-
-Seed the database with the bundled sample fixture (`prisma/fixtures/sample-stations.csv`):
-
-```bash
-pnpm db:seed
-```
-
-To import a full Radio Browser CSV dataset out-of-band (kept outside git and Docker):
-
-```bash
-SEED_CSV_PATH=/path/to/stations.csv pnpm db:seed
-```
-
-### 4. Start the dev server
+### 2. Start the dev server
 
 ```bash
 pnpm dev
 ```
 
+The app will be available at `http://localhost:3000`.
+
+### Optional: Inspecting the Catalog with Drizzle Kit
+
+```bash
+pnpm db:studio      # Inspect src/server/data/stations.sqlite (or STATIONS_DB_PATH)
+pnpm db:generate    # Generate SQL migrations from src/server/schema.ts into ./drizzle
+pnpm db:migrate     # Apply migrations against the configured SQLite catalog path
+```
+
+`drizzle/<timestamp>_baseline/` is an intentionally empty baseline migration whose `snapshot.json` records the existing catalog schema, so `db:generate` only emits incremental changes. Always run `db:migrate` against a copy of the catalog (`STATIONS_DB_PATH=/path/to/copy.sqlite pnpm db:migrate`). The app never runs migrations at runtime.
+
 ---
 
 ## Running the application locally (production)
 
-Start the full stack (PostgreSQL + app) with a single command:
+Build and run the standalone container with Docker Compose:
 
 ```bash
-docker compose up -d
-```
-
-Then seed the database with station data:
-
-```bash
-pnpm db:seed
+docker compose up -d --build
 ```
 
 The app will be available at `http://localhost:3000`.
 
 ---
 
-## Resetting the database
-
-```bash
-docker compose down -v   # removes the volume
-docker compose up -d db
-pnpm exec prisma migrate deploy
-pnpm db:seed
-```
-
----
-
 ## Environment Variables
 
-Copy `.env.example` to `.env` for local development. Only `DATABASE_URL` is required; all other variables are optional.
+No environment variables are required. Copy `.env.example` to `.env` if you want to customize optional settings:
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string for the runtime (`PrismaPg`), Prisma migrations, and seeding |
-| `PG_POOL_MAX` | No | `10` (`3` on Netlify) | Maximum `pg.Pool` connections |
-| `PG_IDLE_TIMEOUT_MS` | No | `30000` | Idle `pg.Pool` client timeout (ms) |
-| `PG_CONN_TIMEOUT_MS` | No | `10000` | `pg.Pool` connection timeout (ms) |
-| `SEED_CSV_PATH` | No | `prisma/fixtures/sample-stations.csv` | Custom CSV path for `pnpm db:seed` (overridden by a positional CLI arg) |
+| `STATIONS_DB_PATH` | No | Bundled `stations.sqlite` | Override path to a custom read-only SQLite catalog file |
 | `NITRO_PRESET` | No | `node-server` (`netlify` if `NETLIFY` is set) | Nitro build target preset |
-| `NETLIFY` | No | — | Auto-set by Netlify; selects the `netlify` Nitro preset and defaults `PG_POOL_MAX` to `3` |
-| `NODE_ENV` | No | `production` (Docker) | Caches the Prisma singleton on `globalThis` when not `production` |
-| `POSTGRES_USER` | No | `postgres` | PostgreSQL user for `compose.yml` |
-| `POSTGRES_PASSWORD` | No | `postgres` | PostgreSQL password for `compose.yml` |
-| `POSTGRES_DB` | No | `antenna` | PostgreSQL database name for `compose.yml` |
+| `NETLIFY` | No | — | Auto-set by Netlify; selects the `netlify` Nitro preset |
+| `NODE_ENV` | No | `production` (Docker) | Caches the SQLite connection on `globalThis` when not `production` |
 | `PORT` | No | `3000` | Host port mapped to container port `3000` in `compose.yml` |
 
 ---
