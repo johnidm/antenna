@@ -351,14 +351,15 @@ html.dark .tag-pill--idle {
   width: 42px;
   height: 42px;
   border-radius: 4px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--fg-muted);
+  border: 1px solid var(--fg);
+  background: var(--fg);
+  color: var(--bg);
   cursor: pointer;
   transition:
     border-color 0.15s ease,
     color 0.15s ease,
     background 0.15s ease,
+    opacity 0.15s ease,
     transform 0.1s ease;
 }
 
@@ -367,12 +368,13 @@ html.dark .tag-pill--idle {
 }
 
 .nav-arrow:hover:not(:disabled) {
-  border-color: var(--fg);
-  color: var(--bg);
-  background: var(--fg);
+  opacity: 0.85;
 }
 
 .nav-arrow:disabled {
-  opacity: 0.35;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  opacity: 0.5;
   cursor: not-allowed;
 }
