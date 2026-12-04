@@ -1,6 +1,24 @@
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
 import type { Order, SortField, Station } from '@/domain/station'
 import { getDb } from '@/server/db'
+import { radioStation, radioStationTag } from '@/server/schema'
 
 export interface GetStationsPaginatedOptions {
   pageSize: number
@@ -20,23 +38,78 @@ export interface PaginatedStationsResult {
   hasPrev: boolean
 }
 
-function isRecordNotFoundError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2025'
-  )
+interface CursorRow {
+  id: string
+  name: string
+  country: string | null
+}
+
+const STATION_SELECT = {
+  id: radioStation.id,
+  name: radioStation.name,
+  country: radioStation.country,
+  countryCode: radioStation.countryCode,
+  language: radioStation.language,
+  streamUrl: radioStation.streamUrl,
+  homepageUrl: radioStation.homepageUrl,
+  logoUrl: radioStation.logoUrl,
+  tags: radioStation.tags,
+} as const
+
+interface SelectedStationRow {
+  id: string
+  name: string
+  country: string | null
+  countryCode: string | null
+  language: string | null
+  streamUrl: string | null
+  homepageUrl: string | null
+  logoUrl: string | null
+  tags: string
+}
+
+function parseTagsJson(raw: string): string[] {
+  if (!raw || raw === '[]') return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === 'string')
+    }
+    return []
+  } catch {
+    return []
+  }
+}
+
+function mapRowToStation(row: SelectedStationRow): Station {
+  return {
+    id: row.id,
+    name: row.name,
+    country: row.country,
+    countryCode: row.countryCode,
+    language: row.language,
+    streamUrl: row.streamUrl,
+    homepageUrl: row.homepageUrl,
+    logoUrl: row.logoUrl,
+    tags: parseTagsJson(row.tags),
+  }
 }
 
 export async function countStations(): Promise<number> {
-  return getDb().radioStation.count()
+  const [row] = await getDb()
+    .select({ count: count() })
+    .from(radioStation)
+    .where(isNull(radioStation.deletedAt))
+  return Number(row?.count ?? 0)
 }
 
 export async function getStationById(id: string): Promise<Station | null> {
-  return getDb().radioStation.findUnique({
-    where: { id },
-  })
+  const [row] = await getDb()
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(and(eq(radioStation.id, id), isNull(radioStation.deletedAt)))
+    .limit(1)
+  return row ? mapRowToStation(row) : null
 }
 
 const RELATED_TAG_SAMPLE_LIMIT = 5
@@ -57,45 +130,64 @@ function scoreRelatedCandidate(source: Station, candidate: Station): number {
 export async function getRelatedStations(station: Station, take = 4): Promise<Station[]> {
   if (take <= 0) return []
 
+  const db = getDb()
   const sampledTags = station.tags.slice(0, RELATED_TAG_SAMPLE_LIMIT)
   const poolSize = take * 3
-  const baseWhere = {
-    id: { not: station.id },
-    streamUrl: { not: null },
-  } as const
+  const batches: Station[][] = []
 
   // Query each affinity separately so tag matches are not drowned out by a
-  // large alphabetical country slice from a single OR + take.
-  const queries: Array<Promise<Station[]>> = []
-
+  // large alphabetical country slice from a single OR + LIMIT.
   if (sampledTags.length > 0) {
-    queries.push(
-      getDb().radioStation.findMany({
-        where: { ...baseWhere, tags: { hasSome: sampledTags } },
-        take: poolSize,
-      }),
-    )
+    const rows = await db
+      .selectDistinct(STATION_SELECT)
+      .from(radioStation)
+      .innerJoin(radioStationTag, eq(radioStationTag.stationId, radioStation.id))
+      .where(
+        and(
+          ne(radioStation.id, station.id),
+          isNull(radioStation.deletedAt),
+          isNotNull(radioStation.streamUrl),
+          inArray(radioStationTag.tag, sampledTags),
+        ),
+      )
+      .limit(poolSize)
+    batches.push(rows.map(mapRowToStation))
   }
+
   if (station.country) {
-    queries.push(
-      getDb().radioStation.findMany({
-        where: { ...baseWhere, country: station.country },
-        take: poolSize,
-      }),
-    )
-  }
-  if (queries.length === 0 && station.language) {
-    queries.push(
-      getDb().radioStation.findMany({
-        where: { ...baseWhere, language: station.language },
-        take: poolSize,
-      }),
-    )
+    const rows = await db
+      .select(STATION_SELECT)
+      .from(radioStation)
+      .where(
+        and(
+          ne(radioStation.id, station.id),
+          isNull(radioStation.deletedAt),
+          isNotNull(radioStation.streamUrl),
+          eq(radioStation.country, station.country),
+        ),
+      )
+      .limit(poolSize)
+    batches.push(rows.map(mapRowToStation))
   }
 
-  if (queries.length === 0) return []
+  if (batches.length === 0 && station.language) {
+    const rows = await db
+      .select(STATION_SELECT)
+      .from(radioStation)
+      .where(
+        and(
+          ne(radioStation.id, station.id),
+          isNull(radioStation.deletedAt),
+          isNotNull(radioStation.streamUrl),
+          eq(radioStation.language, station.language),
+        ),
+      )
+      .limit(poolSize)
+    batches.push(rows.map(mapRowToStation))
+  }
 
-  const batches = await Promise.all(queries)
+  if (batches.length === 0) return []
+
   const byId = new Map<string, Station>()
   for (const batch of batches) {
     for (const candidate of batch) {
@@ -119,13 +211,12 @@ export async function getRelatedStations(station: Station, take = 4): Promise<St
 }
 
 export async function listDistinctCountries(): Promise<string[]> {
-  const rows = await getDb().radioStation.findMany({
-    where: { country: { not: null } },
-    select: { country: true },
-    distinct: ['country'],
-    orderBy: { country: 'asc' },
-  })
-  return rows.map((row) => row.country as string)
+  const rows = await getDb()
+    .selectDistinct({ country: radioStation.country })
+    .from(radioStation)
+    .where(and(isNotNull(radioStation.country), isNull(radioStation.deletedAt)))
+    .orderBy(asc(radioStation.country))
+  return rows.map((row) => row.country).filter((country): country is string => country !== null)
 }
 
 function shuffleInPlace<T>(items: T[]): T[] {
@@ -138,90 +229,204 @@ function shuffleInPlace<T>(items: T[]): T[] {
   return items
 }
 
+const RANDOM_ROWID_FAST_PATH_MIN_SPAN = 2000
+
 export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<Station[]> {
   if (take <= 0) return []
 
   const db = getDb()
+  const [bounds] = await db
+    .select({
+      minId: sql<number | null>`MIN(rowid)`,
+      maxId: sql<number | null>`MAX(rowid)`,
+    })
+    .from(radioStation)
+    .where(isNull(radioStation.deletedAt))
 
-  // Fast path for large tables: page-level TABLESAMPLE avoids full-table COUNT(*) and large OFFSET scans
-  const sampled = await db.$queryRaw<Station[]>`
-    SELECT
-      id,
-      name,
-      country,
-      country_code AS "countryCode",
-      language,
-      stream_url AS "streamUrl",
-      homepage_url AS "homepageUrl",
-      logo_url AS "logoUrl",
-      tags
-    FROM "radio_station" TABLESAMPLE SYSTEM (5)
-    WHERE "stream_url" IS NOT NULL
-    ORDER BY random()
-    LIMIT ${take}
-  `
-
-  if (sampled.length >= take) {
-    return sampled
+  if (!bounds || bounds.minId === null || bounds.maxId === null) {
+    return []
   }
 
-  // Fallback for small/sparse tables (e.g., local fixtures, test DBs)
-  const playableWhere = { streamUrl: { not: null } } as const
-  const count = await db.radioStation.count({ where: playableWhere })
-  if (count === 0) return []
+  const minId = Number(bounds.minId)
+  const maxId = Number(bounds.maxId)
+  const span = maxId - minId + 1
 
-  const maxSkip = Math.max(0, count - take)
-  const randomSkip = maxSkip === 0 ? 0 : Math.floor(Math.random() * (maxSkip + 1))
+  // Fast path for large catalogs: probe random primary-key rowids in O(take) without scanning the table
+  if (span > RANDOM_ROWID_FAST_PATH_MIN_SPAN) {
+    const sampleSize = Math.min(take * 3, span)
+    const candidateIds = new Set<number>()
+    while (candidateIds.size < sampleSize) {
+      candidateIds.add(minId + Math.floor(Math.random() * span))
+    }
 
-  const fallbackItems = await db.radioStation.findMany({
-    where: playableWhere,
-    skip: randomSkip,
-    take,
-  })
+    const rowids = [...candidateIds]
+    const sampled = await db
+      .select(STATION_SELECT)
+      .from(radioStation)
+      .where(
+        and(
+          inArray(sql<number>`rowid`, rowids),
+          isNull(radioStation.deletedAt),
+          isNotNull(radioStation.streamUrl),
+        ),
+      )
 
-  return shuffleInPlace(fallbackItems)
+    if (sampled.length >= take) {
+      return shuffleInPlace(sampled.map(mapRowToStation)).slice(0, take)
+    }
+  }
+
+  // Fallback for small or sparse catalogs (e.g., unit tests)
+  const fallbackRows = await db
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(and(isNull(radioStation.deletedAt), isNotNull(radioStation.streamUrl)))
+    .orderBy(sql`RANDOM()`)
+    .limit(take)
+
+  return fallbackRows.map(mapRowToStation)
+}
+
+function escapeFts5TrigramPhrase(query: string): string {
+  return `"${query.replace(/"/g, '""')}"`
+}
+
+function buildKeysetCondition(
+  sortBy: SortField,
+  order: Order,
+  isBackwards: boolean,
+  cursor: CursorRow,
+): SQL | undefined {
+  const idCmp = isBackwards ? lt(radioStation.id, cursor.id) : gt(radioStation.id, cursor.id)
+
+  if (sortBy === 'name') {
+    const activeAsc = isBackwards ? order === 'desc' : order === 'asc'
+    const nameCmp = activeAsc
+      ? gt(radioStation.name, cursor.name)
+      : lt(radioStation.name, cursor.name)
+    return or(nameCmp, and(eq(radioStation.name, cursor.name), idCmp))
+  }
+
+  // sortBy === 'country'
+  // Preserve PostgreSQL NULL ordering parity:
+  //   Forward ASC  : (country IS NULL) ASC,  country ASC,  id ASC  (NULLS LAST)
+  //   Backward ASC : (country IS NULL) DESC, country DESC, id DESC
+  //   Forward DESC : (country IS NULL) DESC, country DESC, id ASC  (NULLS FIRST)
+  //   Backward DESC: (country IS NULL) ASC,  country ASC,  id DESC
+  const nullsLast = isBackwards ? order === 'desc' : order === 'asc'
+
+  if (nullsLast) {
+    if (cursor.country === null) {
+      return and(isNull(radioStation.country), idCmp)
+    }
+    return or(
+      isNull(radioStation.country),
+      gt(radioStation.country, cursor.country),
+      and(eq(radioStation.country, cursor.country), idCmp),
+    )
+  }
+
+  // nullsFirst (country DESC)
+  if (cursor.country === null) {
+    return or(isNotNull(radioStation.country), idCmp)
+  }
+  return and(
+    isNotNull(radioStation.country),
+    or(
+      lt(radioStation.country, cursor.country),
+      and(eq(radioStation.country, cursor.country), idCmp),
+    ),
+  )
+}
+
+function buildOrderByClauses(sortBy: SortField, order: Order, isBackwards: boolean): SQL[] {
+  const activeAsc = isBackwards ? order === 'desc' : order === 'asc'
+  const idOrder = isBackwards ? desc(radioStation.id) : asc(radioStation.id)
+
+  if (sortBy === 'country') {
+    const countryNullFlag = sql`(${radioStation.country} IS NULL)`
+    return [
+      activeAsc ? asc(countryNullFlag) : desc(countryNullFlag),
+      activeAsc ? asc(radioStation.country) : desc(radioStation.country),
+      idOrder,
+    ]
+  }
+
+  return [activeAsc ? asc(radioStation.name) : desc(radioStation.name), idOrder]
 }
 
 export async function getStationsPaginated(
   options: GetStationsPaginatedOptions,
 ): Promise<PaginatedStationsResult> {
   const { pageSize, cursorId, beforeId, sortBy, order, query, country, language, tag } = options
+  const db = getDb()
 
   const isBackwards = beforeId !== undefined
-
-  const activeOrder = isBackwards ? (order === 'asc' ? 'desc' : 'asc') : order
-  const idOrder: 'asc' | 'desc' = isBackwards ? 'desc' : 'asc'
-
-  const orderBy =
-    sortBy === 'country'
-      ? [{ country: activeOrder }, { id: idOrder }]
-      : [{ name: activeOrder }, { id: idOrder }]
-
   const activeCursorId = isBackwards ? beforeId : cursorId
 
-  let items: Station[]
-  try {
-    items = await getDb().radioStation.findMany({
-      where: {
-        ...(query !== undefined &&
-          query !== '' && {
-            name: { contains: query, mode: 'insensitive' },
-          }),
-        ...(country !== undefined && { country }),
-        ...(language !== undefined && { language }),
-        ...(tag !== undefined && { tags: { has: tag } }),
-      },
-      orderBy,
-      ...(activeCursorId !== undefined && { cursor: { id: activeCursorId }, skip: 1 }),
-      take: pageSize + 1,
-    })
-  } catch (error) {
-    if (activeCursorId !== undefined && isRecordNotFoundError(error)) {
+  let cursorRow: CursorRow | undefined
+  if (activeCursorId !== undefined) {
+    const [found] = await db
+      .select({
+        id: radioStation.id,
+        name: radioStation.name,
+        country: radioStation.country,
+      })
+      .from(radioStation)
+      .where(and(eq(radioStation.id, activeCursorId), isNull(radioStation.deletedAt)))
+      .limit(1)
+    if (!found) {
       throw new InvalidCursorError()
     }
-    throw error
+    cursorRow = found
   }
 
+  const whereClauses: SQL[] = [isNull(radioStation.deletedAt)]
+
+  if (query !== undefined && query !== '') {
+    const queryLower = query.toLowerCase()
+    if ([...query].length >= 3) {
+      whereClauses.push(
+        sql`rowid IN (SELECT rowid FROM radio_station_fts WHERE name MATCH ${escapeFts5TrigramPhrase(query)})`,
+      )
+    }
+    whereClauses.push(sql`instr(${radioStation.nameLower}, ${queryLower}) > 0`)
+  }
+
+  if (country !== undefined) {
+    whereClauses.push(eq(radioStation.country, country))
+  }
+
+  if (language !== undefined) {
+    whereClauses.push(eq(radioStation.language, language))
+  }
+
+  if (tag !== undefined) {
+    whereClauses.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(radioStationTag)
+          .where(and(eq(radioStationTag.stationId, radioStation.id), eq(radioStationTag.tag, tag))),
+      ),
+    )
+  }
+
+  if (cursorRow !== undefined) {
+    const keyset = buildKeysetCondition(sortBy, order, isBackwards, cursorRow)
+    if (keyset) {
+      whereClauses.push(keyset)
+    }
+  }
+
+  const rows = await db
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(and(...whereClauses))
+    .orderBy(...buildOrderByClauses(sortBy, order, isBackwards))
+    .limit(pageSize + 1)
+
+  const items = rows.map(mapRowToStation)
   const hasExtra = items.length > pageSize
   const pageItems = isBackwards ? items.slice(0, pageSize).reverse() : items.slice(0, pageSize)
 

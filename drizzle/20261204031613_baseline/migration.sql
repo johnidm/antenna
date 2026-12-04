@@ -1,0 +1,11 @@
+-- Baseline migration (intentionally empty).
+--
+-- The station catalog (src/server/data/stations.sqlite) already contains
+-- `radio_station`, `radio_station_tag` (WITHOUT ROWID), their indexes, and the
+-- `radio_station_fts` FTS5 trigram table. The sibling snapshot.json records that
+-- schema so future `pnpm db:generate` runs only emit incremental diffs.
+--
+-- Applying this migration is a no-op that only records it in
+-- `__drizzle_migrations`. Run `pnpm db:migrate` against a copy of the catalog
+-- (STATIONS_DB_PATH=/path/to/copy.sqlite), never at runtime.
+SELECT 1;
