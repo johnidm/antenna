@@ -292,9 +292,6 @@ export function StationProfile({
             <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
               Related Stations
             </h2>
-            <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
-              {relatedStations.length.toString().padStart(2, '0')} shown
-            </span>
           </header>
 
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">

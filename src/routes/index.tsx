@@ -1,6 +1,7 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { Radio, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LINKS } from '@/config/links'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { filterFavoriteStations } from '@/features/favorites/storage'
@@ -269,18 +270,46 @@ function StationsPage() {
         }}
       />
 
-      <footer className="mt-6 border-t border-border pt-4 sm:mt-10 sm:pt-6">
-        <p className="mb-2 text-[11px] uppercase tracking-[0.25em] text-fg-muted sm:text-xs">
-          Live streams
-        </p>
-        <h1 className="font-mono text-2xl font-semibold tracking-tight text-fg sm:text-3xl lg:text-4xl">
-          {q ? `Results for "${q}"` : 'Radio Stations'}
-        </h1>
-        {!q && totalStations !== null && (
-          <p className="mt-2 font-mono text-sm text-fg-muted sm:text-base">
-            Explore {totalStations.toLocaleString('en-US')} stations around the world
+      <footer className="mt-10 flex flex-col gap-4 border-t border-border pt-6 sm:mt-14 sm:flex-row sm:items-end sm:justify-between sm:pt-8">
+        <div>
+          <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fg-muted">
+            <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+            Live streams
           </p>
-        )}
+          <h1 className="mt-1 font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
+            {q ? `Results for "${q}"` : 'Radio Stations'}
+          </h1>
+          {!q && totalStations !== null && (
+            <p className="mt-1 font-mono text-xs text-fg-muted">
+              Explore {totalStations.toLocaleString('en-US')} stations around the world
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-widest text-fg-muted">
+          {!q && countries.length > 0 && (
+            <>
+              <span>{countries.length} countries</span>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+            </>
+          )}
+          <Link to="/about" className="transition-colors hover:text-fg">
+            About
+          </Link>
+          <span aria-hidden="true" className="text-border">
+            ·
+          </span>
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-fg"
+          >
+            GitHub
+          </a>
+        </div>
       </footer>
     </main>
   )
