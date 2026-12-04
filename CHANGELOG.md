@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/johnidm/antenna/compare/antenna-v0.1.7...antenna-v0.1.8) (2026-12-04)
+
+
+### Features
+
+* **stations:** add favorite toggle button to station cards ([d805670](https://github.com/johnidm/antenna/commit/d805670a04d961dc33352f346f0cb63feb27d21f))
+
 ## [0.1.7](https://github.com/johnidm/antenna/compare/antenna-v0.1.6...antenna-v0.1.7) (2026-12-04)
 
 
