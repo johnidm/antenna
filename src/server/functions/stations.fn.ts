@@ -1,10 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
+import { getRequest } from '@tanstack/react-start/server'
 import { validateFetchStationsInput, validateStationIdInput } from '@/domain/station'
+import { resolveCountryCodeFromHeaders } from '@/server/geo'
 import {
   getCountries,
   getStationCount,
   getStationProfile,
   listStationsForUi,
+  resolveUserCountry,
 } from '@/server/services/stations.service'
 
 // Intentionally no Cache-Control here: these RPCs are also called from page loaders
@@ -17,6 +20,11 @@ export const fetchStationCount = createServerFn({ method: 'GET' }).handler(async
 
 export const fetchCountries = createServerFn({ method: 'GET' }).handler(async () => {
   return getCountries()
+})
+
+export const fetchUserCountry = createServerFn({ method: 'GET' }).handler(async () => {
+  const countryCode = resolveCountryCodeFromHeaders(getRequest().headers)
+  return resolveUserCountry(countryCode)
 })
 
 export const fetchStations = createServerFn({ method: 'GET' })

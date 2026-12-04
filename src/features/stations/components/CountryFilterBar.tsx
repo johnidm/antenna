@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, MapPin, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
   activeCountry: string | null
   isFavoritesActive: boolean
+  yourCountry: string | null
   onSelectCountry: (country: string | null) => void
   onSelectFavorites: () => void
 }
@@ -13,6 +14,7 @@ export function CountryFilterBar({
   countries,
   activeCountry,
   isFavoritesActive,
+  yourCountry,
   onSelectCountry,
   onSelectFavorites,
 }: CountryFilterBarProps) {
@@ -62,6 +64,7 @@ export function CountryFilterBar({
   }, [updateScrollButtons])
 
   const isRecommendationActive = !isFavoritesActive && activeCountry === null
+  const isYourCountryActive = !isFavoritesActive && activeCountry === yourCountry
 
   return (
     <div className="flex items-center gap-2">
@@ -101,12 +104,26 @@ export function CountryFilterBar({
             type="button"
             onClick={() => onSelectCountry(null)}
             aria-pressed={isRecommendationActive}
-            className={`tag-pill shrink-0 ${
+            className={`tag-pill shrink-0 gap-1.5 ${
               isRecommendationActive ? 'tag-pill--active' : 'tag-pill--idle'
             }`}
           >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Recommendation
           </button>
+          {yourCountry && (
+            <button
+              type="button"
+              onClick={() => onSelectCountry(yourCountry)}
+              aria-pressed={isYourCountryActive}
+              className={`tag-pill shrink-0 gap-1.5 ${
+                isYourCountryActive ? 'tag-pill--active' : 'tag-pill--idle'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Your Country
+            </button>
+          )}
           {countries.map((country) => {
             const isSelected = !isFavoritesActive && activeCountry === country
             return (

@@ -10,7 +10,12 @@ import { usePlayer } from '@/features/player/context/PlayerContext'
 import { CountryFilterBar } from '@/features/stations/components/CountryFilterBar'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
-import { fetchCountries, fetchStationCount, fetchStations } from '@/server/functions/stations.fn'
+import {
+  fetchCountries,
+  fetchStationCount,
+  fetchStations,
+  fetchUserCountry,
+} from '@/server/functions/stations.fn'
 
 const EMPTY_STATIONS: Station[] = []
 
@@ -25,7 +30,7 @@ export const Route = createFileRoute('/')({
     tag: search.tag,
   }),
   loader: async ({ deps }) => {
-    const [countries, totalStations, stationsResult] = await Promise.all([
+    const [countries, totalStations, stationsResult, yourCountry] = await Promise.all([
       fetchCountries().catch(() => [] as string[]),
       fetchStationCount().catch(() => null),
       fetchStations({
@@ -36,12 +41,14 @@ export const Route = createFileRoute('/')({
           pageSize: UI_PAGE_SIZE,
         },
       }),
+      fetchUserCountry().catch(() => null),
     ])
 
     return {
       countries,
       totalStations,
       stationsResult,
+      yourCountry,
     }
   },
   component: StationsPage,
@@ -54,7 +61,7 @@ function StationsPage() {
     tag = null,
     favorites: isFavoritesActive = false,
   } = Route.useSearch()
-  const { countries, totalStations, stationsResult } = Route.useLoaderData()
+  const { countries, totalStations, stationsResult, yourCountry } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
   const { currentStation, setCurrentStation, playStation, setQueue } = usePlayer()
@@ -231,6 +238,7 @@ function StationsPage() {
           countries={countries}
           activeCountry={country}
           isFavoritesActive={isFavoritesActive}
+          yourCountry={yourCountry}
           onSelectCountry={handleSelectCountry}
           onSelectFavorites={handleSelectFavorites}
         />
