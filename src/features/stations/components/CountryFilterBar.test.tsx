@@ -22,7 +22,7 @@ describe('CountryFilterBar', () => {
     container.remove()
   })
 
-  it('renders Favorite before Recommendation and reflects active states', () => {
+  it('renders Favorites before Recommendation and reflects active states', () => {
     const onSelectCountry = vi.fn()
     const onSelectFavorites = vi.fn()
 
@@ -40,7 +40,7 @@ describe('CountryFilterBar', () => {
 
     const pills = Array.from(container.querySelectorAll('button.tag-pill'))
     expect(pills.map((btn) => btn.textContent?.trim())).toEqual([
-      'Favorite',
+      'Favorites',
       'Recommendation',
       'Brazil',
       'France',
@@ -78,7 +78,7 @@ describe('CountryFilterBar', () => {
     expect(onSelectCountry).toHaveBeenNthCalledWith(2, 'Brazil')
   })
 
-  it('still renders Favorite and Recommendation when countries list is empty', () => {
+  it('still renders Favorites and Recommendation when countries list is empty', () => {
     act(() => {
       root.render(
         <CountryFilterBar
@@ -92,7 +92,7 @@ describe('CountryFilterBar', () => {
     })
 
     const pills = Array.from(container.querySelectorAll('button.tag-pill'))
-    expect(pills.map((btn) => btn.textContent?.trim())).toEqual(['Favorite', 'Recommendation'])
+    expect(pills.map((btn) => btn.textContent?.trim())).toEqual(['Favorites', 'Recommendation'])
     expect(pills[0]?.getAttribute('aria-pressed')).toBe('true')
   })
 })

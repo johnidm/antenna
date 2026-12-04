@@ -30,18 +30,6 @@ export function StationGrid({
   onRetry,
   onLoadMore,
 }: StationGridProps) {
-  const heading = isFavoritesView
-    ? submittedQuery
-      ? 'Matching Favorites'
-      : 'Favorite Stations'
-    : activeTag
-      ? `Stations tagged #${activeTag}`
-      : activeCountry
-        ? `Stations in ${activeCountry}`
-        : submittedQuery
-          ? 'Matching Stations'
-          : 'Recommended Stations'
-
   const emptyMessage = isFavoritesView
     ? submittedQuery
       ? `No favorite stations found for "${submittedQuery}"`
@@ -56,15 +44,6 @@ export function StationGrid({
 
   return (
     <section>
-      <header className="mb-3 flex items-end justify-between gap-4 sm:mb-4">
-        <h2 className="font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
-          {heading}
-        </h2>
-        <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
-          {items.length.toString().padStart(2, '0')} shown
-        </span>
-      </header>
-
       {error && !loading && (
         <div className="mb-4 flex items-center justify-between gap-4 rounded-md border border-border bg-surface p-4">
           <p className="font-mono text-xs text-fg-muted">{error}</p>

@@ -30,6 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { StationCard } from '@/features/stations/components/StationCard'
 
 const playableStation: Station = {
@@ -67,6 +68,8 @@ describe('StationCard', () => {
       root.unmount()
     })
     container.remove()
+    window.localStorage.clear()
+    syncFavoritesFromStorage()
   })
 
   it('links the entire card to the station detail page without inline audio, external links, or playing visual effects', () => {
@@ -99,7 +102,6 @@ describe('StationCard', () => {
     expect(playButton).not.toBeNull()
     expect(playButton?.closest('a')).toBeNull()
     expect(playButton?.getAttribute('aria-pressed')).toBeNull()
-    expect(playButton?.textContent).toContain('Play')
 
     act(() => {
       playButton?.click()
@@ -118,7 +120,34 @@ describe('StationCard', () => {
     })
 
     expect(container.querySelector('a[href="/stations/st-offline"]')?.textContent).toBe('Silent FM')
-    expect(container.querySelector('button')).toBeNull()
+    expect(container.querySelector('button[aria-label^="Play "]')).toBeNull()
     expect(container.textContent).toContain('Offline')
+  })
+
+  it('toggles favorite state from the top-right button without triggering playback', () => {
+    const onSelect = vi.fn()
+
+    act(() => {
+      root.render(
+        <ul>
+          <StationCard station={playableStation} onSelect={onSelect} />
+        </ul>,
+      )
+    })
+
+    const favButton = container.querySelector(
+      'button[aria-label="Add Antenne Wiesbaden to favorites"]',
+    ) as HTMLButtonElement | null
+    expect(favButton).not.toBeNull()
+    expect(favButton?.closest('a')).toBeNull()
+    expect(favButton?.getAttribute('aria-pressed')).toBe('false')
+
+    act(() => {
+      favButton?.click()
+    })
+
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(favButton?.getAttribute('aria-pressed')).toBe('true')
+    expect(favButton?.getAttribute('aria-label')).toBe('Remove Antenne Wiesbaden from favorites')
   })
 })

@@ -95,7 +95,7 @@ export function CountryFilterBar({
               fill={isFavoritesActive ? 'currentColor' : 'none'}
               aria-hidden="true"
             />
-            Favorite
+            Favorites
           </button>
           <button
             type="button"
