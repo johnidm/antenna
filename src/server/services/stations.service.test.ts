@@ -99,7 +99,7 @@ describe('stations service', () => {
   it('sanitizes database errors and never exposes internal messages to clients', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     getStationsPaginatedMock.mockRejectedValue(
-      new Error('prisma: connection refused at postgresql://user:secret@db.internal:5432/antenna'),
+      new Error('sqlite: unable to open database file /internal/path/stations.sqlite'),
     )
 
     const result = await listStationsForUi({ query: 'rock', pageSize: 20 })

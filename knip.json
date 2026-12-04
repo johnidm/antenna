@@ -1,15 +1,13 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/routes/**/*.{ts,tsx}",
-    "entrypoint.sh"
+    "src/routes/**/*.{ts,tsx}"
   ],
   "project": [
     "src/**/*.{ts,tsx}"
   ],
   "ignoreDependencies": [
     "@tanstack/router-plugin",
-    "@prisma/client",
     "tailwindcss"
   ]
 }

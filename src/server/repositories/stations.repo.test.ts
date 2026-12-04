@@ -1,24 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-const { countMock, findManyMock, findUniqueMock, queryRawMock } = vi.hoisted(() => ({
-  countMock: vi.fn(),
-  findManyMock: vi.fn(),
-  findUniqueMock: vi.fn(),
-  queryRawMock: vi.fn(),
-}))
-
-vi.mock('@/server/db', () => ({
-  getDb: () => ({
-    radioStation: {
-      count: countMock,
-      findMany: findManyMock,
-      findUnique: findUniqueMock,
-    },
-    $queryRaw: queryRawMock,
-  }),
-}))
-
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { InvalidCursorError } from '@/domain/pagination'
+import type { Station } from '@/domain/station'
+import { closeDb, setDbForTesting } from '@/server/db'
 import {
   countStations,
   getRandomStations,
@@ -28,7 +12,50 @@ import {
   listDistinctCountries,
 } from '@/server/repositories/stations.repo'
 
-function makeStation(id: string, name: string) {
+type SeedStation = Station & { deletedAt?: string | null }
+
+const STATION_SCHEMA_DDL = `
+CREATE TABLE IF NOT EXISTS radio_station (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_lower TEXT NOT NULL,
+  country TEXT,
+  country_code TEXT,
+  language TEXT,
+  stream_url TEXT UNIQUE,
+  homepage_url TEXT,
+  logo_url TEXT,
+  tags TEXT NOT NULL DEFAULT '[]',
+  deleted_at DATETIME
+);
+
+CREATE TABLE IF NOT EXISTS radio_station_tag (
+  tag TEXT NOT NULL,
+  station_id TEXT NOT NULL,
+  PRIMARY KEY (tag, station_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_radio_station_name_id
+  ON radio_station (name, id);
+
+CREATE INDEX IF NOT EXISTS idx_radio_station_country_id
+  ON radio_station (country, id);
+
+CREATE INDEX IF NOT EXISTS idx_radio_station_language
+  ON radio_station (language);
+
+CREATE INDEX IF NOT EXISTS idx_radio_station_deleted_at
+  ON radio_station (deleted_at);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS radio_station_fts USING fts5(
+  name,
+  content='radio_station',
+  content_rowid='rowid',
+  tokenize='trigram case_sensitive 0'
+);
+`
+
+function makeStation(id: string, name: string, overrides: Partial<SeedStation> = {}): SeedStation {
   return {
     id,
     name,
@@ -39,246 +66,404 @@ function makeStation(id: string, name: string) {
     homepageUrl: `https://example.com/${id}`,
     logoUrl: null,
     tags: ['rock'],
+    ...overrides,
   }
 }
 
-describe('stations repository', () => {
+function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
+  const db = new DatabaseSync(':memory:')
+  db.exec(STATION_SCHEMA_DDL)
+
+  const insertStation = db.prepare(`
+    INSERT OR IGNORE INTO radio_station (
+      id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const insertTag = db.prepare(`
+    INSERT OR IGNORE INTO radio_station_tag (tag, station_id) VALUES (?, ?)
+  `)
+
+  db.exec('BEGIN')
+  try {
+    for (const station of stations) {
+      const normalizedTags = [...new Set(station.tags.map((t) => t.trim()).filter(Boolean))]
+      const result = insertStation.run(
+        station.id,
+        station.name,
+        station.name.toLowerCase(),
+        station.country,
+        station.countryCode,
+        station.language,
+        station.streamUrl,
+        station.homepageUrl,
+        station.logoUrl,
+        JSON.stringify(normalizedTags),
+        station.deletedAt ?? null,
+      )
+      if (result.changes > 0) {
+        for (const tag of normalizedTags) {
+          insertTag.run(tag, station.id)
+        }
+      }
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+
+  db.exec(`INSERT INTO radio_station_fts(radio_station_fts) VALUES('rebuild');`)
+  setDbForTesting(db)
+  return db
+}
+
+describe('stations repository (SQLite)', () => {
   beforeEach(() => {
-    countMock.mockReset()
-    findManyMock.mockReset()
-    findUniqueMock.mockReset()
-    queryRawMock.mockReset()
+    closeDb()
   })
 
   afterEach(() => {
-    vi.restoreAllMocks()
+    closeDb()
   })
 
   describe('countStations & listDistinctCountries', () => {
-    it('returns total station count', async () => {
-      countMock.mockResolvedValue(62023)
-      await expect(countStations()).resolves.toBe(62023)
+    it('returns total station count and sorted distinct non-null countries', async () => {
+      seedInMemoryDb([
+        makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'DE' }),
+        makeStation('st-2', 'Beta', { country: 'Argentina', countryCode: 'AR' }),
+        makeStation('st-3', 'Gamma', { country: 'Germany', countryCode: 'DE' }),
+        makeStation('st-4', 'Delta', { country: null, countryCode: null }),
+      ])
+
+      await expect(countStations()).resolves.toBe(4)
+      await expect(listDistinctCountries()).resolves.toEqual(['Argentina', 'Germany'])
+    })
+  })
+
+  describe('getStationById & getRelatedStations', () => {
+    it('looks up a station by id as a plain object and returns null when missing', async () => {
+      const station = makeStation('st-1', 'Alpha FM', { tags: ['jazz', 'mpb'] })
+      seedInMemoryDb([station])
+
+      const found = await getStationById('st-1')
+      expect(found).toEqual(station)
+      expect(Object.getPrototypeOf(found)).toBe(Object.prototype)
+      await expect(getStationById('missing')).resolves.toBeNull()
     })
 
-    it('returns sorted distinct non-null countries', async () => {
-      findManyMock.mockResolvedValue([{ country: 'Argentina' }, { country: 'Brazil' }])
-
-      const countries = await listDistinctCountries()
-
-      expect(countries).toEqual(['Argentina', 'Brazil'])
-      expect(findManyMock).toHaveBeenCalledWith({
-        where: { country: { not: null } },
-        select: { country: true },
-        distinct: ['country'],
-        orderBy: { country: 'asc' },
+    it('ranks related playable stations by overlapping tags and country while excluding unplayable and source', async () => {
+      const source = makeStation('st-src', 'Source', { tags: ['jazz', 'mpb'] })
+      const countryOnly = makeStation('st-1', 'Country Only', { tags: ['news'] })
+      const tagAndCountry = makeStation('st-2', 'Best Match', { tags: ['jazz', 'mpb'] })
+      const oneTag = makeStation('st-3', 'One Tag', {
+        country: 'France',
+        countryCode: 'FR',
+        language: 'french',
+        tags: ['jazz'],
       })
+      const unplayable = makeStation('st-4', 'Unplayable Best', {
+        streamUrl: null,
+        tags: ['jazz', 'mpb'],
+      })
+
+      seedInMemoryDb([source, countryOnly, tagAndCountry, oneTag, unplayable])
+
+      const related = await getRelatedStations(source, 2)
+      expect(related.map((s) => s.id)).toEqual(['st-2', 'st-3'])
+    })
+
+    it('keeps strong tag matches even when many alphabetical country-only stations exist', async () => {
+      const source = makeStation('st-src', 'Source', { tags: ['jazz'] })
+      const countryOnlyBatch = Array.from({ length: 10 }, (_, idx) =>
+        makeStation(`st-a-${idx}`, `Alpha News ${idx}`, { tags: ['news'] }),
+      )
+      const lateTagMatch = makeStation('st-z', 'ZZ Jazz Club', {
+        country: 'France',
+        countryCode: 'FR',
+        language: 'french',
+        tags: ['jazz'],
+      })
+
+      seedInMemoryDb([source, ...countryOnlyBatch, lateTagMatch])
+
+      const related = await getRelatedStations(source, 1)
+      expect(related.map((s) => s.id)).toEqual(['st-z'])
+    })
+
+    it('falls back to language affinity when source has no tags or country, and short-circuits when empty', async () => {
+      const langOnly = makeStation('st-lang', 'Lang Source', {
+        country: null,
+        countryCode: null,
+        language: 'spanish',
+        tags: [],
+      })
+      const langMatch = makeStation('st-match', 'Spanish Hit', {
+        country: 'Spain',
+        countryCode: 'ES',
+        language: 'spanish',
+        tags: ['pop'],
+      })
+      const isolated = makeStation('st-iso', 'Isolated', {
+        country: null,
+        countryCode: null,
+        language: null,
+        tags: [],
+      })
+
+      seedInMemoryDb([langOnly, langMatch, isolated])
+
+      const relatedByLang = await getRelatedStations(langOnly, 4)
+      expect(relatedByLang.map((s) => s.id)).toEqual(['st-match'])
+
+      await expect(getRelatedStations(isolated, 4)).resolves.toEqual([])
+      await expect(getRelatedStations(langOnly, 0)).resolves.toEqual([])
     })
   })
 
   describe('getRandomStations', () => {
-    it('returns TABLESAMPLE results immediately without fallback queries when enough rows are sampled', async () => {
-      const sampled = [makeStation('1', 'Alpha'), makeStation('2', 'Beta')]
-      queryRawMock.mockResolvedValue(sampled)
+    it('returns empty array when table is empty or take is non-positive', async () => {
+      seedInMemoryDb([])
 
-      const result = await getRandomStations(2)
-
-      expect(result).toEqual(sampled)
-      expect(queryRawMock).toHaveBeenCalledTimes(1)
-      expect(countMock).not.toHaveBeenCalled()
-      expect(findManyMock).not.toHaveBeenCalled()
+      await expect(getRandomStations(10)).resolves.toEqual([])
+      await expect(getRandomStations(0)).resolves.toEqual([])
+      await expect(getRandomStations(-5)).resolves.toEqual([])
     })
 
-    it('returns empty array without querying rows when fallback table is empty', async () => {
-      queryRawMock.mockResolvedValue([])
-      countMock.mockResolvedValue(0)
+    it('returns only playable stations without duplicates when catalog is smaller than take', async () => {
+      seedInMemoryDb([
+        makeStation('st-1', 'Alpha'),
+        makeStation('st-2', 'Beta'),
+        makeStation('st-3', 'Unplayable', { streamUrl: null }),
+      ])
 
       const result = await getRandomStations(32)
-
-      expect(result).toEqual([])
-      expect(countMock).toHaveBeenCalledWith({ where: { streamUrl: { not: null } } })
-      expect(findManyMock).not.toHaveBeenCalled()
-    })
-
-    it('returns empty array when take is non-positive', async () => {
-      const result = await getRandomStations(0)
-
-      expect(result).toEqual([])
-      expect(queryRawMock).not.toHaveBeenCalled()
-      expect(countMock).not.toHaveBeenCalled()
-      expect(findManyMock).not.toHaveBeenCalled()
-    })
-
-    it('uses skip 0 in fallback when playable count is smaller than take', async () => {
-      const stations = [makeStation('1', 'Alpha'), makeStation('2', 'Beta')]
-      queryRawMock.mockResolvedValue([])
-      countMock.mockResolvedValue(2)
-      findManyMock.mockResolvedValue([...stations])
-
-      const result = await getRandomStations(32)
-
       expect(result).toHaveLength(2)
-      expect(result.map((s) => s.id).sort()).toEqual(['1', '2'])
-      expect(findManyMock).toHaveBeenCalledWith({
-        where: { streamUrl: { not: null } },
-        skip: 0,
-        take: 32,
-      })
+      expect(result.map((s) => s.id).sort()).toEqual(['st-1', 'st-2'])
+      expect(result.every((s) => s.streamUrl !== null)).toBe(true)
     })
 
-    it('uses skip 0 in fallback when playable count equals take', async () => {
-      queryRawMock.mockResolvedValue([])
-      countMock.mockResolvedValue(20)
-      findManyMock.mockResolvedValue([])
+    it('samples distinct playable stations via rowid fast path on large catalogs', async () => {
+      const stations = Array.from({ length: 2100 }, (_, i) =>
+        makeStation(`st-${String(i).padStart(4, '0')}`, `Station ${i}`, {
+          streamUrl: i % 10 === 0 ? null : `https://stream.example.com/${i}`,
+        }),
+      )
+      seedInMemoryDb(stations)
 
-      await getRandomStations(20)
-
-      expect(findManyMock).toHaveBeenCalledWith({
-        where: { streamUrl: { not: null } },
-        skip: 0,
-        take: 20,
-      })
-    })
-
-    it('bounds fallback randomSkip within [0, count - take] inclusive', async () => {
-      queryRawMock.mockResolvedValue([])
-      countMock.mockResolvedValue(100)
-      findManyMock.mockResolvedValue([])
-      vi.spyOn(Math, 'random').mockReturnValue(0.999999)
-
-      await getRandomStations(20)
-
-      expect(findManyMock).toHaveBeenCalledWith({
-        where: { streamUrl: { not: null } },
-        skip: 80,
-        take: 20,
-      })
+      const result = await getRandomStations(20)
+      expect(result).toHaveLength(20)
+      expect(new Set(result.map((s) => s.id)).size).toBe(20)
+      expect(result.every((s) => s.streamUrl !== null)).toBe(true)
     })
   })
 
   describe('getStationsPaginated', () => {
-    it('returns forward page with hasMore=true and hasPrev=false on first page', async () => {
-      const a = makeStation('id-a', 'A')
-      const b = makeStation('id-b', 'B')
-      const c = makeStation('id-c', 'C')
-      findManyMock.mockResolvedValue([a, b, c])
+    it('paginates forward and backward symmetrically by name asc and desc', async () => {
+      seedInMemoryDb([
+        makeStation('id-a', 'Alpha'),
+        makeStation('id-b', 'Beta'),
+        makeStation('id-c', 'Charlie'),
+        makeStation('id-d', 'Delta'),
+        makeStation('id-e', 'Echo'),
+      ])
 
-      const result = await getStationsPaginated({
+      const p1 = await getStationsPaginated({ pageSize: 2, sortBy: 'name', order: 'asc' })
+      expect(p1.items.map((s) => s.id)).toEqual(['id-a', 'id-b'])
+      expect(p1.hasMore).toBe(true)
+      expect(p1.hasPrev).toBe(false)
+
+      const p2 = await getStationsPaginated({
         pageSize: 2,
+        cursorId: 'id-b',
         sortBy: 'name',
         order: 'asc',
       })
+      expect(p2.items.map((s) => s.id)).toEqual(['id-c', 'id-d'])
+      expect(p2.hasMore).toBe(true)
+      expect(p2.hasPrev).toBe(true)
 
-      expect(result).toEqual({
-        items: [a, b],
-        hasMore: true,
-        hasPrev: false,
-      })
-      expect(findManyMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: [{ name: 'asc' }, { id: 'asc' }],
-          take: 3,
-        }),
-      )
-    })
-
-    it('returns forward middle page with hasPrev=true and hasMore=false at end', async () => {
-      const e = makeStation('id-e', 'E')
-      const f = makeStation('id-f', 'F')
-      findManyMock.mockResolvedValue([e, f])
-
-      const result = await getStationsPaginated({
+      const p3 = await getStationsPaginated({
         pageSize: 2,
         cursorId: 'id-d',
         sortBy: 'name',
         order: 'asc',
       })
+      expect(p3.items.map((s) => s.id)).toEqual(['id-e'])
+      expect(p3.hasMore).toBe(false)
+      expect(p3.hasPrev).toBe(true)
 
-      expect(result).toEqual({
-        items: [e, f],
-        hasMore: false,
-        hasPrev: true,
-      })
-      expect(findManyMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          cursor: { id: 'id-d' },
-          skip: 1,
-          take: 3,
-        }),
-      )
-    })
-
-    it('slices lookahead BEFORE reversing on backwards pagination so closest item to beforeId is preserved', async () => {
-      const b = makeStation('id-b', 'B')
-      const c = makeStation('id-c', 'C')
-      const d = makeStation('id-d', 'D')
-      findManyMock.mockResolvedValue([d, c, b])
-
-      const result = await getStationsPaginated({
+      // Backward from id-e => [id-c, id-d] with hasPrev=true and hasMore=true
+      const backToP2 = await getStationsPaginated({
         pageSize: 2,
         beforeId: 'id-e',
         sortBy: 'name',
         order: 'asc',
       })
+      expect(backToP2.items.map((s) => s.id)).toEqual(['id-c', 'id-d'])
+      expect(backToP2.hasMore).toBe(true)
+      expect(backToP2.hasPrev).toBe(true)
 
-      expect(result).toEqual({
-        items: [c, d],
-        hasMore: true,
-        hasPrev: true,
-      })
-      expect(findManyMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: [{ name: 'desc' }, { id: 'desc' }],
-          cursor: { id: 'id-e' },
-          skip: 1,
-          take: 3,
-        }),
-      )
-    })
-
-    it('handles backwards navigation reaching the very first page (exact pageSize rows)', async () => {
-      const a = makeStation('id-a', 'A')
-      const b = makeStation('id-b', 'B')
-      findManyMock.mockResolvedValue([b, a])
-
-      const result = await getStationsPaginated({
+      // Backward from id-c => [id-a, id-b] reaching very first page (hasPrev=false)
+      const backToP1 = await getStationsPaginated({
         pageSize: 2,
         beforeId: 'id-c',
         sortBy: 'name',
         order: 'asc',
       })
+      expect(backToP1.items.map((s) => s.id)).toEqual(['id-a', 'id-b'])
+      expect(backToP1.hasMore).toBe(true)
+      expect(backToP1.hasPrev).toBe(false)
 
-      expect(result).toEqual({
-        items: [a, b],
-        hasMore: true,
-        hasPrev: false,
-      })
-    })
-
-    it('handles backwards navigation with fewer than pageSize rows or empty result', async () => {
-      const a = makeStation('id-a', 'A')
-      findManyMock.mockResolvedValueOnce([a]).mockResolvedValueOnce([])
-
-      const partial = await getStationsPaginated({
-        pageSize: 2,
-        beforeId: 'id-b',
-        sortBy: 'name',
-        order: 'asc',
-      })
-      expect(partial).toEqual({ items: [a], hasMore: true, hasPrev: false })
-
-      const empty = await getStationsPaginated({
+      // Backward from very first item => empty
+      const beforeFirst = await getStationsPaginated({
         pageSize: 2,
         beforeId: 'id-a',
         sortBy: 'name',
         order: 'asc',
       })
-      expect(empty).toEqual({ items: [], hasMore: false, hasPrev: false })
+      expect(beforeFirst).toEqual({ items: [], hasMore: false, hasPrev: false })
+
+      // Descending order forward & backward
+      const desc1 = await getStationsPaginated({ pageSize: 2, sortBy: 'name', order: 'desc' })
+      expect(desc1.items.map((s) => s.id)).toEqual(['id-e', 'id-d'])
+      const desc2 = await getStationsPaginated({
+        pageSize: 2,
+        cursorId: 'id-d',
+        sortBy: 'name',
+        order: 'desc',
+      })
+      expect(desc2.items.map((s) => s.id)).toEqual(['id-c', 'id-b'])
+      const descBack = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-c',
+        sortBy: 'name',
+        order: 'desc',
+      })
+      expect(descBack.items.map((s) => s.id)).toEqual(['id-e', 'id-d'])
+      expect(descBack.hasPrev).toBe(false)
     })
 
-    it('maps Prisma P2025 record-not-found on cursor to InvalidCursorError', async () => {
-      findManyMock.mockRejectedValue(
-        Object.assign(new Error('Record not found'), { code: 'P2025' }),
-      )
+    it('matches PostgreSQL NULL ordering when sorting and paginating by country', async () => {
+      seedInMemoryDb([
+        makeStation('id-1', 'S1', { country: 'Argentina' }),
+        makeStation('id-2', 'S2', { country: 'Brazil' }),
+        makeStation('id-3', 'S3', { country: null }),
+        makeStation('id-4', 'S4', { country: null }),
+      ])
+
+      // ASC => NULLS LAST: Argentina, Brazil, null(id-3), null(id-4)
+      const asc1 = await getStationsPaginated({ pageSize: 2, sortBy: 'country', order: 'asc' })
+      expect(asc1.items.map((s) => s.id)).toEqual(['id-1', 'id-2'])
+
+      const asc2 = await getStationsPaginated({
+        pageSize: 2,
+        cursorId: 'id-2',
+        sortBy: 'country',
+        order: 'asc',
+      })
+      expect(asc2.items.map((s) => s.id)).toEqual(['id-3', 'id-4'])
+      expect(asc2.hasMore).toBe(false)
+
+      const ascBack = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-4',
+        sortBy: 'country',
+        order: 'asc',
+      })
+      expect(ascBack.items.map((s) => s.id)).toEqual(['id-2', 'id-3'])
+      expect(ascBack.hasPrev).toBe(true)
+
+      // DESC => NULLS FIRST: null(id-3), null(id-4), Brazil, Argentina
+      const desc1 = await getStationsPaginated({ pageSize: 2, sortBy: 'country', order: 'desc' })
+      expect(desc1.items.map((s) => s.id)).toEqual(['id-3', 'id-4'])
+
+      const desc2 = await getStationsPaginated({
+        pageSize: 2,
+        cursorId: 'id-4',
+        sortBy: 'country',
+        order: 'desc',
+      })
+      expect(desc2.items.map((s) => s.id)).toEqual(['id-2', 'id-1'])
+      expect(desc2.hasMore).toBe(false)
+
+      const descBack = await getStationsPaginated({
+        pageSize: 2,
+        beforeId: 'id-2',
+        sortBy: 'country',
+        order: 'desc',
+      })
+      expect(descBack.items.map((s) => s.id)).toEqual(['id-3', 'id-4'])
+      expect(descBack.hasPrev).toBe(false)
+    })
+
+    it('filters by Unicode case-insensitive substring search, short queries, FTS5 special chars, country, language, and tag', async () => {
+      seedInMemoryDb([
+        makeStation('id-1', 'Rádio Música 100% Rock', {
+          country: 'Brazil',
+          language: 'portuguese',
+          tags: ['rock', 'mpb'],
+        }),
+        makeStation('id-2', 'Rock-OR-Jazz "Live" FM', {
+          country: 'France',
+          language: 'french',
+          tags: ['jazz', 'rock'],
+        }),
+        makeStation('id-3', 'Classic_News 88', {
+          country: 'Germany',
+          language: 'german',
+          tags: ['news'],
+        }),
+      ])
+
+      // 3+ char Unicode case-insensitive search
+      const unicodeRes = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'MÚSICA',
+      })
+      expect(unicodeRes.items.map((s) => s.id)).toEqual(['id-1'])
+
+      // 2-char fallback search
+      const shortRes = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'fm',
+      })
+      expect(shortRes.items.map((s) => s.id)).toEqual(['id-2'])
+
+      // Literal LIKE wildcards and FTS5 operators / quotes
+      const pctRes = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: '100%',
+      })
+      expect(pctRes.items.map((s) => s.id)).toEqual(['id-1'])
+
+      const quoteOpRes = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'OR-Jazz "Live"',
+      })
+      expect(quoteOpRes.items.map((s) => s.id)).toEqual(['id-2'])
+
+      // Combined country + language + tag filter
+      const filteredRes = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        country: 'France',
+        language: 'french',
+        tag: 'jazz',
+      })
+      expect(filteredRes.items.map((s) => s.id)).toEqual(['id-2'])
+    })
+
+    it('throws InvalidCursorError when cursorId or beforeId does not exist', async () => {
+      seedInMemoryDb([makeStation('id-1', 'Alpha')])
 
       await expect(
         getStationsPaginated({
@@ -288,90 +473,57 @@ describe('stations repository', () => {
           order: 'asc',
         }),
       ).rejects.toBeInstanceOf(InvalidCursorError)
+
+      await expect(
+        getStationsPaginated({
+          pageSize: 20,
+          beforeId: 'missing-id',
+          sortBy: 'name',
+          order: 'asc',
+        }),
+      ).rejects.toBeInstanceOf(InvalidCursorError)
     })
   })
 
-  describe('getStationById & getRelatedStations', () => {
-    it('looks up a single station by id', async () => {
-      const station = makeStation('st-1', 'Alpha')
-      findUniqueMock.mockResolvedValue(station)
+  describe('soft deletes (deleted_at)', () => {
+    it('excludes soft-deleted stations from all queries and rejects deleted cursor IDs', async () => {
+      const active = makeStation('st-active', 'Active Rock', {
+        country: 'Brazil',
+        tags: ['rock'],
+      })
+      const deleted = makeStation('st-deleted', 'Deleted Rock', {
+        country: 'Atlantis',
+        tags: ['rock'],
+        deletedAt: '2026-12-03T00:00:00.000Z',
+      })
 
-      await expect(getStationById('st-1')).resolves.toEqual(station)
-      expect(findUniqueMock).toHaveBeenCalledWith({ where: { id: 'st-1' } })
-    })
+      seedInMemoryDb([active, deleted])
 
-    it('ranks related playable stations by overlapping tags and country', async () => {
-      const source = { ...makeStation('st-src', 'Source'), tags: ['jazz', 'mpb'] }
-      const countryOnly = { ...makeStation('st-1', 'Country Only'), tags: ['news'] }
-      const tagAndCountry = { ...makeStation('st-2', 'Best Match'), tags: ['jazz', 'mpb'] }
-      const oneTag = {
-        ...makeStation('st-3', 'One Tag'),
-        country: 'France',
-        language: 'french',
-        tags: ['jazz'],
-      }
-      // Separate affinity queries: tags first, then country
-      findManyMock
-        .mockResolvedValueOnce([oneTag, tagAndCountry])
-        .mockResolvedValueOnce([countryOnly, tagAndCountry])
+      await expect(countStations()).resolves.toBe(1)
+      await expect(listDistinctCountries()).resolves.toEqual(['Brazil'])
+      await expect(getStationById('st-deleted')).resolves.toBeNull()
+      await expect(getStationById('st-active')).resolves.toMatchObject({ id: 'st-active' })
+      await expect(getRelatedStations(active, 4)).resolves.toEqual([])
 
-      const related = await getRelatedStations(source, 2)
+      const random = await getRandomStations(10)
+      expect(random.map((s) => s.id)).toEqual(['st-active'])
 
-      expect(related.map((s) => s.id)).toEqual(['st-2', 'st-3'])
-      expect(findManyMock).toHaveBeenNthCalledWith(
-        1,
-        expect.objectContaining({
-          where: {
-            id: { not: 'st-src' },
-            streamUrl: { not: null },
-            tags: { hasSome: ['jazz', 'mpb'] },
-          },
-          take: 6,
+      const paginated = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'rock',
+      })
+      expect(paginated.items.map((s) => s.id)).toEqual(['st-active'])
+
+      await expect(
+        getStationsPaginated({
+          pageSize: 10,
+          cursorId: 'st-deleted',
+          sortBy: 'name',
+          order: 'asc',
         }),
-      )
-      expect(findManyMock).toHaveBeenNthCalledWith(
-        2,
-        expect.objectContaining({
-          where: {
-            id: { not: 'st-src' },
-            streamUrl: { not: null },
-            country: 'Brazil',
-          },
-          take: 6,
-        }),
-      )
-    })
-
-    it('keeps strong tag matches that would be truncated by an alphabetical country pool', async () => {
-      const source = { ...makeStation('st-src', 'Source'), tags: ['jazz'] }
-      const earlyCountryOnly = {
-        ...makeStation('st-a', 'Alpha News'),
-        tags: ['news'],
-      }
-      const lateTagMatch = {
-        ...makeStation('st-z', 'ZZ Jazz Club'),
-        country: 'France',
-        language: 'french',
-        tags: ['jazz'],
-      }
-
-      findManyMock.mockResolvedValueOnce([lateTagMatch]).mockResolvedValueOnce([earlyCountryOnly])
-
-      const related = await getRelatedStations(source, 1)
-
-      expect(related.map((s) => s.id)).toEqual(['st-z'])
-    })
-
-    it('short-circuits without querying when station has no tags, country, or language', async () => {
-      const isolated = {
-        ...makeStation('st-iso', 'Isolated'),
-        country: null,
-        language: null,
-        tags: [],
-      }
-
-      await expect(getRelatedStations(isolated, 4)).resolves.toEqual([])
-      expect(findManyMock).not.toHaveBeenCalled()
+      ).rejects.toBeInstanceOf(InvalidCursorError)
     })
   })
 })

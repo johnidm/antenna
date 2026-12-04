@@ -13,10 +13,7 @@ dist-ssr
 __unconfig*
 todos.json
 
-/generated/prisma
-
 /data
-/prisma/data
 
 populate.sh
 

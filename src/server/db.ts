@@ -1,45 +1,112 @@
-import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '../../generated/prisma/client.js'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { fileURLToPath } from 'node:url'
+import { drizzle, type NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite'
 
-function parsePositiveInt(raw: string | undefined, fallback: number): number {
-  if (!raw) return fallback
-  const parsed = Number.parseInt(raw, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+export type DrizzleDb = NodeSQLiteDatabase & { $client: DatabaseSync }
+
+interface SqliteHandle {
+  sqlite: DatabaseSync
+  db: DrizzleDb
 }
 
-function createPrismaClient() {
-  const connectionString = process.env.DATABASE_URL
-  if (!connectionString) {
-    throw new Error('DATABASE_URL environment variable is required')
+const globalForDb = globalThis as unknown as {
+  __antennaSqliteHandle?: SqliteHandle
+}
+
+let cachedHandle: SqliteHandle | undefined
+let testHandle: SqliteHandle | null = null
+
+function createDrizzleHandle(sqlite: DatabaseSync): SqliteHandle {
+  return {
+    sqlite,
+    db: drizzle({ client: sqlite }),
+  }
+}
+
+function getCandidatePaths(): string[] {
+  const candidates: string[] = []
+
+  try {
+    const moduleDir = path.dirname(fileURLToPath(import.meta.url))
+    candidates.push(
+      path.resolve(moduleDir, 'data/stations.sqlite'),
+      path.resolve(moduleDir, '../data/stations.sqlite'),
+      path.resolve(moduleDir, '../../data/stations.sqlite'),
+    )
+  } catch {
+    // Fallback to process.cwd() candidates if import.meta.url is not a file URL
   }
 
-  const defaultPoolMax = process.env.NETLIFY ? 3 : 10
-  const adapter = new PrismaPg({
-    connectionString,
-    max: parsePositiveInt(process.env.PG_POOL_MAX, defaultPoolMax),
-    idleTimeoutMillis: parsePositiveInt(process.env.PG_IDLE_TIMEOUT_MS, 30_000),
-    connectionTimeoutMillis: parsePositiveInt(process.env.PG_CONN_TIMEOUT_MS, 10_000),
-  })
+  const cwd = process.cwd()
+  candidates.push(
+    path.resolve(cwd, 'src/server/data/stations.sqlite'),
+    path.resolve(cwd, '.output/server/data/stations.sqlite'),
+    path.resolve(cwd, '.netlify/v1/functions/server/data/stations.sqlite'),
+  )
 
-  return new PrismaClient({ adapter })
+  return [...new Set(candidates)]
 }
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
-
-let cachedClient: PrismaClient | undefined
-
-export function getDb(): PrismaClient {
-  if (process.env.NODE_ENV !== 'production') {
-    if (!globalForPrisma.prisma) {
-      globalForPrisma.prisma = createPrismaClient()
+export function resolveDbPath(): string {
+  const override = process.env.STATIONS_DB_PATH?.trim()
+  if (override) {
+    const resolved = path.resolve(override)
+    if (!existsSync(resolved)) {
+      throw new Error(`Configured STATIONS_DB_PATH does not exist: ${resolved}`)
     }
-    return globalForPrisma.prisma
+    return resolved
   }
 
-  if (!cachedClient) {
-    cachedClient = createPrismaClient()
+  for (const candidate of getCandidatePaths()) {
+    if (existsSync(candidate)) {
+      return candidate
+    }
   }
-  return cachedClient
+
+  throw new Error('Station catalog database file (stations.sqlite) not found')
+}
+
+function openReadOnlyHandle(): SqliteHandle {
+  const dbPath = resolveDbPath()
+  const sqlite = new DatabaseSync(dbPath, { readOnly: true })
+  return createDrizzleHandle(sqlite)
+}
+
+export function getDb(): DrizzleDb {
+  if (testHandle !== null) {
+    return testHandle.db
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    if (!globalForDb.__antennaSqliteHandle) {
+      globalForDb.__antennaSqliteHandle = openReadOnlyHandle()
+    }
+    return globalForDb.__antennaSqliteHandle.db
+  }
+
+  if (!cachedHandle) {
+    cachedHandle = openReadOnlyHandle()
+  }
+  return cachedHandle.db
+}
+
+export function setDbForTesting(db: DatabaseSync | null): void {
+  testHandle = db ? createDrizzleHandle(db) : null
+}
+
+export function closeDb(): void {
+  if (testHandle) {
+    testHandle.sqlite.close()
+    testHandle = null
+  }
+  if (cachedHandle) {
+    cachedHandle.sqlite.close()
+    cachedHandle = undefined
+  }
+  if (globalForDb.__antennaSqliteHandle) {
+    globalForDb.__antennaSqliteHandle.sqlite.close()
+    globalForDb.__antennaSqliteHandle = undefined
+  }
 }

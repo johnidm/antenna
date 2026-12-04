@@ -9,8 +9,6 @@ on:
 jobs:
   test-and-lint:
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/antenna
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
