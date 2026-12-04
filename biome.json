@@ -8,6 +8,7 @@
   "files": {
     "includes": [
       "src/**",
+      "scripts/**",
       "drizzle.config.ts",
       "vite.config.ts",
       "vitest.config.ts",
