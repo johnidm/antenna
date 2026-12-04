@@ -42,6 +42,10 @@ export default function Header() {
       void navigate({
         to: '/',
         search: (prev) => {
+          if (trimmed) {
+            return { q: trimmed }
+          }
+
           const prevFavorites = pathname === '/' && prev.favorites === true ? true : undefined
           const prevCountry =
             pathname === '/' && !prevFavorites && typeof prev.country === 'string'
@@ -52,7 +56,6 @@ export default function Header() {
               ? prev.tag
               : undefined
           return {
-            ...(trimmed ? { q: trimmed } : {}),
             ...(prevFavorites ? { favorites: true as const } : {}),
             ...(prevCountry ? { country: prevCountry } : {}),
             ...(prevTag ? { tag: prevTag } : {}),

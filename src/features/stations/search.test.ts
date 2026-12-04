@@ -7,18 +7,22 @@ describe('parseStationsSearch', () => {
     expect(parseStationsSearch({ q: '   ', country: '' })).toEqual({})
   })
 
-  it('trims and bounds valid q and country params', () => {
-    expect(parseStationsSearch({ q: '  rock  ', country: '  Brazil  ' })).toEqual({
-      q: 'rock',
-      country: 'Brazil',
-    })
+  it('trims and bounds a valid q param', () => {
+    expect(parseStationsSearch({ q: '  rock  ' })).toEqual({ q: 'rock' })
 
-    const bounded = parseStationsSearch({
-      q: 'a'.repeat(300),
-      country: 'b'.repeat(200),
-    })
+    const bounded = parseStationsSearch({ q: 'a'.repeat(300) })
     expect(bounded.q).toHaveLength(200)
-    expect(bounded.country).toHaveLength(100)
+  })
+
+  it('q is exclusive: it drops country, tag and favorites', () => {
+    expect(parseStationsSearch({ q: 's', country: 'China' })).toEqual({ q: 's' })
+    expect(parseStationsSearch({ q: 'fm', country: 'Brazil', tag: 'jazz' })).toEqual({ q: 'fm' })
+    expect(parseStationsSearch({ q: 'fm', favorites: true })).toEqual({ q: 'fm' })
+  })
+
+  it('trims and bounds a valid country param', () => {
+    expect(parseStationsSearch({ country: '  Brazil  ' })).toEqual({ country: 'Brazil' })
+    expect(parseStationsSearch({ country: 'b'.repeat(200) }).country).toHaveLength(100)
   })
 
   it('ignores non-string params cleanly', () => {
@@ -31,11 +35,8 @@ describe('parseStationsSearch', () => {
     expect(parseStationsSearch({ favorites: '1' })).toEqual({ favorites: true })
     expect(parseStationsSearch({ favorites: 'false' })).toEqual({})
     expect(parseStationsSearch({ favorites: '0' })).toEqual({})
-    expect(
-      parseStationsSearch({ favorites: true, country: 'Brazil', tag: 'jazz', q: 'fm' }),
-    ).toEqual({
+    expect(parseStationsSearch({ favorites: true, country: 'Brazil', tag: 'jazz' })).toEqual({
       favorites: true,
-      q: 'fm',
     })
   })
 
