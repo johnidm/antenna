@@ -5,11 +5,8 @@ node_modules
 .tanstack
 .vinxi
 .wrangler
-generated
 dist
 data
-prisma/data
-prisma/fixtures
 .env
 *.local
 .DS_Store
