@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import {
+  Check,
   ExternalLink,
   Heart,
   Loader2,
   Pause,
   Play,
+  Share2,
   SkipBack,
   SkipForward,
   Volume1,
@@ -12,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { SITE_URL } from '@/config/meta'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
@@ -23,8 +26,10 @@ export function Player() {
   const { isFavorite, toggleFavorite } = useFavorites()
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
+  const [copied, setCopied] = useState(false)
   const handledPlayRequestIdRef = useRef(0)
   const lastSrcRef = useRef<string | null>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const src = currentStation?.streamUrl ?? null
 
@@ -51,6 +56,14 @@ export function Player() {
     play()
   }, [playRequestId, src, audioRef, play])
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
   function toggleMute() {
     setIsMuted((prev) => !prev)
   }
@@ -63,6 +76,32 @@ export function Player() {
   }
 
   if (!currentStation) return null
+
+  async function handleShare() {
+    if (!currentStation) return
+    const url = `${SITE_URL}/stations/${currentStation.id}`
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: currentStation.name, url })
+        return
+      } catch {
+        // User cancelled or share unavailable — fall back to copy
+      }
+    }
+    try {
+      await navigator.clipboard?.writeText(url)
+      setCopied(true)
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 2000)
+    } catch {
+      // Clipboard API unavailable or denied — fail silently
+    }
+  }
 
   const favorited = isFavorite(currentStation.id)
   const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
@@ -127,18 +166,6 @@ export function Player() {
                 >
                   {title}
                 </Link>
-                {safeHomepageUrl && (
-                  <a
-                    href={safeHomepageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${currentStation.name} homepage`}
-                    title="Open homepage"
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-fg-muted transition-colors hover:text-fg"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                )}
               </div>
               <div className="mt-0.5 flex items-center gap-2">
                 <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
@@ -212,6 +239,34 @@ export function Player() {
           </div>
 
           <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:gap-2">
+            {safeHomepageUrl && (
+              <a
+                href={safeHomepageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${currentStation.name} homepage`}
+                title="Open homepage"
+                className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+              >
+                <ExternalLink className="h-[18px] w-[18px]" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                void handleShare()
+              }}
+              aria-label={`Share ${currentStation.name}`}
+              aria-live="polite"
+              title={copied ? 'Link copied' : 'Share station'}
+              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+            >
+              {copied ? (
+                <Check className="h-[18px] w-[18px]" />
+              ) : (
+                <Share2 className="h-[18px] w-[18px]" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => toggleFavorite(currentStation)}
