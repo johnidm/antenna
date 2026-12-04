@@ -226,20 +226,6 @@ function StationsPage() {
   return (
     <main>
       <header className="mb-6 flex flex-col gap-4 border-b border-border pb-4 sm:mb-10 sm:gap-6 sm:pb-6">
-        <div>
-          <p className="mb-2 text-[11px] uppercase tracking-[0.25em] text-fg-muted sm:text-xs">
-            Live streams
-          </p>
-          <h1 className="font-mono text-2xl font-semibold tracking-tight text-fg sm:text-3xl lg:text-4xl">
-            {q ? `Results for "${q}"` : 'Radio Stations'}
-          </h1>
-          {!q && totalStations !== null && (
-            <p className="mt-2 font-mono text-sm text-fg-muted sm:text-base">
-              Explore {totalStations.toLocaleString('en-US')} stations around the world
-            </p>
-          )}
-        </div>
-
         <CountryFilterBar
           countries={countries}
           activeCountry={country}
@@ -282,6 +268,20 @@ function StationsPage() {
           void loadMore()
         }}
       />
+
+      <footer className="mt-6 border-t border-border pt-4 sm:mt-10 sm:pt-6">
+        <p className="mb-2 text-[11px] uppercase tracking-[0.25em] text-fg-muted sm:text-xs">
+          Live streams
+        </p>
+        <h1 className="font-mono text-2xl font-semibold tracking-tight text-fg sm:text-3xl lg:text-4xl">
+          {q ? `Results for "${q}"` : 'Radio Stations'}
+        </h1>
+        {!q && totalStations !== null && (
+          <p className="mt-2 font-mono text-sm text-fg-muted sm:text-base">
+            Explore {totalStations.toLocaleString('en-US')} stations around the world
+          </p>
+        )}
+      </footer>
     </main>
   )
 }
