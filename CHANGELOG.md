@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.7](https://github.com/johnidm/antenna/compare/antenna-v0.1.6...antenna-v0.1.7) (2026-12-04)
+
+
+### Features
+
+* add station profile pages with tag discovery ([fa9a0f3](https://github.com/johnidm/antenna/commit/fa9a0f3569abe7fd7dac6b29df40d36e7182dca3))
+* add station profile pages with tag discovery ([143ceb2](https://github.com/johnidm/antenna/commit/143ceb22a4f7772108e6256d2a8543d981d655a6))
+
+
+### Bug Fixes
+
+* satisfy useAudio src-change effect dependency lint ([a4a2ecf](https://github.com/johnidm/antenna/commit/a4a2ecfd292593659fe8e6d565351c5ea19b6815))
+* stop exporting unused OG_IMAGE_PATH ([3753c3c](https://github.com/johnidm/antenna/commit/3753c3ce3d0c32989da31132dbb560c2a5a868cf))
+
+
+### Build System
+
+* bundle stations.sqlite for Docker and Netlify and drop Postgres infra ([6a61c24](https://github.com/johnidm/antenna/commit/6a61c243290407d59929cbb2c462361ccec9e77d))
+
 ## [0.1.6](https://github.com/johnidm/antenna/compare/antenna-v0.1.5...antenna-v0.1.6) (2026-11-30)
 
 
