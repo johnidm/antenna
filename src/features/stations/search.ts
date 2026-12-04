@@ -15,13 +15,13 @@ function parseFavoritesFlag(value: unknown): true | undefined {
 export function parseStationsSearch(search: Record<string, unknown>): StationsSearch {
   const q =
     typeof search.q === 'string' ? normalizeOptionalText(search.q, MAX_QUERY_LENGTH) : undefined
-  const favorites = parseFavoritesFlag(search.favorites)
+  const favorites = q === undefined ? parseFavoritesFlag(search.favorites) : undefined
   const country =
-    favorites === undefined && typeof search.country === 'string'
+    q === undefined && favorites === undefined && typeof search.country === 'string'
       ? normalizeOptionalText(search.country, MAX_FILTER_LENGTH)
       : undefined
   const tag =
-    favorites === undefined && typeof search.tag === 'string'
+    q === undefined && favorites === undefined && typeof search.tag === 'string'
       ? normalizeOptionalText(search.tag, MAX_FILTER_LENGTH)
       : undefined
 

@@ -125,6 +125,8 @@ function StationsPage() {
     void navigate({
       search: (prev) => ({
         ...prev,
+        // `q` is exclusive (see parseStationsSearch), so clear it or the filter is dropped.
+        q: undefined,
         favorites: undefined,
         tag: undefined,
         country: nextCountry ?? undefined,
@@ -138,6 +140,7 @@ function StationsPage() {
     void navigate({
       search: (prev) => ({
         ...prev,
+        q: undefined,
         country: undefined,
         tag: undefined,
         favorites: isFavoritesActive ? undefined : true,

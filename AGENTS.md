@@ -20,7 +20,7 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 |---|---|
 | Framework | TanStack Start `1.170.0` + TanStack Router `1.170.46` (React `19.3.1` SSR, file-based routing) |
 | Bundler / Runtime | Vite `8.4.0` + Nitro `3.0.261103-rc` (dual preset: `node-server` for Docker & `netlify` for Netlify) |
-| Catalog Storage | Embedded read-only SQLite (`src/server/data/stations.sqlite`) via Drizzle ORM `1.0.0-rc.6` (`drizzle-orm/node-sqlite`) over Node.js 24 built-in `node:sqlite` (`DatabaseSync` + FTS5 trigram) |
+| Catalog Storage | Embedded read-only SQLite (`src/server/data/stations.sqlite`) via Drizzle ORM `1.0.0-rc.6` (`drizzle-orm/node-sqlite`) over Node.js 24 built-in `node:sqlite` (`DatabaseSync`) |
 | Styling | Tailwind CSS `4.3.5` (`@tailwindcss/vite`) + CSS variables in `src/styles.css` |
 | Testing & Quality | Vitest `5.1.2` (`vitest.config.ts`), Biome `2.6.9` (`biome.json`), Knip `6.49.0`, TypeScript `7.0.2` |
 | Package Manager / Node | `pnpm@10.33.0` (`packageManager` + `save-exact=true`), Node.js `24+` |
@@ -35,12 +35,12 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 - `src/routes/about.tsx` — About page (`/about`). Uses SSR route `loader` (`getAboutData`) + `Cache-Control` headers.
 - `src/routes/api/radio/stations.ts` — Thin REST adapter delegating to `src/server/handlers/stations.api.ts`.
 - `src/domain/station.ts` + `src/domain/pagination.ts` — Pure isomorphic `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), `InvalidCursorError`, strict base64 cursor helpers, and page URL builders.
-- `src/server/schema.ts` — Declarative Drizzle SQLite schema (`radioStation`, `radioStationTag` tables and secondary indexes matching `stations.sqlite`). **Server-only.**
+- `src/server/schema.ts` — Declarative Drizzle SQLite schema (`radioStation` table — tags stored as a JSON array in `tags` and filtered via `json_each` — plus secondary indexes matching `stations.sqlite`). **Server-only.**
 - `src/server/db.ts` — Lazy read-only Drizzle (`drizzle-orm/node-sqlite`) + `node:sqlite` (`DatabaseSync`) singleton (`getDb()`, `DrizzleDb`, `resolveDbPath()`, `setDbForTesting()`, `closeDb()`) with optional `STATIONS_DB_PATH` override and multi-environment path resolution. **Server-only.**
 - `src/server/data/stations.sqlite` — Committed, vacuumed read-only SQLite station catalog (copied into Nitro's server output dir via `vite.config.ts` `compiled` hook). **Server-only.**
 - `src/server/repositories/stations.repo.ts` — All Drizzle SQLite queries (`countStations`, `getStationById`, `getRelatedStations`, `listDistinctCountries`, `rowid`-sampled `getRandomStations`, keyset-paginated `getStationsPaginated`, enforcing `deleted_at IS NULL`). **Sole importer of `src/server/db.ts`.**
 - `drizzle/` — Drizzle Kit migrations. `<timestamp>_baseline/` is an intentionally empty (no-op) migration whose `snapshot.json` records the existing catalog schema; never replace it with `CREATE TABLE` DDL. Run `pnpm db:migrate` only with `STATIONS_DB_PATH` pointing at a catalog copy.
-- `drizzle.config.ts` — Drizzle Kit CLI configuration targeting SQLite (`src/server/schema.ts`, `tablesFilter` excluding SQLite internal/FTS5 shadow tables, `STATIONS_DB_PATH` or `src/server/data/stations.sqlite`).
+- `drizzle.config.ts` — Drizzle Kit CLI configuration targeting SQLite (`src/server/schema.ts`, `tablesFilter` restricting introspection to `radio_station*`, `STATIONS_DB_PATH` or `src/server/data/stations.sqlite`).
 - `src/server/services/stations.service.ts` — Station business logic and error sanitization shared by UI RPCs and REST API. **Server-only.**
 - `src/server/functions/stations.fn.ts` — TanStack Start `createServerFn` RPC handlers (`fetchStations`, `fetchCountries`, `fetchStationCount`, `fetchStationProfile`) with runtime input validation. (No `Cache-Control` here — those headers would leak onto SSR HTML when loaders call these RPCs; cache at REST/`headers()` instead.)
 - `src/server/handlers/stations.api.ts` — HTTP handler for `GET /api/radio/stations` (`q`, `cursor`, `before`, `pageSize`, `sortBy`, `order`, `country`, `language`, `tag`, `Cache-Control`, CORS).
@@ -68,6 +68,8 @@ pnpm dev                             # Vite dev server on http://localhost:3000 
 pnpm db:studio                       # Open Drizzle Studio against STATIONS_DB_PATH or stations.sqlite
 pnpm db:generate                     # Generate SQL migrations into ./drizzle from src/server/schema.ts
 pnpm db:migrate                      # Apply generated migrations against STATIONS_DB_PATH or stations.sqlite
+pnpm stations:add                    # Interactively add a new station (preview + confirm) into radio_station (tags as JSON array)
+pnpm streams:check -- --dry-run      # Check active stream_url entries in parallel and soft-delete dead stations (omit --dry-run to write)
 
 # Verification (CI gates)
 pnpm typecheck                       # TypeScript strict type-check (`tsc --noEmit`)

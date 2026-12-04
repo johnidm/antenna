@@ -29,12 +29,6 @@ CREATE TABLE IF NOT EXISTS radio_station (
   deleted_at DATETIME
 );
 
-CREATE TABLE IF NOT EXISTS radio_station_tag (
-  tag TEXT NOT NULL,
-  station_id TEXT NOT NULL,
-  PRIMARY KEY (tag, station_id)
-) WITHOUT ROWID;
-
 CREATE INDEX IF NOT EXISTS idx_radio_station_name_id
   ON radio_station (name, id);
 
@@ -46,13 +40,6 @@ CREATE INDEX IF NOT EXISTS idx_radio_station_language
 
 CREATE INDEX IF NOT EXISTS idx_radio_station_deleted_at
   ON radio_station (deleted_at);
-
-CREATE VIRTUAL TABLE IF NOT EXISTS radio_station_fts USING fts5(
-  name,
-  content='radio_station',
-  content_rowid='rowid',
-  tokenize='trigram case_sensitive 0'
-);
 `
 
 function makeStation(id: string, name: string, overrides: Partial<SeedStation> = {}): SeedStation {
@@ -79,15 +66,11 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
       id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
-  const insertTag = db.prepare(`
-    INSERT OR IGNORE INTO radio_station_tag (tag, station_id) VALUES (?, ?)
-  `)
-
   db.exec('BEGIN')
   try {
     for (const station of stations) {
       const normalizedTags = [...new Set(station.tags.map((t) => t.trim()).filter(Boolean))]
-      const result = insertStation.run(
+      insertStation.run(
         station.id,
         station.name,
         station.name.toLowerCase(),
@@ -100,11 +83,6 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
         JSON.stringify(normalizedTags),
         station.deletedAt ?? null,
       )
-      if (result.changes > 0) {
-        for (const tag of normalizedTags) {
-          insertTag.run(tag, station.id)
-        }
-      }
     }
     db.exec('COMMIT')
   } catch (error) {
@@ -112,7 +90,6 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
     throw error
   }
 
-  db.exec(`INSERT INTO radio_station_fts(radio_station_fts) VALUES('rebuild');`)
   setDbForTesting(db)
   return db
 }
@@ -396,7 +373,7 @@ describe('stations repository (SQLite)', () => {
       expect(descBack.hasPrev).toBe(false)
     })
 
-    it('filters by Unicode case-insensitive substring search, short queries, FTS5 special chars, country, language, and tag', async () => {
+    it('filters by Unicode case-insensitive substring search, short queries, special chars, country, language, and tag', async () => {
       seedInMemoryDb([
         makeStation('id-1', 'Rádio Música 100% Rock', {
           country: 'Brazil',
@@ -433,7 +410,7 @@ describe('stations repository (SQLite)', () => {
       })
       expect(shortRes.items.map((s) => s.id)).toEqual(['id-2'])
 
-      // Literal LIKE wildcards and FTS5 operators / quotes
+      // Literal LIKE wildcards and quote/operator characters
       const pctRes = await getStationsPaginated({
         pageSize: 10,
         sortBy: 'name',
