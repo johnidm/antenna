@@ -30,7 +30,6 @@ export function StationGrid({
   onRetry,
   onLoadMore,
 }: StationGridProps) {
-
   const emptyMessage = isFavoritesView
     ? submittedQuery
       ? `No favorite stations found for "${submittedQuery}"`

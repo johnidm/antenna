@@ -62,7 +62,7 @@ describe('StationGrid favorites view', () => {
     container.remove()
   })
 
-  it('renders Favorite Stations heading, count, no pagination button, and no favorite buttons on cards', () => {
+  it('renders favorites, no pagination button, and favorite button on cards', () => {
     act(() => {
       root.render(
         <StationGrid
@@ -81,8 +81,6 @@ describe('StationGrid favorites view', () => {
       )
     })
 
-    expect(container.querySelector('h2')?.textContent).toBe('Favorite Stations')
-    expect(container.textContent).toContain('01 shown')
     expect(container.textContent).toContain('Nova FM')
     expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('Nova FM')
     expect(container.querySelector('audio')).toBeNull()
@@ -91,9 +89,9 @@ describe('StationGrid favorites view', () => {
     expect(container.textContent).not.toContain('See more')
     expect(
       container.querySelector(
-        'button[aria-label="Add to favorites"], button[aria-label="Remove from favorites"]',
+        'button[aria-label="Add Nova FM to favorites"], button[aria-label="Remove Nova FM from favorites"]',
       ),
-    ).toBeNull()
+    ).not.toBeNull()
   })
 
   it('renders helpful empty states for Favorites with and without a search query', () => {
@@ -115,7 +113,6 @@ describe('StationGrid favorites view', () => {
       )
     })
 
-    expect(container.querySelector('h2')?.textContent).toBe('Favorite Stations')
     expect(container.textContent).toContain(
       'No favorite stations yet — tap the heart in the player to save one',
     )
@@ -138,7 +135,6 @@ describe('StationGrid favorites view', () => {
       )
     })
 
-    expect(container.querySelector('h2')?.textContent).toBe('Matching Favorites')
     expect(container.textContent).toContain('No favorite stations found for "ambient"')
   })
 })

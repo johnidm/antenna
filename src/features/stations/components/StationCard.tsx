@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { Play } from 'lucide-react'
+import { Heart, Play } from 'lucide-react'
 import type { Station } from '@/domain/station'
+import { useFavorites } from '@/features/favorites/useFavorites'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 type StationCardProps = {
@@ -9,7 +10,9 @@ type StationCardProps = {
 }
 
 export function StationCard({ station, onSelect }: StationCardProps) {
+  const { isFavorite, toggleFavorite } = useFavorites()
   const isPlayable = Boolean(station.streamUrl)
+  const favorited = isFavorite(station.id)
   const meta = [station.country, station.tags.slice(0, 2).join(', ')].filter(Boolean).join(' — ')
 
   return (
@@ -20,6 +23,30 @@ export function StationCard({ station, onSelect }: StationCardProps) {
           stationName={station.name}
           logoUrl={station.logoUrl}
         />
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            toggleFavorite(station)
+          }}
+          aria-label={
+            favorited ? `Remove ${station.name} from favorites` : `Add ${station.name} to favorites`
+          }
+          aria-pressed={favorited}
+          title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+          className={`absolute top-2.5 right-2.5 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border shadow-sm backdrop-blur-xs transition-all duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 ${
+            favorited
+              ? 'border-fg/40 bg-surface text-fg'
+              : 'border-border bg-surface/90 text-fg-muted hover:border-fg hover:text-fg'
+          }`}
+        >
+          <Heart
+            className="h-3.5 w-3.5"
+            fill={favorited ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
+        </button>
 
         {isPlayable ? (
           <button
