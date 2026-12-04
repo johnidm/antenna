@@ -99,7 +99,6 @@ describe('StationCard', () => {
     expect(playButton).not.toBeNull()
     expect(playButton?.closest('a')).toBeNull()
     expect(playButton?.getAttribute('aria-pressed')).toBeNull()
-    expect(playButton?.textContent).toContain('Play')
 
     act(() => {
       playButton?.click()

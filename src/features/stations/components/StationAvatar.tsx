@@ -70,22 +70,22 @@ export function StationAvatar({
   }
 
   return (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-t-lg border-b border-border bg-surface-2">
+    <div className="relative aspect-[2/1] w-full overflow-hidden rounded-t-lg border-b border-border bg-surface-2">
       {showLogo && logoUrl ? (
         <img
           src={logoUrl}
           alt=""
           loading="lazy"
           onError={() => setFailedUrl(logoUrl)}
-          className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-[1.04] sm:p-6"
+          className="absolute inset-0 h-full w-full object-contain p-3.5 transition-transform duration-300 group-hover:scale-[1.04] sm:p-4"
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center p-6 transition-transform duration-300 group-hover:scale-[1.03]">
+        <div className="absolute inset-0 flex items-center justify-center p-4 transition-transform duration-300 group-hover:scale-[1.03]">
           <div className="relative h-full w-full">
             <Avatar size="100%" name={stationId} variant="marble" square />
             <span
               aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center font-mono text-5xl font-bold text-white mix-blend-overlay drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+              className="absolute inset-0 flex items-center justify-center font-mono text-4xl font-bold text-white mix-blend-overlay drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             >
               {initial}
             </span>
