@@ -5,6 +5,7 @@ import type { Station } from '@/domain/station'
 import { closeDb, setDbForTesting } from '@/server/db'
 import {
   countStations,
+  getCountryNameByCode,
   getRandomStations,
   getRelatedStations,
   getStationById,
@@ -114,6 +115,35 @@ describe('stations repository (SQLite)', () => {
 
       await expect(countStations()).resolves.toBe(4)
       await expect(listDistinctCountries()).resolves.toEqual(['Argentina', 'Germany'])
+    })
+  })
+
+  describe('getCountryNameByCode', () => {
+    it('resolves the matching country name for a known country code', async () => {
+      seedInMemoryDb([
+        makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'DE' }),
+        makeStation('st-2', 'Beta', { country: 'Argentina', countryCode: 'AR' }),
+      ])
+
+      await expect(getCountryNameByCode('DE')).resolves.toBe('Germany')
+    })
+
+    it('returns null for an unknown country code', async () => {
+      seedInMemoryDb([makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'DE' })])
+
+      await expect(getCountryNameByCode('ZZ')).resolves.toBeNull()
+    })
+
+    it('ignores soft-deleted stations', async () => {
+      seedInMemoryDb([
+        makeStation('st-1', 'Alpha', {
+          country: 'Germany',
+          countryCode: 'DE',
+          deletedAt: '2024-01-01T00:00:00.000Z',
+        }),
+      ])
+
+      await expect(getCountryNameByCode('DE')).resolves.toBeNull()
     })
   })
 

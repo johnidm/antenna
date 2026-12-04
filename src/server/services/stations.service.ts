@@ -3,6 +3,7 @@ import type { Station, ValidatedFetchStationsInput } from '@/domain/station'
 import {
   countStations,
   type GetStationsPaginatedOptions,
+  getCountryNameByCode,
   getRandomStations,
   getRelatedStations,
   getStationById,
@@ -43,6 +44,16 @@ export async function getStationCount(): Promise<number> {
 
 export async function getCountries(): Promise<string[]> {
   return listDistinctCountries()
+}
+
+export async function resolveUserCountry(countryCode: string | null): Promise<string | null> {
+  if (!countryCode) return null
+  try {
+    return await getCountryNameByCode(countryCode)
+  } catch (error) {
+    console.error('[resolveUserCountry] Failed to resolve country:', error)
+    return null
+  }
 }
 
 export async function getStationProfile(id: string): Promise<StationProfileResult> {

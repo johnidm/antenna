@@ -213,6 +213,21 @@ export async function getRelatedStations(station: Station, take = 4): Promise<St
     .map((entry) => entry.candidate)
 }
 
+export async function getCountryNameByCode(countryCode: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ country: radioStation.country })
+    .from(radioStation)
+    .where(
+      and(
+        eq(radioStation.countryCode, countryCode),
+        isNotNull(radioStation.country),
+        isNull(radioStation.deletedAt),
+      ),
+    )
+    .limit(1)
+  return row?.country ?? null
+}
+
 export async function listDistinctCountries(): Promise<string[]> {
   const rows = await getDb()
     .selectDistinct({ country: radioStation.country })

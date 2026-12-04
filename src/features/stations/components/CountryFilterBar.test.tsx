@@ -32,6 +32,7 @@ describe('CountryFilterBar', () => {
           countries={['Brazil', 'France']}
           activeCountry={null}
           isFavoritesActive={false}
+          yourCountry={null}
           onSelectCountry={onSelectCountry}
           onSelectFavorites={onSelectFavorites}
         />,
@@ -59,6 +60,7 @@ describe('CountryFilterBar', () => {
           countries={['Brazil', 'France']}
           activeCountry={null}
           isFavoritesActive={true}
+          yourCountry={null}
           onSelectCountry={onSelectCountry}
           onSelectFavorites={onSelectFavorites}
         />,
@@ -85,6 +87,7 @@ describe('CountryFilterBar', () => {
           countries={[]}
           activeCountry={null}
           isFavoritesActive={true}
+          yourCountry={null}
           onSelectCountry={vi.fn()}
           onSelectFavorites={vi.fn()}
         />,
@@ -94,5 +97,76 @@ describe('CountryFilterBar', () => {
     const pills = Array.from(container.querySelectorAll('button.tag-pill'))
     expect(pills.map((btn) => btn.textContent?.trim())).toEqual(['Favorites', 'Recommendation'])
     expect(pills[0]?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('renders Your Country pill right after Recommendation when provided, and reflects active state', () => {
+    const onSelectCountry = vi.fn()
+
+    act(() => {
+      root.render(
+        <CountryFilterBar
+          countries={['Brazil', 'France']}
+          activeCountry={null}
+          isFavoritesActive={false}
+          yourCountry="Brazil"
+          onSelectCountry={onSelectCountry}
+          onSelectFavorites={vi.fn()}
+        />,
+      )
+    })
+
+    const pills = Array.from(container.querySelectorAll('button.tag-pill'))
+    expect(pills.map((btn) => btn.textContent?.trim())).toEqual([
+      'Favorites',
+      'Recommendation',
+      'Your Country',
+      'Brazil',
+      'France',
+    ])
+    expect(pills[2]?.getAttribute('aria-pressed')).toBe('false')
+
+    act(() => {
+      ;(pills[2] as HTMLButtonElement).click()
+    })
+    expect(onSelectCountry).toHaveBeenCalledWith('Brazil')
+
+    act(() => {
+      root.render(
+        <CountryFilterBar
+          countries={['Brazil', 'France']}
+          activeCountry="Brazil"
+          isFavoritesActive={false}
+          yourCountry="Brazil"
+          onSelectCountry={onSelectCountry}
+          onSelectFavorites={vi.fn()}
+        />,
+      )
+    })
+
+    const activePills = Array.from(container.querySelectorAll('button.tag-pill'))
+    expect(activePills[2]?.getAttribute('aria-pressed')).toBe('true')
+    expect(activePills[2]?.className).toContain('tag-pill--active')
+  })
+
+  it('omits the Your Country pill when no country was detected', () => {
+    act(() => {
+      root.render(
+        <CountryFilterBar
+          countries={['Brazil']}
+          activeCountry={null}
+          isFavoritesActive={false}
+          yourCountry={null}
+          onSelectCountry={vi.fn()}
+          onSelectFavorites={vi.fn()}
+        />,
+      )
+    })
+
+    const pills = Array.from(container.querySelectorAll('button.tag-pill'))
+    expect(pills.map((btn) => btn.textContent?.trim())).toEqual([
+      'Favorites',
+      'Recommendation',
+      'Brazil',
+    ])
   })
 })
