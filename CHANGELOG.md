@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.9](https://github.com/johnidm/antenna/compare/antenna-v0.1.8...antenna-v0.1.9) (2026-12-04)
+
+
+### Features
+
+* **player:** add homepage and share buttons to controls ([3f6b285](https://github.com/johnidm/antenna/commit/3f6b285ad3c81aba75b67a769f9a4a650ea518a3))
+* **stations:** add share button and move card controls to footer ([2fecb27](https://github.com/johnidm/antenna/commit/2fecb275abc587a78234cc0c16a59eee670ede1e))
+* **stations:** add share buttons and refine player/filter controls ([e830196](https://github.com/johnidm/antenna/commit/e8301960454a3a37b61bfe4d27f13a7a09b3e160))
+
 ## [0.1.8](https://github.com/johnidm/antenna/compare/antenna-v0.1.7...antenna-v0.1.8) (2026-12-04)
 
 
