@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/johnidm/antenna/compare/antenna-v0.1.11...antenna-v0.1.12) (2026-12-05)
+
+
+### Features
+
+* **about:** add YouTube and blog links to connect section ([be71bda](https://github.com/johnidm/antenna/commit/be71bdaf89460fa2b7a6f23ff242dacbb1d548fc))
+
 ## [0.1.11](https://github.com/johnidm/antenna/compare/antenna-v0.1.10...antenna-v0.1.11) (2026-12-05)
 
 
