@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { Check, Heart, Play, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { SITE_URL } from '@/config/meta'
 import type { Station } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
+import { useShareStation } from '@/features/stations/useShareStation'
 
 type StationCardProps = {
   station: Station
@@ -13,44 +12,10 @@ type StationCardProps = {
 
 export function StationCard({ station, onSelect }: StationCardProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { copied, share } = useShareStation()
   const isPlayable = Boolean(station.streamUrl)
   const favorited = isFavorite(station.id)
   const meta = [station.country, station.tags.slice(0, 2).join(', ')].filter(Boolean).join(' — ')
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
-
-  const handleShare = async () => {
-    const url = `${SITE_URL}/stations/${station.id}`
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ title: station.name, url })
-        return
-      } catch {
-        // User cancelled or share unavailable — fall back to copy
-      }
-    }
-    try {
-      await navigator.clipboard?.writeText(url)
-      setCopied(true)
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopied(false)
-        copyTimerRef.current = null
-      }, 2000)
-    } catch {
-      // Clipboard API unavailable or denied — fail silently
-    }
-  }
 
   return (
     <li className="group relative flex flex-col rounded-lg border border-border bg-surface shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-fg/40 hover:bg-surface-2 hover:shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-bg">
@@ -106,7 +71,7 @@ export function StationCard({ station, onSelect }: StationCardProps) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation()
-                void handleShare()
+                void share(station)
               }}
               aria-label={`Share ${station.name}`}
               aria-live="polite"

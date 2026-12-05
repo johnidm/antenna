@@ -158,7 +158,7 @@ describe('StationProfile', () => {
       copyButton?.click()
       await Promise.resolve()
     })
-    expect(writeText).toHaveBeenCalledWith(window.location.href)
+    expect(writeText).toHaveBeenCalledWith('https://antenna.show/stations/st-1')
     expect(container.textContent).toContain('Copied')
 
     // Related stations section renders

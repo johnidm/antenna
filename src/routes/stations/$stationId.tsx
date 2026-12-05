@@ -1,7 +1,6 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { OG_IMAGE_URL, SITE_URL } from '@/config/meta'
 import { isValidStationId } from '@/domain/pagination'
-import { type Station, toSafeHttpUrl } from '@/domain/station'
+import { buildStationShareUrl, resolveOgImageUrl, type Station } from '@/domain/station'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { StationProfile } from '@/features/stations/components/StationProfile'
 import { fetchStationProfile } from '@/server/functions/stations.fn'
@@ -36,8 +35,8 @@ export const Route = createFileRoute('/stations/$stationId')({
     const title = `${station.name} · Antenna`
     const locationPart = station.country ? ` from ${station.country}` : ''
     const description = `Listen live to ${station.name}${locationPart} on Antenna.`
-    const image = toSafeHttpUrl(station.logoUrl) ?? OG_IMAGE_URL
-    const url = `${SITE_URL}/stations/${station.id}`
+    const image = resolveOgImageUrl(station.logoUrl)
+    const url = buildStationShareUrl(station.id)
 
     return {
       meta: [

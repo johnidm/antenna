@@ -14,22 +14,21 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { SITE_URL } from '@/config/meta'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { useAudio } from '@/features/player/hooks/useAudio'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
+import { useShareStation } from '@/features/stations/useShareStation'
 
 export function Player() {
   const { currentStation, playRequestId, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { copied, share } = useShareStation()
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
-  const [copied, setCopied] = useState(false)
   const handledPlayRequestIdRef = useRef(0)
   const lastSrcRef = useRef<string | null>(null)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const src = currentStation?.streamUrl ?? null
 
@@ -56,14 +55,6 @@ export function Player() {
     play()
   }, [playRequestId, src, audioRef, play])
 
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
-
   function toggleMute() {
     setIsMuted((prev) => !prev)
   }
@@ -76,32 +67,6 @@ export function Player() {
   }
 
   if (!currentStation) return null
-
-  async function handleShare() {
-    if (!currentStation) return
-    const url = `${SITE_URL}/stations/${currentStation.id}`
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ title: currentStation.name, url })
-        return
-      } catch {
-        // User cancelled or share unavailable — fall back to copy
-      }
-    }
-    try {
-      await navigator.clipboard?.writeText(url)
-      setCopied(true)
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopied(false)
-        copyTimerRef.current = null
-      }, 2000)
-    } catch {
-      // Clipboard API unavailable or denied — fail silently
-    }
-  }
 
   const favorited = isFavorite(currentStation.id)
   const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
@@ -279,7 +244,7 @@ export function Player() {
             <button
               type="button"
               onClick={() => {
-                void handleShare()
+                void share(currentStation)
               }}
               aria-label={`Share ${currentStation.name}`}
               aria-live="polite"
