@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.14](https://github.com/johnidm/antenna/compare/antenna-v0.1.13...antenna-v0.1.14) (2026-12-05)
+
+
+### Features
+
+* add live stream status indicators with offline detection and retry ([057314d](https://github.com/johnidm/antenna/commit/057314dacf53ccda0729f178fa07119bc6318ef5))
+* add live stream status indicators with offline detection and retry ([8efe701](https://github.com/johnidm/antenna/commit/8efe701cac3a91905a6008bd590d9171b59591b0))
+* add Media Session integration for lock-screen playback controls ([0ae6679](https://github.com/johnidm/antenna/commit/0ae66799c67210f3337e29d10f043db15345983f))
+* add playback history with a Recent filter toggle ([fddd5b7](https://github.com/johnidm/antenna/commit/fddd5b790a65194b299349eb068cd0d866c4e046))
+* add playback history with a Recent filter toggle ([e1d2796](https://github.com/johnidm/antenna/commit/e1d27966aad560985124f9feed05721e30219815))
+* add PWA support and Media Session integration ([69f069a](https://github.com/johnidm/antenna/commit/69f069a231028d9068d19a752e122fa67705cf44))
+* add PWA support with installable manifest and service worker ([5ed6af0](https://github.com/johnidm/antenna/commit/5ed6af0d5493831c3788f26b369ca8850bf26f10))
+* add scoped random station playback with Surprise me ([f2a4022](https://github.com/johnidm/antenna/commit/f2a4022a86bec5fb616316ec6b815ff33b0a0955))
+* add scoped random station playback with Surprise me ([fda1f93](https://github.com/johnidm/antenna/commit/fda1f9339eb94471ae6188115c906625ebe51b47))
+* add SEO metadata to station profile pages ([9b1aaf9](https://github.com/johnidm/antenna/commit/9b1aaf966172afbc73529f523cc12d6d6e7f21cb))
+* add SEO metadata to station profile pages ([48b8cfb](https://github.com/johnidm/antenna/commit/48b8cfb2a3974ebadfcc990a30889d127d6b02ab))
+
 ## [0.1.13](https://github.com/johnidm/antenna/compare/antenna-v0.1.12...antenna-v0.1.13) (2026-12-05)
 
 
