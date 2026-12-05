@@ -1,8 +1,21 @@
 {
+  "id": "/",
   "name": "Antenna",
   "short_name": "Antenna",
   "description": "Discover and stream live radio stations from around the world.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "categories": ["music", "entertainment"],
+  "theme_color": "#0a0a0a",
+  "background_color": "#ffffff",
   "icons": [
+    {
+      "src": "/logo/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/logo/web-app-manifest-192x192.png",
       "sizes": "192x192",
@@ -10,14 +23,16 @@
       "purpose": "maskable"
     },
     {
+      "src": "/logo/antenna-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/logo/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "start_url": "/",
-  "display": "standalone",
-  "theme_color": "#0a0a0a",
-  "background_color": "#ffffff"
+  ]
 }

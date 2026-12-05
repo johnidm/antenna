@@ -1,11 +1,13 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useInstallPrompt } from '@/features/pwa/useInstallPrompt'
 
 const DEBOUNCE_MS = 400
 
 export default function Header() {
   const navigate = useNavigate()
+  const { canInstall, promptInstall } = useInstallPrompt()
   const { pathname, urlQuery } = useRouterState({
     select: (state) => {
       const search = state.location.search as Record<string, unknown>
@@ -151,6 +153,21 @@ export default function Header() {
           >
             About
           </Link>
+
+          {canInstall && (
+            <button
+              type="button"
+              onClick={() => {
+                void promptInstall()
+              }}
+              aria-label="Install Antenna"
+              title="Install Antenna"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 font-mono text-[11px] uppercase tracking-widest text-fg transition-colors hover:border-fg sm:px-3.5 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Install</span>
+            </button>
+          )}
         </div>
       </nav>
     </header>
