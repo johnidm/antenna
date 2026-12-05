@@ -607,5 +607,30 @@ describe('stations repository (SQLite)', () => {
       await expect(getRandomStation({ country: 'Japan', tag: 'rock' })).resolves.toBeNull()
       await expect(getRandomStation({ tag: 'ambient' })).resolves.toBeNull()
     })
+
+    it('avoids excludeId when another matching station exists and returns null when only excludeId matches', async () => {
+      seedInMemoryDb([
+        makeStation('st-1', 'Alpha BR', { country: 'Brazil', tags: ['rock'] }),
+        makeStation('st-2', 'Beta BR', { country: 'Brazil', tags: ['rock'] }),
+        makeStation('st-3', 'Only JP', { country: 'Japan', tags: ['jazz'] }),
+      ])
+
+      // Filtered: 2 Brazil stations -> excluding st-1 always returns st-2
+      for (let i = 0; i < 6; i++) {
+        await expect(
+          getRandomStation({ country: 'Brazil', excludeId: 'st-1' }),
+        ).resolves.toMatchObject({ id: 'st-2' })
+      }
+
+      // Filtered: 1 Japan station -> excluding st-3 returns null (no other match in scope)
+      await expect(getRandomStation({ country: 'Japan', excludeId: 'st-3' })).resolves.toBeNull()
+
+      // Unfiltered: 3 stations -> excluding st-1 never returns st-1
+      for (let i = 0; i < 6; i++) {
+        const picked = await getRandomStation({ excludeId: 'st-1' })
+        expect(picked).not.toBeNull()
+        expect(picked?.id).not.toBe('st-1')
+      }
+    })
   })
 })

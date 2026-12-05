@@ -1,9 +1,14 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
-import { validateFetchStationsInput, validateStationIdInput } from '@/domain/station'
+import {
+  validateFetchRandomStationInput,
+  validateFetchStationsInput,
+  validateStationIdInput,
+} from '@/domain/station'
 import { resolveCountryCodeFromHeaders } from '@/server/geo'
 import {
   getCountries,
+  getRandomStationForUi,
   getStationCount,
   getStationProfile,
   listStationsForUi,
@@ -37,4 +42,10 @@ export const fetchStationProfile = createServerFn({ method: 'GET' })
   .validator(validateStationIdInput)
   .handler(async ({ data }) => {
     return getStationProfile(data.id)
+  })
+
+export const fetchRandomStation = createServerFn({ method: 'GET' })
+  .validator(validateFetchRandomStationInput)
+  .handler(async ({ data }) => {
+    return getRandomStationForUi(data)
   })

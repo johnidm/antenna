@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const {
   countStationsMock,
   listDistinctCountriesMock,
+  getRandomStationMock,
   getRandomStationsMock,
   getStationsPaginatedMock,
   getStationByIdMock,
@@ -10,6 +11,7 @@ const {
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
   listDistinctCountriesMock: vi.fn(),
+  getRandomStationMock: vi.fn(),
   getRandomStationsMock: vi.fn(),
   getStationsPaginatedMock: vi.fn(),
   getStationByIdMock: vi.fn(),
@@ -19,6 +21,7 @@ const {
 vi.mock('@/server/repositories/stations.repo', () => ({
   countStations: countStationsMock,
   listDistinctCountries: listDistinctCountriesMock,
+  getRandomStation: getRandomStationMock,
   getRandomStations: getRandomStationsMock,
   getStationsPaginated: getStationsPaginatedMock,
   getStationById: getStationByIdMock,
@@ -28,6 +31,7 @@ vi.mock('@/server/repositories/stations.repo', () => ({
 import { InvalidCursorError } from '@/domain/pagination'
 import {
   getCountries,
+  getRandomStationForUi,
   getStationCount,
   getStationProfile,
   listStationsForApi,
@@ -38,6 +42,7 @@ describe('stations service', () => {
   beforeEach(() => {
     countStationsMock.mockReset()
     listDistinctCountriesMock.mockReset()
+    getRandomStationMock.mockReset()
     getRandomStationsMock.mockReset()
     getStationsPaginatedMock.mockReset()
     getStationByIdMock.mockReset()
@@ -209,6 +214,56 @@ describe('stations service', () => {
       reason: 'error',
       error: 'Failed to load station',
     })
+    consoleErrorSpy.mockRestore()
+  })
+
+  it('loads a random station for UI, falls back globally on empty filter, and sanitizes errors', async () => {
+    const station = {
+      id: 'st-rand',
+      name: 'Random FM',
+      country: 'Brazil',
+      countryCode: 'BR',
+      language: 'portuguese',
+      streamUrl: 'https://stream.example.com/random',
+      homepageUrl: null,
+      logoUrl: null,
+      tags: ['jazz'],
+    }
+
+    // Filtered match
+    getRandomStationMock.mockResolvedValueOnce(station)
+    await expect(
+      getRandomStationForUi({ country: 'Brazil', excludeId: 'st-prev' }),
+    ).resolves.toEqual({ ok: true, station })
+    expect(getRandomStationMock).toHaveBeenCalledWith({
+      country: 'Brazil',
+      excludeId: 'st-prev',
+    })
+
+    // Empty filter match falls back to global catalog
+    getRandomStationMock.mockResolvedValueOnce(null).mockResolvedValueOnce(station)
+    await expect(
+      getRandomStationForUi({ country: 'Atlantis', excludeId: 'st-prev' }),
+    ).resolves.toEqual({ ok: true, station })
+    expect(getRandomStationMock).toHaveBeenLastCalledWith({ excludeId: 'st-prev' })
+
+    // No playable station anywhere -> not_found
+    getRandomStationMock.mockResolvedValueOnce(null)
+    await expect(getRandomStationForUi({})).resolves.toEqual({
+      ok: false,
+      reason: 'not_found',
+      error: 'No playable station found',
+    })
+
+    // Internal DB error -> sanitized error
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getRandomStationMock.mockRejectedValueOnce(new Error('sqlite internal path'))
+    await expect(getRandomStationForUi({ tag: 'jazz' })).resolves.toEqual({
+      ok: false,
+      reason: 'error',
+      error: 'Failed to load random station',
+    })
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
     consoleErrorSpy.mockRestore()
   })
 })

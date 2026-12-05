@@ -24,6 +24,7 @@ export interface RandomStationFilters {
   country?: string
   language?: string
   tag?: string
+  excludeId?: string
 }
 
 export interface GetStationsPaginatedOptions {
@@ -337,11 +338,11 @@ export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<S
 export async function getRandomStation(
   filters: RandomStationFilters = {},
 ): Promise<Station | null> {
-  const { country, language, tag } = filters
+  const { country, language, tag, excludeId } = filters
 
   if (country === undefined && language === undefined && tag === undefined) {
-    const [station] = await getRandomStations(1)
-    return station ?? null
+    const candidates = await getRandomStations(excludeId ? 2 : 1)
+    return candidates.find((station) => station.id !== excludeId) ?? candidates[0] ?? null
   }
 
   const whereClauses: SQL[] = [
@@ -350,14 +351,15 @@ export async function getRandomStation(
     ...buildCountryLanguageTagClauses({ country, language, tag }),
   ]
 
-  const [row] = await getDb()
+  const rows = await getDb()
     .select(STATION_SELECT)
     .from(radioStation)
     .where(and(...whereClauses))
     .orderBy(sql`RANDOM()`)
-    .limit(1)
+    .limit(excludeId ? 2 : 1)
 
-  return row ? mapRowToStation(row) : null
+  const picked = excludeId ? (rows.find((row) => row.id !== excludeId) ?? null) : (rows[0] ?? null)
+  return picked ? mapRowToStation(picked) : null
 }
 
 function buildKeysetCondition(
