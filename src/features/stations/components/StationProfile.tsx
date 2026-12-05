@@ -140,7 +140,7 @@ export function StationProfile({
                 type="button"
                 onClick={() => onPlayStation(station)}
                 disabled={!isPlayable}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10"
               >
                 {isActive ? (
                   <>
@@ -160,7 +160,7 @@ export function StationProfile({
                 onClick={() => toggleFavorite(station)}
                 aria-pressed={favorited}
                 aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
-                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm border px-3.5 font-mono text-xs uppercase tracking-widest transition-colors ${
+                className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border px-3.5 font-mono text-xs uppercase tracking-widest transition-colors sm:h-10 ${
                   favorited
                     ? 'border-fg bg-surface-2 text-fg'
                     : 'border-border text-fg-muted hover:border-fg hover:text-fg'
@@ -180,7 +180,7 @@ export function StationProfile({
                   void handleCopyLink()
                 }}
                 aria-live="polite"
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-10"
               >
                 {copied ? (
                   <>
@@ -200,7 +200,7 @@ export function StationProfile({
                   href={safeHomepageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
+                  className="inline-flex h-11 items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-10"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   Website
@@ -275,7 +275,7 @@ export function StationProfile({
                   <Link
                     to="/"
                     search={{ tag }}
-                    className="inline-flex items-center rounded-sm border border-border bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg-muted transition-colors hover:border-fg hover:text-fg"
+                    className="inline-flex items-center rounded-sm border border-border bg-surface-2 px-3 py-2 font-mono text-xs text-fg-muted transition-colors hover:border-fg hover:text-fg sm:py-1.5"
                   >
                     #{tag}
                   </Link>
@@ -294,7 +294,7 @@ export function StationProfile({
             </h2>
           </header>
 
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {relatedStations.map((related) => (
               <StationCard key={related.id} station={related} onSelect={onPlayStation} />
             ))}

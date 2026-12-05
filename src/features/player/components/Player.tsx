@@ -260,10 +260,10 @@ export function Player() {
               )}
               {statusLabel}
             </span>
-            {volumeSlider('h-1 w-20 shrink-0')}
+            {volumeSlider('h-1.5 w-24 shrink-0')}
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1">
+          <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:gap-1">
             {safeHomepageUrl && (
               <a
                 href={safeHomepageUrl}
@@ -271,7 +271,7 @@ export function Player() {
                 rel="noopener noreferrer"
                 aria-label={`Open ${currentStation.name} homepage`}
                 title="Open homepage"
-                className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+                className="player-btn h-10 w-10 sm:h-10 sm:w-10"
               >
                 <ExternalLink className="h-[18px] w-[18px]" />
               </a>
@@ -284,7 +284,7 @@ export function Player() {
               aria-label={`Share ${currentStation.name}`}
               aria-live="polite"
               title={copied ? 'Link copied' : 'Share station'}
-              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+              className="player-btn h-10 w-10 sm:h-10 sm:w-10"
             >
               {copied ? (
                 <Check className="h-[18px] w-[18px]" />
@@ -298,7 +298,7 @@ export function Player() {
               aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
               aria-pressed={favorited}
               title={favorited ? 'Remove from favorites' : 'Add to favorites'}
-              className={`player-btn h-9 w-9 sm:h-10 sm:w-10 ${favorited ? 'player-btn--active' : ''}`}
+              className={`player-btn h-10 w-10 sm:h-10 sm:w-10 ${favorited ? 'player-btn--active' : ''}`}
             >
               <Heart
                 className="h-[18px] w-[18px]"
@@ -314,7 +314,7 @@ export function Player() {
               onClick={toggleMute}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
               aria-pressed={isMuted}
-              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+              className="player-btn h-10 w-10 sm:h-10 sm:w-10"
             >
               <VolumeIcon className="h-[18px] w-[18px]" />
             </button>

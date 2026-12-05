@@ -252,7 +252,7 @@ function StationsPage() {
               type="button"
               onClick={handleClearTag}
               aria-label={`Clear tag filter ${tag}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-2.5 py-1 font-mono text-xs text-bg transition-opacity hover:opacity-85"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-3 py-2 font-mono text-xs text-bg transition-opacity hover:opacity-85 sm:py-1.5"
             >
               #{tag}
               <X className="h-3 w-3" aria-hidden="true" />
@@ -284,7 +284,7 @@ function StationsPage() {
             <Radio className="h-3.5 w-3.5" aria-hidden="true" />
             Live streams
           </p>
-          <h1 className="mt-1 font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
+          <h1 className="mt-1 break-words font-mono text-base font-semibold tracking-tight text-fg sm:text-lg">
             {q ? `Results for "${q}"` : 'Radio Stations'}
           </h1>
           {!q && totalStations !== null && (

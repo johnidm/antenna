@@ -65,7 +65,7 @@ function StationProfilePage() {
   if (!result.ok) {
     return (
       <main className="py-10">
-        <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface p-5">
+        <div className="flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-xs text-fg-muted">{result.error}</p>
           <button
             type="button"

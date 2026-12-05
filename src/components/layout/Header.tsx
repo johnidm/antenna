@@ -126,7 +126,7 @@ export default function Header() {
             <button
               type="submit"
               aria-label="Submit search"
-              className="flex h-8 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-9 sm:w-14 lg:h-11 lg:w-16"
+              className="flex h-9 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-9 sm:w-14 lg:h-11 lg:w-16"
             >
               <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -137,7 +137,7 @@ export default function Header() {
           <Link
             to="/"
             search={{}}
-            className="hidden h-10 items-center rounded-full px-3 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:inline-flex lg:h-12 lg:px-5 lg:text-sm"
+            className="inline-flex h-10 items-center rounded-full px-2 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
             activeProps={{ className: 'text-fg bg-surface-2' }}
             activeOptions={{ exact: true }}
           >
@@ -146,7 +146,7 @@ export default function Header() {
 
           <Link
             to="/about"
-            className="inline-flex h-9 items-center rounded-full px-2.5 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-10 sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
+            className="inline-flex h-10 items-center rounded-full px-2 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
             activeProps={{ className: 'text-fg bg-surface-2' }}
           >
             About
