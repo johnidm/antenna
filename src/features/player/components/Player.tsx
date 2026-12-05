@@ -120,29 +120,39 @@ export function Player() {
   const effectiveVolume = isMuted ? 0 : volume
   const volumeFill = `${Math.round(effectiveVolume * 100)}%`
 
+  const volumeSlider = (extraClassName: string) => (
+    <input
+      type="range"
+      min={0}
+      max={1}
+      step={0.01}
+      value={volume}
+      onChange={(e) => handleVolumeChange(Number(e.target.value))}
+      aria-label="Volume"
+      className={`player-volume cursor-pointer appearance-none rounded-full ${extraClassName}`}
+      style={{ ['--_fill' as string]: volumeFill }}
+    />
+  )
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4">
       <section
         className="player-shell pointer-events-auto relative mx-auto w-full max-w-7xl overflow-hidden rounded-2xl border border-border"
         aria-label="Audio player"
       >
-        <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
-          {isBuffering ? (
+        {isBuffering && (
+          <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
             <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
-          ) : (
-            <div
-              className={`absolute inset-y-0 left-0 bg-fg transition-[width,opacity] duration-500 ${
-                isPlaying ? 'w-full opacity-100' : 'w-0 opacity-0'
-              }`}
-            />
-          )}
-        </div>
+          </div>
+        )}
 
         {src && <audio ref={audioRef} src={src} preload="none" {...audioProps} />}
 
         <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <div className="relative shrink-0">
+            <div
+              className={`player-avatar-ring relative shrink-0 rounded-lg ${isPlaying ? 'player-avatar-ring--active' : ''}`}
+            >
               <StationAvatar
                 stationId={currentStation.id}
                 stationName={currentStation.name}
@@ -151,23 +161,21 @@ export function Player() {
               />
               {isPlaying && (
                 <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center">
-                  <span className="live-dot h-2 w-2 rounded-full bg-fg" />
+                  <span className="live-dot h-2 w-2 rounded-full bg-fg ring-2 ring-surface" />
                 </span>
               )}
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <Link
-                  to="/stations/$stationId"
-                  params={{ stationId: currentStation.id }}
-                  className="truncate font-mono text-[13px] font-bold tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
-                  title={currentStation.name}
-                >
-                  {title}
-                </Link>
-              </div>
-              <div className="mt-0.5 flex items-center gap-2">
+              <Link
+                to="/stations/$stationId"
+                params={{ stationId: currentStation.id }}
+                className="block truncate font-mono text-[13px] font-bold leading-tight tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
+                title={currentStation.name}
+              >
+                {title}
+              </Link>
+              <div className="mt-1 flex items-center gap-2">
                 <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
                   {subtitle}
                 </p>
@@ -181,14 +189,22 @@ export function Player() {
                   }`}
                   aria-live="polite"
                 >
-                  {isPlaying && <span className="live-dot h-1.5 w-1.5 rounded-full bg-fg" />}
+                  {isPlaying ? (
+                    <span className="player-eq" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-fg-muted/60" />
+                  )}
                   {statusLabel}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={playPrev}
@@ -228,17 +244,26 @@ export function Player() {
             </button>
           </div>
 
-          <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-start sm:hidden">
+          <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-between gap-3 sm:hidden">
             <span
               className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-fg-muted"
               aria-live="polite"
             >
-              {isPlaying && <span className="live-dot h-1.5 w-1.5 rounded-full bg-fg" />}
+              {isPlaying ? (
+                <span className="player-eq" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-fg-muted/60" />
+              )}
               {statusLabel}
             </span>
+            {volumeSlider('h-1 w-20 shrink-0')}
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:gap-2">
+          <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1">
             {safeHomepageUrl && (
               <a
                 href={safeHomepageUrl}
@@ -281,6 +306,9 @@ export function Player() {
                 aria-hidden="true"
               />
             </button>
+
+            <span aria-hidden="true" className="mx-1 hidden h-6 w-px shrink-0 bg-border sm:block" />
+
             <button
               type="button"
               onClick={toggleMute}
@@ -290,17 +318,7 @@ export function Player() {
             >
               <VolumeIcon className="h-[18px] w-[18px]" />
             </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={volume}
-              onChange={(e) => handleVolumeChange(Number(e.target.value))}
-              aria-label="Volume"
-              className="player-volume hidden h-1 w-24 cursor-pointer appearance-none rounded-full sm:block sm:w-32"
-              style={{ ['--_fill' as string]: volumeFill }}
-            />
+            {volumeSlider('hidden h-1 w-24 sm:block sm:w-32')}
           </div>
         </div>
       </section>
