@@ -7,12 +7,14 @@ import {
   Loader2,
   Pause,
   Play,
+  RotateCw,
   Share2,
   SkipBack,
   SkipForward,
   Volume1,
   Volume2,
   VolumeX,
+  WifiOff,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toSafeHttpUrl } from '@/domain/station'
@@ -20,6 +22,7 @@ import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { useAudio } from '@/features/player/hooks/useAudio'
 import { useMediaSession } from '@/features/player/hooks/useMediaSession'
+import { getStreamFailureMessage, setActiveStreamState } from '@/features/player/streamStatusStore'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
 
@@ -46,11 +49,25 @@ export function Player() {
 
   const src = currentStation?.streamUrl ?? null
 
-  const { audioRef, isPlaying, isBuffering, error, play, pause, togglePlay, audioProps } = useAudio(
-    {
-      src,
-    },
-  )
+  const {
+    audioRef,
+    status,
+    failureReason,
+    isPlaying,
+    isBuffering,
+    error,
+    play,
+    retry,
+    pause,
+    togglePlay,
+    audioProps,
+  } = useAudio({
+    src,
+  })
+
+  useEffect(() => {
+    setActiveStreamState(currentStation?.id ?? null, status, failureReason)
+  }, [currentStation?.id, status, failureReason])
 
   useMediaSession({
     station: currentStation,
@@ -81,8 +98,12 @@ export function Player() {
     const isSameSrc = lastSrcRef.current === src
     lastSrcRef.current = src
     if (isSameSrc && !audioRef.current.paused) return
+    if (isSameSrc && status === 'offline') {
+      retry()
+      return
+    }
     play()
-  }, [playRequestId, src, audioRef, play])
+  }, [playRequestId, src, audioRef, play, retry, status])
 
   function toggleMute() {
     setIsMuted((prev) => !prev)
@@ -103,13 +124,34 @@ export function Player() {
   const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS')
     .toUpperCase()
     .replace(/\s+/g, '_')
-  const statusLabel = error
-    ? 'UNAVAILABLE'
+  const isOffline = status === 'offline'
+  const statusLabel = isOffline
+    ? 'OFFLINE'
     : isBuffering
       ? 'BUFFERING'
       : isPlaying
-        ? 'LIVE'
+        ? 'ONLINE'
         : 'READY'
+  const failureMessage = error ?? getStreamFailureMessage(failureReason)
+
+  const renderStatusIcon = () => {
+    if (isPlaying) {
+      return (
+        <span className="player-eq" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      )
+    }
+    if (isBuffering) {
+      return <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+    }
+    if (isOffline) {
+      return <WifiOff className="h-3 w-3" aria-hidden="true" />
+    }
+    return <span className="h-1.5 w-1.5 rounded-full bg-fg-muted/60" aria-hidden="true" />
+  }
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const effectiveVolume = isMuted ? 0 : volume
   const volumeFill = `${Math.round(effectiveVolume * 100)}%`
@@ -141,6 +183,53 @@ export function Player() {
         {isBuffering && (
           <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
             <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
+          </div>
+        )}
+
+        {isOffline && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2/90 px-3 py-2 sm:px-6"
+          >
+            <p className="flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-fg">
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+              <span className="truncate">Stream offline · {failureMessage}</span>
+            </p>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={retry}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-bg transition-opacity hover:opacity-85"
+              >
+                <RotateCw className="h-3 w-3" aria-hidden="true" />
+                Retry
+              </button>
+              {!atEnd && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void playNext()
+                  }}
+                  disabled={loading}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-fg transition-colors hover:border-fg disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <SkipForward className="h-3 w-3" aria-hidden="true" />
+                  Next station
+                </button>
+              )}
+              {safeHomepageUrl && (
+                <a
+                  href={safeHomepageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
+                >
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  Website
+                </a>
+              )}
+            </div>
           </div>
         )}
 
@@ -183,19 +272,11 @@ export function Player() {
                 />
                 <span
                   className={`hidden shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest sm:inline-flex ${
-                    isPlaying ? 'text-fg' : 'text-fg-muted'
+                    isPlaying || isOffline ? 'text-fg' : 'text-fg-muted'
                   }`}
                   aria-live="polite"
                 >
-                  {isPlaying ? (
-                    <span className="player-eq" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-fg-muted/60" />
-                  )}
+                  {renderStatusIcon()}
                   {statusLabel}
                 </span>
               </div>
@@ -216,12 +297,14 @@ export function Player() {
             <button
               type="button"
               onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
+              aria-label={isOffline ? 'Retry stream' : isPlaying ? 'Pause' : 'Play'}
               aria-pressed={isPlaying}
               className="player-btn player-btn--primary h-12 w-12 sm:h-13 sm:w-13"
             >
               {isBuffering ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
+              ) : isOffline ? (
+                <RotateCw className="h-5 w-5" />
               ) : isPlaying ? (
                 <Pause className="h-5 w-5" fill="currentColor" />
               ) : (
@@ -262,18 +345,12 @@ export function Player() {
 
           <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-between gap-3 sm:hidden">
             <span
-              className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-fg-muted"
+              className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest ${
+                isPlaying || isOffline ? 'text-fg' : 'text-fg-muted'
+              }`}
               aria-live="polite"
             >
-              {isPlaying ? (
-                <span className="player-eq" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-fg-muted/60" />
-              )}
+              {renderStatusIcon()}
               {statusLabel}
             </span>
             {volumeSlider('h-1.5 w-24 shrink-0')}

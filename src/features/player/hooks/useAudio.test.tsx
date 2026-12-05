@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAudio } from '@/features/player/hooks/useAudio'
+
+type HookState = ReturnType<typeof useAudio>
+
+function AudioHarness({
+  src,
+  timeoutMs,
+  onUpdate,
+}: {
+  src: string | null
+  timeoutMs?: number
+  onUpdate: (value: HookState) => void
+}) {
+  const api = useAudio({ src, timeoutMs })
+  onUpdate(api)
+  return src ? <audio ref={api.audioRef} src={src} preload="none" {...api.audioProps} /> : null
+}
+
+describe('useAudio', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let latest: HookState
+
+  beforeEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    vi.useFakeTimers()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(() => {
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('transitions idle -> buffering -> online -> idle and clears timeout on playing', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/live"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    expect(latest.status).toBe('idle')
+
+    act(() => {
+      latest.play()
+    })
+    expect(latest.status).toBe('buffering')
+    expect(latest.isBuffering).toBe(true)
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    act(() => {
+      audio.dispatchEvent(new Event('playing'))
+    })
+    expect(latest.status).toBe('online')
+    expect(latest.isPlaying).toBe(true)
+
+    // Advancing timers after playing must not trigger timeout
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(latest.status).toBe('online')
+
+    act(() => {
+      latest.pause()
+    })
+    expect(latest.status).toBe('idle')
+  })
+
+  it('marks stream offline with timeout when buffering hangs beyond timeoutMs', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(new Promise(() => {}))
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/hanging"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    act(() => {
+      latest.play()
+    })
+    expect(latest.status).toBe('buffering')
+
+    act(() => {
+      vi.advanceTimersByTime(5_000)
+    })
+
+    expect(latest.status).toBe('offline')
+    expect(latest.failureReason).toBe('timeout')
+    expect(latest.error).toBe('Connection timed out')
+    expect(pauseSpy).toHaveBeenCalled()
+  })
+
+  it('marks stream offline on ended or error and reloads audio on retry()', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/drop"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+
+    act(() => {
+      latest.play()
+      audio.dispatchEvent(new Event('playing'))
+    })
+    expect(latest.status).toBe('online')
+
+    act(() => {
+      audio.dispatchEvent(new Event('ended'))
+    })
+    expect(latest.status).toBe('offline')
+    expect(latest.failureReason).toBe('ended')
+
+    act(() => {
+      latest.retry()
+    })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(playSpy).toHaveBeenCalledTimes(2)
+    expect(latest.status).toBe('buffering')
+  })
+
+  it('returns to idle without marking offline on NotAllowedError (autoplay block)', async () => {
+    const notAllowed = new Error('Autoplay prevented')
+    notAllowed.name = 'NotAllowedError'
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(notAllowed)
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/autoplay"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    await act(async () => {
+      latest.play()
+      await Promise.resolve()
+    })
+
+    expect(latest.status).toBe('idle')
+    expect(latest.failureReason).toBeNull()
+    expect(latest.error).toBeNull()
+  })
+})

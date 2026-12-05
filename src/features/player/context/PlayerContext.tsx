@@ -2,9 +2,33 @@ import { createContext, type ReactNode, useCallback, useContext, useRef, useStat
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { recordStationPlayed } from '@/features/history/historyStore'
+import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
+import { isStationMarkedOffline } from '@/features/player/streamStatusStore'
 import { fetchRandomStation, fetchStations } from '@/server/functions/stations.fn'
 
 const MAX_CONTINUATION_PAGES = 3
+
+function findPrevPlayableIndex(
+  queue: Station[],
+  fromIndex: number,
+  offlineIds: ReadonlySet<string>,
+): number {
+  for (let i = fromIndex - 1; i >= 0; i--) {
+    if (!offlineIds.has(queue[i].id)) return i
+  }
+  return -1
+}
+
+function findNextPlayableIndex(
+  queue: Station[],
+  fromIndex: number,
+  offlineIds: ReadonlySet<string>,
+): number {
+  for (let i = fromIndex + 1; i < queue.length; i++) {
+    if (!offlineIds.has(queue[i].id)) return i
+  }
+  return -1
+}
 
 export type PlayerQueueMeta = {
   query?: string
@@ -47,17 +71,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
+  const { offlineStationIds } = useStreamStatusSnapshot()
 
   const currentIndex = currentStation
     ? queue.findIndex((station) => station.id === currentStation.id)
     : -1
 
-  const atStart = !currentStation || currentIndex <= 0
-  const atEnd =
-    !currentStation ||
-    (currentIndex === -1
-      ? queue.length === 0
-      : currentIndex >= queue.length - 1 && !queueMeta.hasMore)
+  const prevIndex =
+    currentStation && currentIndex > 0
+      ? findPrevPlayableIndex(queue, currentIndex, offlineStationIds)
+      : -1
+  const nextIndex = currentStation
+    ? findNextPlayableIndex(queue, currentIndex, offlineStationIds)
+    : -1
+
+  const atStart = !currentStation || prevIndex === -1
+  const atEnd = !currentStation || (nextIndex === -1 && !queueMeta.hasMore)
 
   const requestPlay = useCallback((station: Station) => {
     recordStationPlayed(station)
@@ -130,31 +159,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const playPrev = useCallback(() => {
     if (loading || currentIndex <= 0) return
-    const prev = queue[currentIndex - 1]
-    if (prev) {
-      playbackIntentRef.current += 1
-      setCurrentStationState(prev)
-      requestPlay(prev)
+    for (let i = currentIndex - 1; i >= 0; i--) {
+      const candidate = queue[i]
+      if (candidate && !isStationMarkedOffline(candidate.id)) {
+        playbackIntentRef.current += 1
+        setCurrentStationState(candidate)
+        requestPlay(candidate)
+        return
+      }
     }
   }, [currentIndex, loading, queue, requestPlay])
 
   const playNext = useCallback(async () => {
     if (!currentStation || loading) return
 
-    if (currentIndex === -1) {
-      if (queue.length > 0) {
+    const startFrom = currentIndex === -1 ? 0 : currentIndex + 1
+    for (let i = startFrom; i < queue.length; i++) {
+      const candidate = queue[i]
+      if (candidate && !isStationMarkedOffline(candidate.id)) {
         playbackIntentRef.current += 1
-        setCurrentStationState(queue[0])
-        requestPlay(queue[0])
+        setCurrentStationState(candidate)
+        requestPlay(candidate)
+        return
       }
-      return
-    }
-
-    if (currentIndex < queue.length - 1) {
-      playbackIntentRef.current += 1
-      setCurrentStationState(queue[currentIndex + 1])
-      requestPlay(queue[currentIndex + 1])
-      return
     }
 
     if (!queueMeta.hasMore || !queueMeta.lastCursorId) return
@@ -190,7 +217,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         hasMore = res.hasMore && Boolean(cursorId)
 
         for (const item of res.items) {
-          if (item.streamUrl && !existingIds.has(item.id)) {
+          if (item.streamUrl && !existingIds.has(item.id) && !isStationMarkedOffline(item.id)) {
             existingIds.add(item.id)
             appendedPlayable.push(item)
           }
