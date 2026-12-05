@@ -6,6 +6,7 @@ type StationGridProps = {
   activeCountry: string | null
   activeTag?: string | null
   isFavoritesView?: boolean
+  isRecentView?: boolean
   submittedQuery: string
   loading: boolean
   loadingMore: boolean
@@ -21,6 +22,7 @@ export function StationGrid({
   activeCountry,
   activeTag = null,
   isFavoritesView = false,
+  isRecentView = false,
   submittedQuery,
   loading,
   loadingMore,
@@ -34,13 +36,17 @@ export function StationGrid({
     ? submittedQuery
       ? `No favorite stations found for "${submittedQuery}"`
       : 'No favorite stations yet — tap the heart in the player to save one'
-    : submittedQuery
-      ? `No stations found for "${submittedQuery}"`
-      : activeTag
-        ? `No stations found with tag "${activeTag}"`
-        : activeCountry
-          ? `No stations found for ${activeCountry}`
-          : 'No stations available'
+    : isRecentView
+      ? submittedQuery
+        ? `No recently played stations found for "${submittedQuery}"`
+        : 'No recently played stations yet — play a station to see it here'
+      : submittedQuery
+        ? `No stations found for "${submittedQuery}"`
+        : activeTag
+          ? `No stations found with tag "${activeTag}"`
+          : activeCountry
+            ? `No stations found for ${activeCountry}`
+            : 'No stations available'
 
   return (
     <section>

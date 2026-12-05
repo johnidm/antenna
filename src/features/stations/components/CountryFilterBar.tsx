@@ -1,22 +1,26 @@
-import { ChevronLeft, ChevronRight, Heart, MapPin, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, History, MapPin, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
   activeCountry: string | null
   isFavoritesActive: boolean
+  isRecentActive: boolean
   yourCountry: string | null
   onSelectCountry: (country: string | null) => void
   onSelectFavorites: () => void
+  onSelectRecent: () => void
 }
 
 export function CountryFilterBar({
   countries,
   activeCountry,
   isFavoritesActive,
+  isRecentActive,
   yourCountry,
   onSelectCountry,
   onSelectFavorites,
+  onSelectRecent,
 }: CountryFilterBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -63,8 +67,8 @@ export function CountryFilterBar({
     }
   }, [updateScrollButtons])
 
-  const isRecommendationActive = !isFavoritesActive && activeCountry === null
-  const isYourCountryActive = !isFavoritesActive && activeCountry === yourCountry
+  const isRecommendationActive = !isFavoritesActive && !isRecentActive && activeCountry === null
+  const isYourCountryActive = !isFavoritesActive && !isRecentActive && activeCountry === yourCountry
 
   return (
     <div className="flex items-center gap-2">
@@ -102,6 +106,17 @@ export function CountryFilterBar({
           </button>
           <button
             type="button"
+            onClick={onSelectRecent}
+            aria-pressed={isRecentActive}
+            className={`tag-pill shrink-0 gap-1.5 ${
+              isRecentActive ? 'tag-pill--active' : 'tag-pill--idle'
+            }`}
+          >
+            <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Recent
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectCountry(null)}
             aria-pressed={isRecommendationActive}
             className={`tag-pill shrink-0 gap-1.5 ${
@@ -125,7 +140,7 @@ export function CountryFilterBar({
             </button>
           )}
           {countries.map((country) => {
-            const isSelected = !isFavoritesActive && activeCountry === country
+            const isSelected = !isFavoritesActive && !isRecentActive && activeCountry === country
             return (
               <button
                 key={country}
