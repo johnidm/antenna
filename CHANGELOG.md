@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.15](https://github.com/johnidm/antenna/compare/antenna-v0.1.14...antenna-v0.1.15) (2026-12-05)
+
+
+### Features
+
+* add pause toggle to station cards and centralize playback state ([9d113a4](https://github.com/johnidm/antenna/commit/9d113a433387accad7ffb92e654a5c9914b77465))
+
 ## [0.1.14](https://github.com/johnidm/antenna/compare/antenna-v0.1.13...antenna-v0.1.14) (2026-12-05)
 
 
