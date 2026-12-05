@@ -16,20 +16,27 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
-import { useAudio } from '@/features/player/hooks/useAudio'
-import { useMediaSession } from '@/features/player/hooks/useMediaSession'
-import { getStreamFailureMessage, setActiveStreamState } from '@/features/player/streamStatusStore'
+import { getStreamFailureMessage } from '@/features/player/streamStatusStore'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
 
 export function Player() {
   const {
     currentStation,
-    playRequestId,
+    status,
+    failureReason,
+    isPlaying,
+    isBuffering,
+    error,
+    volume,
+    isMuted,
+    retry,
+    togglePlay,
+    setVolume,
+    toggleMute,
     playPrev,
     playNext,
     playRandom,
@@ -42,79 +49,6 @@ export function Player() {
   } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
-  const [isMuted, setIsMuted] = useState(false)
-  const [volume, setVolume] = useState(0.8)
-  const handledPlayRequestIdRef = useRef(0)
-  const lastSrcRef = useRef<string | null>(null)
-
-  const src = currentStation?.streamUrl ?? null
-
-  const {
-    audioRef,
-    status,
-    failureReason,
-    isPlaying,
-    isBuffering,
-    error,
-    play,
-    retry,
-    pause,
-    togglePlay,
-    audioProps,
-  } = useAudio({
-    src,
-  })
-
-  useEffect(() => {
-    setActiveStreamState(currentStation?.id ?? null, status, failureReason)
-  }, [currentStation?.id, status, failureReason])
-
-  useMediaSession({
-    station: currentStation,
-    isPlaying,
-    canPrev: !loading && !atStart,
-    canNext: !loading && !atEnd,
-    onPlay: play,
-    onPause: pause,
-    onPrev: playPrev,
-    onNext: () => {
-      void playNext()
-    },
-  })
-
-  // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
-  useEffect(() => {
-    if (!src) return
-    const el = audioRef.current
-    if (!el) return
-    el.volume = volume
-    el.muted = isMuted
-  }, [volume, isMuted, src, audioRef])
-
-  useEffect(() => {
-    if (playRequestId === handledPlayRequestIdRef.current) return
-    if (!src || !audioRef.current) return
-    handledPlayRequestIdRef.current = playRequestId
-    const isSameSrc = lastSrcRef.current === src
-    lastSrcRef.current = src
-    if (isSameSrc && !audioRef.current.paused) return
-    if (isSameSrc && status === 'offline') {
-      retry()
-      return
-    }
-    play()
-  }, [playRequestId, src, audioRef, play, retry, status])
-
-  function toggleMute() {
-    setIsMuted((prev) => !prev)
-  }
-
-  function handleVolumeChange(nextVolume: number) {
-    setVolume(nextVolume)
-    if (nextVolume > 0 && isMuted) {
-      setIsMuted(false)
-    }
-  }
 
   if (!currentStation) return null
 
@@ -167,7 +101,7 @@ export function Player() {
       max={1}
       step={0.01}
       value={volume}
-      onChange={(e) => handleVolumeChange(Number(e.target.value))}
+      onChange={(e) => setVolume(Number(e.target.value))}
       aria-label="Volume"
       className={`player-volume cursor-pointer appearance-none rounded-full ${extraClassName}`}
       style={{ ['--_fill' as string]: volumeFill }}
@@ -232,8 +166,6 @@ export function Player() {
             </div>
           </div>
         )}
-
-        {src && <audio ref={audioRef} src={src} preload="none" {...audioProps} />}
 
         <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">

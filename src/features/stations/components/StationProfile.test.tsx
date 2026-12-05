@@ -220,7 +220,15 @@ describe('StationProfile', () => {
       setActiveStreamState(mainStation.id, 'online')
     })
     expect(container.textContent).toContain('Online · Now playing')
-    expect(container.textContent).toContain('Now playing')
+    const pauseButton = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Pause'),
+    ) as HTMLButtonElement | undefined
+    expect(pauseButton).toBeDefined()
+    expect(pauseButton?.getAttribute('aria-pressed')).toBe('true')
+    act(() => {
+      pauseButton?.click()
+    })
+    expect(onPlayStation).toHaveBeenCalledWith(mainStation)
 
     act(() => {
       setActiveStreamState(mainStation.id, 'offline', 'timeout')

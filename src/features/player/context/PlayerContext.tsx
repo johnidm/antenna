@@ -1,9 +1,24 @@
-import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { recordStationPlayed } from '@/features/history/historyStore'
+import { useAudio } from '@/features/player/hooks/useAudio'
+import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
-import { isStationMarkedOffline } from '@/features/player/streamStatusStore'
+import {
+  isStationMarkedOffline,
+  type StreamFailureReason,
+  type StreamStatus,
+  setActiveStreamState,
+} from '@/features/player/streamStatusStore'
 import { fetchRandomStation, fetchStations } from '@/server/functions/stations.fn'
 
 const MAX_CONTINUATION_PAGES = 3
@@ -41,8 +56,22 @@ export type PlayerQueueMeta = {
 type PlayerContextValue = {
   currentStation: Station | null
   playRequestId: number
+  status: StreamStatus
+  failureReason: StreamFailureReason | null
+  isPlaying: boolean
+  isBuffering: boolean
+  error: string | null
+  volume: number
+  isMuted: boolean
   setCurrentStation: (station: Station | null) => void
   playStation: (station: Station) => void
+  playOrPause: (station: Station, beforePlay?: () => void) => void
+  play: () => void
+  retry: () => void
+  pause: () => void
+  togglePlay: () => void
+  setVolume: (volume: number) => void
+  toggleMute: () => void
   playRandom: (filters?: { country?: string; tag?: string }) => Promise<void>
   setQueue: (playableStations: Station[], meta: PlayerQueueMeta) => void
   playPrev: () => void
@@ -68,10 +97,41 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queueMeta, setQueueMeta] = useState<PlayerQueueMeta>(EMPTY_META)
   const [loading, setLoading] = useState(false)
   const [randomLoading, setRandomLoading] = useState(false)
+  const [isMuted, setIsMuted] = useState(false)
+  const [volume, setVolumeState] = useState(0.8)
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
+  const handledPlayRequestIdRef = useRef(0)
+  const lastSrcRef = useRef<string | null>(null)
   const { offlineStationIds } = useStreamStatusSnapshot()
+
+  const src = currentStation?.streamUrl ?? null
+
+  const {
+    audioRef,
+    status,
+    failureReason,
+    isPlaying,
+    isBuffering,
+    error,
+    play,
+    retry,
+    pause,
+    togglePlay,
+    audioProps,
+  } = useAudio({ src })
+
+  const toggleMute = useCallback(() => {
+    setIsMuted((prev) => !prev)
+  }, [])
+
+  const setVolume = useCallback((nextVolume: number) => {
+    setVolumeState(nextVolume)
+    if (nextVolume > 0) {
+      setIsMuted(false)
+    }
+  }, [])
 
   const currentIndex = currentStation
     ? queue.findIndex((station) => station.id === currentStation.id)
@@ -105,6 +165,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       requestPlay(station)
     },
     [requestPlay],
+  )
+
+  const playOrPause = useCallback(
+    (station: Station, beforePlay?: () => void) => {
+      if (currentStation?.id === station.id && (isPlaying || isBuffering)) {
+        pause()
+        return
+      }
+      beforePlay?.()
+      playStation(station)
+    },
+    [currentStation, isPlaying, isBuffering, pause, playStation],
   )
 
   const playRandom = useCallback(
@@ -250,13 +322,67 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [currentIndex, currentStation, loading, queue, queueMeta, requestPlay])
 
+  useEffect(() => {
+    setActiveStreamState(currentStation?.id ?? null, status, failureReason)
+  }, [currentStation?.id, status, failureReason])
+
+  useMediaSession({
+    station: currentStation,
+    isPlaying,
+    canPrev: !loading && !atStart,
+    canNext: !loading && !atEnd,
+    onPlay: play,
+    onPause: pause,
+    onPrev: playPrev,
+    onNext: () => {
+      void playNext()
+    },
+  })
+
+  // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
+  useEffect(() => {
+    if (!src) return
+    const el = audioRef.current
+    if (!el) return
+    el.volume = volume
+    el.muted = isMuted
+  }, [volume, isMuted, src, audioRef])
+
+  useEffect(() => {
+    if (playRequestId === handledPlayRequestIdRef.current) return
+    if (!src || !audioRef.current) return
+    handledPlayRequestIdRef.current = playRequestId
+    const isSameSrc = lastSrcRef.current === src
+    lastSrcRef.current = src
+    if (isSameSrc && !audioRef.current.paused) return
+    if (isSameSrc && status === 'offline') {
+      retry()
+      return
+    }
+    play()
+  }, [playRequestId, src, audioRef, play, retry, status])
+
   return (
     <PlayerContext.Provider
       value={{
         currentStation,
         playRequestId,
+        status,
+        failureReason,
+        isPlaying,
+        isBuffering,
+        error,
+        volume,
+        isMuted,
         setCurrentStation,
         playStation,
+        playOrPause,
+        play,
+        retry,
+        pause,
+        togglePlay,
+        setVolume,
+        toggleMute,
         playRandom,
         setQueue,
         playPrev,
@@ -269,6 +395,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         atEnd,
       }}
     >
+      {src && <audio ref={audioRef} src={src} preload="none" {...audioProps} />}
       {children}
     </PlayerContext.Provider>
   )

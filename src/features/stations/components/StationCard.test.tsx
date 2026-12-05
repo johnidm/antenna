@@ -103,7 +103,7 @@ describe('StationCard', () => {
     ) as HTMLButtonElement | null
     expect(playButton).not.toBeNull()
     expect(playButton?.closest('a')).toBeNull()
-    expect(playButton?.getAttribute('aria-pressed')).toBeNull()
+    expect(playButton?.getAttribute('aria-pressed')).toBe('false')
 
     act(() => {
       playButton?.click()
@@ -168,12 +168,26 @@ describe('StationCard', () => {
       setActiveStreamState(playableStation.id, 'buffering')
     })
     expect(container.textContent).toContain('Buffering')
+    const bufferingButton = container.querySelector(
+      'button[aria-label="Pause Antenne Wiesbaden"]',
+    ) as HTMLButtonElement | null
+    expect(bufferingButton).not.toBeNull()
+    expect(bufferingButton?.getAttribute('aria-pressed')).toBe('true')
 
     act(() => {
       setActiveStreamState(playableStation.id, 'online')
     })
     expect(container.textContent).toContain('Online')
     expect(container.querySelector('.player-eq')).not.toBeNull()
+    const pauseButton = container.querySelector(
+      'button[aria-label="Pause Antenne Wiesbaden"]',
+    ) as HTMLButtonElement | null
+    expect(pauseButton).not.toBeNull()
+    expect(pauseButton?.getAttribute('aria-pressed')).toBe('true')
+    act(() => {
+      pauseButton?.click()
+    })
+    expect(onSelect).toHaveBeenCalledWith(playableStation)
 
     act(() => {
       setActiveStreamState(playableStation.id, 'offline', 'timeout')

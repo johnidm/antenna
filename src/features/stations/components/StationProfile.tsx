@@ -5,8 +5,8 @@ import {
   ExternalLink,
   Heart,
   Loader2,
+  Pause,
   Play,
-  Radio,
   RotateCw,
   Share2,
   WifiOff,
@@ -148,6 +148,7 @@ export function StationProfile({
                 type="button"
                 onClick={() => onPlayStation(station)}
                 disabled={!isPlayable}
+                aria-pressed={isOnline || isBuffering}
                 className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10"
               >
                 {!isPlayable ? (
@@ -157,8 +158,8 @@ export function StationProfile({
                   </>
                 ) : isOnline ? (
                   <>
-                    <Radio className="h-4 w-4" aria-hidden="true" />
-                    Now playing
+                    <Pause className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+                    Pause
                   </>
                 ) : isBuffering ? (
                   <>

@@ -85,7 +85,7 @@ export const Route = createFileRoute('/stations/$stationId')({
 function StationProfilePage() {
   const result = Route.useLoaderData()
   const router = useRouter()
-  const { currentStation, playStation, setQueue } = usePlayer()
+  const { currentStation, playOrPause, setQueue } = usePlayer()
 
   if (!result.ok) {
     return (
@@ -107,8 +107,9 @@ function StationProfilePage() {
   }
 
   const handlePlayStation = (selected: Station) => {
-    setQueue([result.station, ...result.relatedStations], { hasMore: false })
-    playStation(selected)
+    playOrPause(selected, () => {
+      setQueue([result.station, ...result.relatedStations], { hasMore: false })
+    })
   }
 
   return (
