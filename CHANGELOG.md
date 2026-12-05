@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.11](https://github.com/johnidm/antenna/compare/antenna-v0.1.10...antenna-v0.1.11) (2026-12-05)
+
+
+### Features
+
+* **player:** polish playing state visuals and mobile volume control ([3e93c91](https://github.com/johnidm/antenna/commit/3e93c91171a6f0325fe47a75801efe67e977bdab))
+* **player:** polish playing state visuals and mobile volume control ([161020c](https://github.com/johnidm/antenna/commit/161020cfcf6572283e7b1b85a442b16f0797bb1a))
+
+
+### Bug Fixes
+
+* **mobile:** improve touch targets and navigation on small screens ([2fa5478](https://github.com/johnidm/antenna/commit/2fa54783766e399495b94cffb78b40c1424c691b))
+* **mobile:** improve touch targets and navigation on small screens ([0586371](https://github.com/johnidm/antenna/commit/05863718e84305951ceb772119a386467d37fb26))
+
 ## [0.1.10](https://github.com/johnidm/antenna/compare/antenna-v0.1.9...antenna-v0.1.10) (2026-12-04)
 
 
