@@ -18,6 +18,7 @@ import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { useAudio } from '@/features/player/hooks/useAudio'
+import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
 
@@ -32,8 +33,23 @@ export function Player() {
 
   const src = currentStation?.streamUrl ?? null
 
-  const { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps } = useAudio({
-    src,
+  const { audioRef, isPlaying, isBuffering, error, play, pause, togglePlay, audioProps } = useAudio(
+    {
+      src,
+    },
+  )
+
+  useMediaSession({
+    station: currentStation,
+    isPlaying,
+    canPrev: !loading && !atStart,
+    canNext: !loading && !atEnd,
+    onPlay: play,
+    onPause: pause,
+    onPrev: playPrev,
+    onNext: () => {
+      void playNext()
+    },
   })
 
   // Sync volume & mute whenever values change OR when <audio> first mounts with a new src
@@ -100,7 +116,7 @@ export function Player() {
   )
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 sm:px-4 sm:pb-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:pb-4">
       <section
         className="player-shell pointer-events-auto relative mx-auto w-full max-w-7xl overflow-hidden rounded-2xl border border-border"
         aria-label="Audio player"

@@ -10,6 +10,7 @@ type UseAudioReturn = {
   isBuffering: boolean
   error: string | null
   play: () => void
+  pause: () => void
   togglePlay: () => void
   audioProps: {
     onPlaying: () => void
@@ -37,17 +38,23 @@ export function useAudio({ src }: UseAudioOptions): UseAudioReturn {
     })
   }, [])
 
+  const pause = useCallback(() => {
+    const el = audioRef.current
+    if (!el) return
+    el.pause()
+    setIsPlaying(false)
+    setIsBuffering(false)
+  }, [])
+
   const togglePlay = useCallback(() => {
     const el = audioRef.current
     if (!el) return
     if (el.paused) {
       play()
     } else {
-      el.pause()
-      setIsPlaying(false)
-      setIsBuffering(false)
+      pause()
     }
-  }, [play])
+  }, [play, pause])
 
   useEffect(() => {
     setIsPlaying(false)
@@ -80,5 +87,5 @@ export function useAudio({ src }: UseAudioOptions): UseAudioReturn {
     },
   }
 
-  return { audioRef, isPlaying, isBuffering, error, play, togglePlay, audioProps }
+  return { audioRef, isPlaying, isBuffering, error, play, pause, togglePlay, audioProps }
 }
