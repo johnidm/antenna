@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Heart,
   Loader2,
+  Music,
   Pause,
   Play,
   RotateCw,
@@ -16,6 +17,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react'
+import { formatNowPlaying } from '@/domain/nowPlaying'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { usePlayer } from '@/features/player/context/PlayerContext'
@@ -26,6 +28,7 @@ import { useShareStation } from '@/features/stations/useShareStation'
 export function Player() {
   const {
     currentStation,
+    nowPlaying,
     status,
     failureReason,
     isPlaying,
@@ -195,9 +198,19 @@ export function Player() {
                 {title}
               </Link>
               <div className="mt-1 flex items-center gap-2">
-                <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
-                  {subtitle}
-                </p>
+                {isPlaying && nowPlaying ? (
+                  <p
+                    className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] tracking-wide text-fg sm:text-xs"
+                    title={nowPlaying.raw}
+                  >
+                    <Music className="h-3 w-3 shrink-0 text-fg-muted" aria-hidden="true" />
+                    <span className="truncate">{formatNowPlaying(nowPlaying)}</span>
+                  </p>
+                ) : (
+                  <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
+                    {subtitle}
+                  </p>
+                )}
                 <span
                   aria-hidden="true"
                   className="hidden h-1 w-1 shrink-0 rounded-full bg-border sm:inline-block"

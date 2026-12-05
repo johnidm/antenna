@@ -301,4 +301,72 @@ describe('useMediaSession', () => {
       })
     }).not.toThrow()
   })
+
+  it('uses nowPlaying track title, artist, and station album when available and falls back when cleared', () => {
+    const callbacks = {
+      onPlay: vi.fn(),
+      onPause: vi.fn(),
+      onPrev: vi.fn(),
+      onNext: vi.fn(),
+    }
+
+    act(() => {
+      root.render(
+        <Harness
+          station={sampleStation}
+          nowPlaying={{
+            raw: 'Miles Davis - So What',
+            artist: 'Miles Davis',
+            title: 'So What',
+          }}
+          isPlaying={true}
+          canPrev={true}
+          canNext={true}
+          {...callbacks}
+        />,
+      )
+    })
+
+    expect(mockSession.metadata?.title).toBe('So What')
+    expect(mockSession.metadata?.artist).toBe('Miles Davis')
+    expect(mockSession.metadata?.album).toBe('Nova FM')
+
+    act(() => {
+      root.render(
+        <Harness
+          station={sampleStation}
+          nowPlaying={{
+            raw: 'Morning Jazz Session',
+            artist: null,
+            title: 'Morning Jazz Session',
+          }}
+          isPlaying={true}
+          canPrev={true}
+          canNext={true}
+          {...callbacks}
+        />,
+      )
+    })
+
+    expect(mockSession.metadata?.title).toBe('Morning Jazz Session')
+    expect(mockSession.metadata?.artist).toBe('Nova FM')
+    expect(mockSession.metadata?.album).toBe('Antenna')
+
+    act(() => {
+      root.render(
+        <Harness
+          station={sampleStation}
+          nowPlaying={null}
+          isPlaying={true}
+          canPrev={true}
+          canNext={true}
+          {...callbacks}
+        />,
+      )
+    })
+
+    expect(mockSession.metadata?.title).toBe('Nova FM')
+    expect(mockSession.metadata?.artist).toBe('Brazil')
+    expect(mockSession.metadata?.album).toBe('Antenna')
+  })
 })

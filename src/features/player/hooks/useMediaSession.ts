@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { NowPlaying } from '@/domain/nowPlaying'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 
 const ANTENNA_FALLBACK_ARTWORK: MediaImage[] = [
@@ -55,6 +56,7 @@ function getMediaSession(): MediaSession | null {
 
 type UseMediaSessionOptions = {
   station: Station | null
+  nowPlaying?: NowPlaying | null
   isPlaying: boolean
   canPrev: boolean
   canNext: boolean
@@ -66,6 +68,7 @@ type UseMediaSessionOptions = {
 
 export function useMediaSession({
   station,
+  nowPlaying = null,
   isPlaying,
   canPrev,
   canNext,
@@ -81,6 +84,8 @@ export function useMediaSession({
   const stationName = station?.name ?? null
   const stationCountry = station?.country ?? null
   const stationLogoUrl = station?.logoUrl ?? null
+  const trackTitle = nowPlaying?.title ?? null
+  const trackArtist = nowPlaying?.artist ?? null
 
   useEffect(() => {
     const mediaSession = getMediaSession()
@@ -92,14 +97,20 @@ export function useMediaSession({
     }
 
     if (typeof MediaMetadata !== 'undefined') {
+      const title = trackTitle ?? stationName
+      const artist = trackTitle
+        ? (trackArtist ?? stationName)
+        : stationCountry?.trim() || 'Live Radio'
+      const album = trackTitle && trackArtist ? stationName : 'Antenna'
+
       mediaSession.metadata = new MediaMetadata({
-        title: stationName,
-        artist: stationCountry?.trim() || 'Live Radio',
-        album: 'Antenna',
+        title,
+        artist,
+        album,
         artwork: buildMediaArtwork(stationLogoUrl),
       })
     }
-  }, [stationName, stationCountry, stationLogoUrl])
+  }, [stationName, stationCountry, stationLogoUrl, trackTitle, trackArtist])
 
   useEffect(() => {
     const mediaSession = getMediaSession()

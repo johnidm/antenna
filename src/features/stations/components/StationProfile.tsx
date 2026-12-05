@@ -5,12 +5,14 @@ import {
   ExternalLink,
   Heart,
   Loader2,
+  Music,
   Pause,
   Play,
   RotateCw,
   Share2,
   WifiOff,
 } from 'lucide-react'
+import { formatNowPlaying, type NowPlaying } from '@/domain/nowPlaying'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
@@ -23,6 +25,7 @@ type StationProfileProps = {
   station: Station
   relatedStations: Station[]
   currentStationId: string | null
+  nowPlaying?: NowPlaying | null
   onPlayStation: (station: Station) => void
 }
 
@@ -47,6 +50,7 @@ export function StationProfile({
   station,
   relatedStations,
   currentStationId,
+  nowPlaying = null,
   onPlayStation,
 }: StationProfileProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
@@ -142,6 +146,16 @@ export function StationProfile({
             </h1>
 
             {subtitle && <p className="mt-2 font-mono text-sm text-fg-muted">{subtitle}</p>}
+
+            {isOnline && nowPlaying && (
+              <p
+                className="mt-2.5 inline-flex max-w-full items-center gap-2 rounded-sm border border-border bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg"
+                title={nowPlaying.raw}
+              >
+                <Music className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+                <span className="truncate">{formatNowPlaying(nowPlaying)}</span>
+              </p>
+            )}
 
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <button

@@ -7,11 +7,13 @@ import {
   useRef,
   useState,
 } from 'react'
+import type { NowPlaying } from '@/domain/nowPlaying'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { recordStationPlayed } from '@/features/history/historyStore'
 import { useAudio } from '@/features/player/hooks/useAudio'
 import { useMediaSession } from '@/features/player/hooks/useMediaSession'
+import { useNowPlaying } from '@/features/player/hooks/useNowPlaying'
 import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
 import {
   isStationMarkedOffline,
@@ -55,6 +57,7 @@ export type PlayerQueueMeta = {
 
 type PlayerContextValue = {
   currentStation: Station | null
+  nowPlaying: NowPlaying | null
   playRequestId: number
   status: StreamStatus
   failureReason: StreamFailureReason | null
@@ -326,8 +329,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setActiveStreamState(currentStation?.id ?? null, status, failureReason)
   }, [currentStation?.id, status, failureReason])
 
+  const nowPlaying = useNowPlaying({
+    stationId: currentStation?.id ?? null,
+    isPlaying,
+  })
+
   useMediaSession({
     station: currentStation,
+    nowPlaying,
     isPlaying,
     canPrev: !loading && !atStart,
     canNext: !loading && !atEnd,
@@ -366,6 +375,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     <PlayerContext.Provider
       value={{
         currentStation,
+        nowPlaying,
         playRequestId,
         status,
         failureReason,
