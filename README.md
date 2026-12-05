@@ -209,3 +209,48 @@ curl "http://localhost:3000/api/radio/stations?country=Germany&sortBy=name&order
 # Filter by tag
 curl "http://localhost:3000/api/radio/stations?tag=jazz"
 ```
+
+### `GET /api/radio/random`
+
+Returns a single randomly selected playable radio station (`streamUrl` is non-null). Responses include `Access-Control-Allow-Origin: *` and `Cache-Control: no-store`.
+
+#### Query Parameters
+
+| Parameter  | Type   | Default | Description |
+|------------|--------|---------|-------------|
+| `country`  | string | —       | Filter by exact country name |
+| `language` | string | —       | Filter by exact language |
+| `tag`      | string | —       | Filter stations that contain this tag |
+
+#### Response
+
+```json
+{
+  "data": {
+    "id": "018edc4f-...",
+    "name": "Arrow Classic Rock",
+    "country": "The Netherlands",
+    "countryCode": "NL",
+    "language": "dutch",
+    "streamUrl": "http://...",
+    "homepageUrl": "https://...",
+    "logoUrl": "https://...",
+    "tags": ["classic rock", "rock"]
+  }
+}
+```
+
+Errors return JSON (`{ "error": "..." }`) with HTTP `404` when no active playable station matches the requested filters (or the catalog is empty), or `500` on unexpected server failures.
+
+#### Examples
+
+```bash
+# Any random playable station
+curl "http://localhost:3000/api/radio/random"
+
+# Random jazz station
+curl "http://localhost:3000/api/radio/random?tag=jazz"
+
+# Random station from Brazil
+curl "http://localhost:3000/api/radio/random?country=Brazil"
+```

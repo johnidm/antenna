@@ -6,6 +6,7 @@ import { closeDb, setDbForTesting } from '@/server/db'
 import {
   countStations,
   getCountryNameByCode,
+  getRandomStation,
   getRandomStations,
   getRelatedStations,
   getStationById,
@@ -515,6 +516,9 @@ describe('stations repository (SQLite)', () => {
       const random = await getRandomStations(10)
       expect(random.map((s) => s.id)).toEqual(['st-active'])
 
+      await expect(getRandomStation({ tag: 'rock' })).resolves.toMatchObject({ id: 'st-active' })
+      await expect(getRandomStation({ country: 'Atlantis' })).resolves.toBeNull()
+
       const paginated = await getStationsPaginated({
         pageSize: 10,
         sortBy: 'name',
@@ -531,6 +535,77 @@ describe('stations repository (SQLite)', () => {
           order: 'asc',
         }),
       ).rejects.toBeInstanceOf(InvalidCursorError)
+    })
+  })
+
+  describe('getRandomStation', () => {
+    it('returns an active playable station when called with no filters and null on empty/unplayable catalog', async () => {
+      seedInMemoryDb([])
+      await expect(getRandomStation()).resolves.toBeNull()
+
+      seedInMemoryDb([
+        makeStation('st-null', 'No Stream', { streamUrl: null }),
+        makeStation('st-del', 'Deleted', { deletedAt: '2026-12-03T00:00:00.000Z' }),
+      ])
+      await expect(getRandomStation()).resolves.toBeNull()
+
+      seedInMemoryDb([
+        makeStation('st-null', 'No Stream', { streamUrl: null }),
+        makeStation('st-ok', 'Playable FM'),
+      ])
+      await expect(getRandomStation()).resolves.toMatchObject({
+        id: 'st-ok',
+        streamUrl: 'https://stream.example.com/st-ok',
+      })
+    })
+
+    it('filters by exact country, language, and tag individually and in combination', async () => {
+      seedInMemoryDb([
+        makeStation('st-br-rock', 'Rock Brasil', {
+          country: 'Brazil',
+          language: 'portuguese',
+          tags: ['rock', 'indie'],
+        }),
+        makeStation('st-br-jazz', 'Jazz Brasil', {
+          country: 'Brazil',
+          language: 'portuguese',
+          tags: ['jazz'],
+        }),
+        makeStation('st-jp-jazz', 'Tokyo Jazz', {
+          country: 'Japan',
+          language: 'japanese',
+          tags: ['jazz'],
+        }),
+        makeStation('st-jp-null', 'Tokyo Silent', {
+          country: 'Japan',
+          language: 'japanese',
+          tags: ['jazz'],
+          streamUrl: null,
+        }),
+        makeStation('st-jp-del', 'Tokyo Deleted', {
+          country: 'Japan',
+          language: 'japanese',
+          tags: ['ambient'],
+          deletedAt: '2026-12-03T00:00:00.000Z',
+        }),
+      ])
+
+      await expect(getRandomStation({ country: 'Japan' })).resolves.toMatchObject({
+        id: 'st-jp-jazz',
+      })
+      await expect(getRandomStation({ language: 'japanese' })).resolves.toMatchObject({
+        id: 'st-jp-jazz',
+      })
+      await expect(getRandomStation({ tag: 'indie' })).resolves.toMatchObject({
+        id: 'st-br-rock',
+      })
+      await expect(
+        getRandomStation({ country: 'Brazil', language: 'portuguese', tag: 'jazz' }),
+      ).resolves.toMatchObject({
+        id: 'st-br-jazz',
+      })
+      await expect(getRandomStation({ country: 'Japan', tag: 'rock' })).resolves.toBeNull()
+      await expect(getRandomStation({ tag: 'ambient' })).resolves.toBeNull()
     })
   })
 })

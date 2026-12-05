@@ -17,7 +17,7 @@ import {
   parseSortField,
   type Station,
 } from '@/domain/station'
-import { listStationsForApi } from '@/server/services/stations.service'
+import { getRandomStationForApi, listStationsForApi } from '@/server/services/stations.service'
 
 const PUBLIC_CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +26,11 @@ const PUBLIC_CORS_HEADERS = {
 const SUCCESS_HEADERS = {
   ...PUBLIC_CORS_HEADERS,
   'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+} as const
+
+const NO_STORE_HEADERS = {
+  ...PUBLIC_CORS_HEADERS,
+  'Cache-Control': 'no-store',
 } as const
 
 export async function handleGetStationsRequest(url: URL): Promise<Response> {
@@ -117,4 +122,32 @@ export async function handleGetStationsRequest(url: URL): Promise<Response> {
   }
 
   return Response.json(response, { headers: SUCCESS_HEADERS })
+}
+
+export async function handleGetRandomStationRequest(url: URL): Promise<Response> {
+  const sp = url.searchParams
+
+  const country = normalizeOptionalText(sp.get('country'), MAX_FILTER_LENGTH)
+  const language = normalizeOptionalText(sp.get('language'), MAX_FILTER_LENGTH)
+  const tag = normalizeOptionalText(sp.get('tag'), MAX_FILTER_LENGTH)
+
+  let station: Station | null
+  try {
+    station = await getRandomStationForApi({ country, language, tag })
+  } catch (error) {
+    console.error('[GET /api/radio/random] Failed to load random station:', error)
+    return Response.json(
+      { error: 'Internal server error' },
+      { status: 500, headers: PUBLIC_CORS_HEADERS },
+    )
+  }
+
+  if (!station) {
+    return Response.json(
+      { error: 'No matching station found' },
+      { status: 404, headers: NO_STORE_HEADERS },
+    )
+  }
+
+  return Response.json({ data: station }, { headers: NO_STORE_HEADERS })
 }

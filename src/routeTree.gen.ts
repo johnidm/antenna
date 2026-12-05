@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as StationsStationIdRouteImport } from './routes/stations/$stationId'
+import { Route as ApiRadioRandomRouteImport } from './routes/api/radio/random'
 import { Route as ApiRadioStationsRouteImport } from './routes/api/radio/stations'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const StationsStationIdRoute = StationsStationIdRouteImport.update({
   path: '/stations/$stationId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRadioRandomRoute = ApiRadioRandomRouteImport.update({
+  id: '/api/radio/random',
+  path: '/api/radio/random',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRadioStationsRoute = ApiRadioStationsRouteImport.update({
   id: '/api/radio/stations',
   path: '/api/radio/stations',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
 }
 export interface FileRoutesById {
@@ -52,21 +60,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/stations/$stationId' | '/api/radio/stations'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/stations/$stationId'
+    | '/api/radio/random'
+    | '/api/radio/stations'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/stations/$stationId' | '/api/radio/stations'
+  to:
+    | '/'
+    | '/about'
+    | '/stations/$stationId'
+    | '/api/radio/random'
+    | '/api/radio/stations'
   id:
-    '__root__' | '/' | '/about' | '/stations/$stationId' | '/api/radio/stations'
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/stations/$stationId'
+    | '/api/radio/random'
+    | '/api/radio/stations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   StationsStationIdRoute: typeof StationsStationIdRoute
+  ApiRadioRandomRoute: typeof ApiRadioRandomRoute
   ApiRadioStationsRoute: typeof ApiRadioStationsRoute
 }
 
@@ -93,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StationsStationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/radio/random': {
+      id: '/api/radio/random'
+      path: '/api/radio/random'
+      fullPath: '/api/radio/random'
+      preLoaderRoute: typeof ApiRadioRandomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/radio/stations': {
       id: '/api/radio/stations'
       path: '/api/radio/stations'
@@ -107,6 +139,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   StationsStationIdRoute: StationsStationIdRoute,
+  ApiRadioRandomRoute: ApiRadioRandomRoute,
   ApiRadioStationsRoute: ApiRadioStationsRoute,
 }
 export const routeTree = rootRouteImport

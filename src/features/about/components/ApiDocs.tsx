@@ -124,7 +124,7 @@ export function ApiDocs() {
         <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
         Examples
       </h3>
-      <pre className="overflow-x-auto rounded-md border border-border bg-surface p-4 font-mono text-xs leading-relaxed text-fg-muted">
+      <pre className="mb-10 overflow-x-auto rounded-md border border-border bg-surface p-4 font-mono text-xs leading-relaxed text-fg-muted">
         {`# First page, 10 results sorted by name
 curl "https://antenna.show/api/radio/stations?pageSize=10"
 
@@ -139,6 +139,92 @@ curl "https://antenna.show/api/radio/stations?country=Germany&sortBy=name&order=
 
 # Filter by tag
 curl "https://antenna.show/api/radio/stations?tag=jazz"`}
+      </pre>
+
+      {/* Random station endpoint */}
+      <div className="mb-3 flex items-center gap-3 rounded-md border border-border bg-surface px-4 py-3">
+        <span className="shrink-0 rounded-sm bg-fg px-2 py-0.5 font-mono text-[11px] font-semibold text-bg">
+          GET
+        </span>
+        <code className="font-mono text-sm text-fg">/api/radio/random</code>
+      </div>
+      <p className="mb-6 text-sm leading-relaxed text-fg-muted">
+        Returns a single randomly selected playable radio station. Responses are never cached (
+        <code className="font-mono text-xs text-fg">Cache-Control: no-store</code>) and return HTTP{' '}
+        <code className="font-mono text-xs text-fg">404</code> if no playable station matches the
+        filters.
+      </p>
+
+      <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest">
+        <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+        Query Parameters
+      </h3>
+      <div className="mb-6 overflow-x-auto rounded-md border border-border">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-border bg-surface-2">
+            <tr>
+              {['Parameter', 'Type', 'Default', 'Description'].map((h) => (
+                <th
+                  key={h}
+                  className="px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border bg-surface">
+            {[
+              ['country', 'string', '—', 'Filter by exact country name'],
+              ['language', 'string', '—', 'Filter by exact language'],
+              ['tag', 'string', '—', 'Filter stations that contain this tag'],
+            ].map(([param, type, def, desc]) => (
+              <tr key={param}>
+                <td className="px-4 py-3">
+                  <code className="font-mono text-xs text-fg">{param}</code>
+                </td>
+                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{type}</td>
+                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{def}</td>
+                <td className="px-4 py-3 text-xs text-fg-muted">{desc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest">
+        <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+        Response
+      </h3>
+      <pre className="mb-6 overflow-x-auto rounded-md border border-border bg-surface p-4 font-mono text-xs leading-relaxed text-fg-muted">
+        {`{
+  "data": {
+    "id": "018edc4f-...",
+    "name": "Arrow Classic Rock",
+    "country": "The Netherlands",
+    "countryCode": "NL",
+    "language": "dutch",
+    "streamUrl": "http://...",
+    "homepageUrl": "https://...",
+    "logoUrl": "https://...",
+    "tags": ["classic rock", "rock"]
+  }
+}`}
+      </pre>
+
+      <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest">
+        <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+        Examples
+      </h3>
+      <pre className="overflow-x-auto rounded-md border border-border bg-surface p-4 font-mono text-xs leading-relaxed text-fg-muted">
+        {`# Any random playable station
+curl "https://antenna.show/api/radio/random"
+
+# Random jazz station
+curl "https://antenna.show/api/radio/random?tag=jazz"
+
+# Random station from Brazil
+curl "https://antenna.show/api/radio/random?country=Brazil"`}
       </pre>
     </section>
   )

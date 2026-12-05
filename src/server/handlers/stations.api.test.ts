@@ -1,16 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { listStationsForApiMock } = vi.hoisted(() => ({
+const { getRandomStationForApiMock, listStationsForApiMock } = vi.hoisted(() => ({
+  getRandomStationForApiMock: vi.fn(),
   listStationsForApiMock: vi.fn(),
 }))
 
 vi.mock('@/server/services/stations.service', () => ({
+  getRandomStationForApi: getRandomStationForApiMock,
   listStationsForApi: listStationsForApiMock,
 }))
 
 import { encodeCursor, InvalidCursorError } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
-import { handleGetStationsRequest } from '@/server/handlers/stations.api'
+import {
+  handleGetRandomStationRequest,
+  handleGetStationsRequest,
+} from '@/server/handlers/stations.api'
 
 function makeStation(id: string, name: string): Station {
   return {
@@ -144,6 +149,77 @@ describe('GET /api/radio/stations handler', () => {
     const res = await handleGetStationsRequest(new URL('https://antenna.show/api/radio/stations'))
 
     expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: 'Internal server error' })
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
+    consoleErrorSpy.mockRestore()
+  })
+})
+
+describe('GET /api/radio/random handler', () => {
+  beforeEach(() => {
+    getRandomStationForApiMock.mockReset()
+  })
+
+  it('returns a single random station wrapped in { data } with CORS and no-store headers', async () => {
+    const station = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000042', 'Surprise FM')
+    getRandomStationForApiMock.mockResolvedValue(station)
+
+    const res = await handleGetRandomStationRequest(
+      new URL('https://antenna.show/api/radio/random'),
+    )
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toEqual({ data: station })
+    expect(getRandomStationForApiMock).toHaveBeenCalledWith({
+      country: undefined,
+      language: undefined,
+      tag: undefined,
+    })
+  })
+
+  it('normalizes and forwards optional country, language, and tag filters and ignores blank values', async () => {
+    const station = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000043', 'Jazz FM')
+    getRandomStationForApiMock.mockResolvedValue(station)
+
+    const res = await handleGetRandomStationRequest(
+      new URL(
+        'https://antenna.show/api/radio/random?country=%20Brazil%20&language=%20%20&tag=%20jazz%20',
+      ),
+    )
+
+    expect(res.status).toBe(200)
+    expect(getRandomStationForApiMock).toHaveBeenCalledWith({
+      country: 'Brazil',
+      language: undefined,
+      tag: 'jazz',
+    })
+  })
+
+  it('returns 404 JSON with CORS and no-store headers when no station matches', async () => {
+    getRandomStationForApiMock.mockResolvedValue(null)
+
+    const res = await handleGetRandomStationRequest(
+      new URL('https://antenna.show/api/radio/random?country=Atlantis'),
+    )
+
+    expect(res.status).toBe(404)
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toEqual({ error: 'No matching station found' })
+  })
+
+  it('returns sanitized 500 JSON with CORS headers when service fails unexpectedly', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getRandomStationForApiMock.mockRejectedValue(new Error('secret sqlite error'))
+
+    const res = await handleGetRandomStationRequest(
+      new URL('https://antenna.show/api/radio/random'),
+    )
+
+    expect(res.status).toBe(500)
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
     expect(await res.json()).toEqual({ error: 'Internal server error' })
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
     consoleErrorSpy.mockRestore()

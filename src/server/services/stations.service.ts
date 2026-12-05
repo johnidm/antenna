@@ -4,12 +4,14 @@ import {
   countStations,
   type GetStationsPaginatedOptions,
   getCountryNameByCode,
+  getRandomStation,
   getRandomStations,
   getRelatedStations,
   getStationById,
   getStationsPaginated,
   listDistinctCountries,
   type PaginatedStationsResult,
+  type RandomStationFilters,
 } from '@/server/repositories/stations.repo'
 
 export type FetchStationsResult =
@@ -141,4 +143,10 @@ export async function listStationsForApi(
   options: GetStationsPaginatedOptions,
 ): Promise<PaginatedStationsResult> {
   return getStationsPaginated(options)
+}
+
+export async function getRandomStationForApi(
+  filters?: RandomStationFilters,
+): Promise<Station | null> {
+  return getRandomStation(filters)
 }
