@@ -6,6 +6,8 @@ import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { filterFavoriteStations } from '@/features/favorites/storage'
 import { useFavorites } from '@/features/favorites/useFavorites'
+import { filterHistoryStations } from '@/features/history/storage'
+import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/context/PlayerContext'
 import { CountryFilterBar } from '@/features/stations/components/CountryFilterBar'
 import { StationGrid } from '@/features/stations/components/StationGrid'
@@ -60,12 +62,14 @@ function StationsPage() {
     country = null,
     tag = null,
     favorites: isFavoritesActive = false,
+    recent: isRecentActive = false,
   } = Route.useSearch()
   const { countries, totalStations, stationsResult, yourCountry } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
   const { currentStation, setCurrentStation, playStation, setQueue } = usePlayer()
   const { favorites } = useFavorites()
+  const { history } = useHistory()
 
   const [paginationState, setPaginationState] = useState<{
     source: typeof stationsResult
@@ -90,29 +94,32 @@ function StationsPage() {
     return extra.length > 0 ? [...base, ...extra] : base
   }, [stationsResult, isCurrentSource, paginationState.extraItems])
 
-  const items = useMemo(
-    () => (isFavoritesActive ? filterFavoriteStations(favorites, q) : serverItems),
-    [isFavoritesActive, favorites, q, serverItems],
-  )
-  const hasMore = isFavoritesActive
+  const isFilteredView = isFavoritesActive || isRecentActive
+
+  const items = useMemo(() => {
+    if (isFavoritesActive) return filterFavoriteStations(favorites, q)
+    if (isRecentActive) return filterHistoryStations(history, q)
+    return serverItems
+  }, [isFavoritesActive, isRecentActive, favorites, history, q, serverItems])
+  const hasMore = isFilteredView
     ? false
     : ((isCurrentSource ? paginationState.extraHasMore : null) ??
       (stationsResult.ok ? stationsResult.hasMore : false))
-  const error = isFavoritesActive
+  const error = isFilteredView
     ? null
     : ((isCurrentSource ? paginationState.loadMoreError : null) ??
       (stationsResult.ok ? null : stationsResult.error))
-  const lastCursorId = isFavoritesActive ? undefined : items[items.length - 1]?.id
+  const lastCursorId = isFilteredView ? undefined : items[items.length - 1]?.id
 
   useEffect(() => {
     setQueue(items, {
-      query: isFavoritesActive ? undefined : q || undefined,
-      country: isFavoritesActive ? undefined : (country ?? undefined),
-      tag: isFavoritesActive ? undefined : (tag ?? undefined),
+      query: isFilteredView ? undefined : q || undefined,
+      country: isFilteredView ? undefined : (country ?? undefined),
+      tag: isFilteredView ? undefined : (tag ?? undefined),
       hasMore,
       lastCursorId,
     })
-  }, [items, isFavoritesActive, q, country, tag, hasMore, lastCursorId, setQueue])
+  }, [items, isFilteredView, q, country, tag, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
     if (preselectedRef.current) return
@@ -136,6 +143,7 @@ function StationsPage() {
         // `q` is exclusive (see parseStationsSearch), so clear it or the filter is dropped.
         q: undefined,
         favorites: undefined,
+        recent: undefined,
         tag: undefined,
         country: nextCountry ?? undefined,
       }),
@@ -151,7 +159,23 @@ function StationsPage() {
         q: undefined,
         country: undefined,
         tag: undefined,
+        recent: undefined,
         favorites: isFavoritesActive ? undefined : true,
+      }),
+    })
+  }
+
+  const handleSelectRecent = () => {
+    requestIdRef.current += 1
+    setLoadingMore(false)
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        q: undefined,
+        country: undefined,
+        tag: undefined,
+        favorites: undefined,
+        recent: isRecentActive ? undefined : true,
       }),
     })
   }
@@ -238,12 +262,14 @@ function StationsPage() {
           countries={countries}
           activeCountry={country}
           isFavoritesActive={isFavoritesActive}
+          isRecentActive={isRecentActive}
           yourCountry={yourCountry}
           onSelectCountry={handleSelectCountry}
           onSelectFavorites={handleSelectFavorites}
+          onSelectRecent={handleSelectRecent}
         />
 
-        {tag && !isFavoritesActive && (
+        {tag && !isFilteredView && (
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
               Tag filter
@@ -266,6 +292,7 @@ function StationsPage() {
         activeCountry={country}
         activeTag={tag}
         isFavoritesView={isFavoritesActive}
+        isRecentView={isRecentActive}
         submittedQuery={q}
         loading={false}
         loadingMore={loadingMore}

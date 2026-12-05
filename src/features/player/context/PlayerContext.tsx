@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
+import { recordStationPlayed } from '@/features/history/historyStore'
 import { fetchStations } from '@/server/functions/stations.fn'
 
 const MAX_CONTINUATION_PAGES = 3
@@ -51,7 +52,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ? queue.length === 0
       : currentIndex >= queue.length - 1 && !queueMeta.hasMore)
 
-  const requestPlay = useCallback(() => {
+  const requestPlay = useCallback((station: Station) => {
+    recordStationPlayed(station)
     setPlayRequestId((prev) => prev + 1)
   }, [])
 
@@ -63,7 +65,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (station: Station) => {
       if (!station.streamUrl) return
       setCurrentStationState(station)
-      requestPlay()
+      requestPlay(station)
     },
     [requestPlay],
   )
@@ -80,7 +82,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const prev = queue[currentIndex - 1]
     if (prev) {
       setCurrentStationState(prev)
-      requestPlay()
+      requestPlay(prev)
     }
   }, [currentIndex, loading, queue, requestPlay])
 
@@ -90,14 +92,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (currentIndex === -1) {
       if (queue.length > 0) {
         setCurrentStationState(queue[0])
-        requestPlay()
+        requestPlay(queue[0])
       }
       return
     }
 
     if (currentIndex < queue.length - 1) {
       setCurrentStationState(queue[currentIndex + 1])
-      requestPlay()
+      requestPlay(queue[currentIndex + 1])
       return
     }
 
@@ -154,7 +156,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (appendedPlayable.length > 0) {
         setQueueState((prev) => [...prev, ...appendedPlayable])
         setCurrentStationState(appendedPlayable[0])
-        requestPlay()
+        requestPlay(appendedPlayable[0])
       }
     } catch (error) {
       if (generation !== queueGenerationRef.current) return

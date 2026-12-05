@@ -12,6 +12,7 @@ vi.mock('@/server/functions/stations.fn', () => ({
   fetchStations: fetchStationsMock,
 }))
 
+import { getHistorySnapshot, syncHistoryFromStorage } from '@/features/history/historyStore'
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
 
 function makeStation(
@@ -45,6 +46,8 @@ describe('PlayerContext filtered queue navigation', () => {
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     fetchStationsMock.mockReset()
+    window.localStorage.clear()
+    syncHistoryFromStorage()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -66,6 +69,61 @@ describe('PlayerContext filtered queue navigation', () => {
       root.unmount()
     })
     container.remove()
+    window.localStorage.clear()
+    syncHistoryFromStorage()
+  })
+
+  it('records every real playback (direct select, prev/next, queue continuation) in history', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+    const s3 = makeStation('st-3', 'Gamma')
+
+    fetchStationsMock.mockResolvedValue({
+      ok: true,
+      items: [s3],
+      hasMore: false,
+      hasPrev: true,
+    })
+
+    act(() => {
+      latestPlayer.setQueue([s1, s2], { hasMore: true, lastCursorId: s2.id })
+    })
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s1])
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    // Already at start of the queue, so playPrev is a no-op here.
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s1])
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s2, s1])
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s3, s2, s1])
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s2, s3, s1])
+  })
+
+  it('does not record history when a station is only silently preselected', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+
+    act(() => {
+      latestPlayer.setCurrentStation(s1)
+    })
+
+    expect(getHistorySnapshot().items).toEqual([])
   })
 
   it('steps Prev/Next strictly through playable stations in the active queue', async () => {
