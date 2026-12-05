@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.13](https://github.com/johnidm/antenna/compare/antenna-v0.1.12...antenna-v0.1.13) (2026-12-05)
+
+
+### Features
+
+* add GET /api/radio/random endpoint ([c5823c7](https://github.com/johnidm/antenna/commit/c5823c7e8c173b3d94d7142e344a86d0a5fe99e8))
+* add GET /api/radio/random endpoint ([d3aa73b](https://github.com/johnidm/antenna/commit/d3aa73b72e6a6cec0dcda992023cc2eb36fed5ce))
+
 ## [0.1.12](https://github.com/johnidm/antenna/compare/antenna-v0.1.11...antenna-v0.1.12) (2026-12-05)
 
 
