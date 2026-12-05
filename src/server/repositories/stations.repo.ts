@@ -20,6 +20,12 @@ import type { Order, SortField, Station } from '@/domain/station'
 import { getDb } from '@/server/db'
 import { radioStation } from '@/server/schema'
 
+export interface RandomStationFilters {
+  country?: string
+  language?: string
+  tag?: string
+}
+
 export interface GetStationsPaginatedOptions {
   pageSize: number
   cursorId?: string
@@ -237,6 +243,29 @@ export async function listDistinctCountries(): Promise<string[]> {
   return rows.map((row) => row.country).filter((country): country is string => country !== null)
 }
 
+function buildCountryLanguageTagClauses(filters: {
+  country?: string
+  language?: string
+  tag?: string
+}): SQL[] {
+  const { country, language, tag } = filters
+  const clauses: SQL[] = []
+
+  if (country !== undefined) {
+    clauses.push(eq(radioStation.country, country))
+  }
+
+  if (language !== undefined) {
+    clauses.push(eq(radioStation.language, language))
+  }
+
+  if (tag !== undefined) {
+    clauses.push(exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value = ${tag})`))
+  }
+
+  return clauses
+}
+
 function shuffleInPlace<T>(items: T[]): T[] {
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -303,6 +332,32 @@ export async function getRandomStations(take = API_DEFAULT_PAGE_SIZE): Promise<S
     .limit(take)
 
   return fallbackRows.map(mapRowToStation)
+}
+
+export async function getRandomStation(
+  filters: RandomStationFilters = {},
+): Promise<Station | null> {
+  const { country, language, tag } = filters
+
+  if (country === undefined && language === undefined && tag === undefined) {
+    const [station] = await getRandomStations(1)
+    return station ?? null
+  }
+
+  const whereClauses: SQL[] = [
+    isNull(radioStation.deletedAt),
+    isNotNull(radioStation.streamUrl),
+    ...buildCountryLanguageTagClauses({ country, language, tag }),
+  ]
+
+  const [row] = await getDb()
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(and(...whereClauses))
+    .orderBy(sql`RANDOM()`)
+    .limit(1)
+
+  return row ? mapRowToStation(row) : null
 }
 
 function buildKeysetCondition(
@@ -402,19 +457,7 @@ export async function getStationsPaginated(
     whereClauses.push(sql`instr(${radioStation.nameLower}, ${queryLower}) > 0`)
   }
 
-  if (country !== undefined) {
-    whereClauses.push(eq(radioStation.country, country))
-  }
-
-  if (language !== undefined) {
-    whereClauses.push(eq(radioStation.language, language))
-  }
-
-  if (tag !== undefined) {
-    whereClauses.push(
-      exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value = ${tag})`),
-    )
-  }
+  whereClauses.push(...buildCountryLanguageTagClauses({ country, language, tag }))
 
   if (cursorRow !== undefined) {
     const keyset = buildKeysetCondition(sortBy, order, isBackwards, cursorRow)

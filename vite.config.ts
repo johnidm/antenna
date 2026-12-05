@@ -15,6 +15,9 @@ const STATIONS_DB_SOURCE = path.resolve(
 
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
+  server: {
+    allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io'],
+  },
   plugins: [
     devtools(),
     nitro({
