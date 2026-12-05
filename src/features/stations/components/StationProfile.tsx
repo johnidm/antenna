@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Check, ExternalLink, Heart, Play, Radio, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { StationCard } from '@/features/stations/components/StationCard'
+import { useShareStation } from '@/features/stations/useShareStation'
 
 type StationProfileProps = {
   station: Station
@@ -37,16 +37,7 @@ export function StationProfile({
   onPlayStation,
 }: StationProfileProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
-  const [copied, setCopied] = useState(false)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-    }
-  }, [])
+  const { copied, share } = useShareStation()
 
   const isPlayable = Boolean(station.streamUrl)
   const isActive = currentStationId === station.id
@@ -55,24 +46,6 @@ export function StationProfile({
   const streamHost = getSafeStreamHost(station.streamUrl)
   const formattedLanguage = formatLanguage(station.language)
   const subtitle = [station.country, formattedLanguage].filter(Boolean).join(' · ')
-
-  const handleCopyLink = async () => {
-    if (typeof window === 'undefined') return
-    const url = window.location.href
-    try {
-      await navigator.clipboard?.writeText(url)
-      setCopied(true)
-      if (copyTimerRef.current !== null) {
-        clearTimeout(copyTimerRef.current)
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopied(false)
-        copyTimerRef.current = null
-      }, 2000)
-    } catch {
-      // Clipboard API unavailable or denied — fail silently
-    }
-  }
 
   return (
     <main>
@@ -177,7 +150,7 @@ export function StationProfile({
               <button
                 type="button"
                 onClick={() => {
-                  void handleCopyLink()
+                  void share(station)
                 }}
                 aria-live="polite"
                 className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-10"

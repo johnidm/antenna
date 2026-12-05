@@ -1,3 +1,4 @@
+import { OG_IMAGE_URL, SITE_URL } from '@/config/meta'
 import {
   API_DEFAULT_PAGE_SIZE,
   clampPageSize,
@@ -130,5 +131,24 @@ export function toSafeHttpUrl(raw: string | null | undefined): string | null {
     return null
   } catch {
     return null
+  }
+}
+
+export function buildStationShareUrl(stationId: string): string {
+  return `${SITE_URL}/stations/${stationId}`
+}
+
+const OG_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif'])
+
+export function resolveOgImageUrl(logoUrl: string | null | undefined): string {
+  const safe = toSafeHttpUrl(logoUrl)
+  if (!safe) return OG_IMAGE_URL
+
+  try {
+    const pathname = new URL(safe).pathname.toLowerCase()
+    const ext = pathname.slice(pathname.lastIndexOf('.'))
+    return OG_IMAGE_EXTENSIONS.has(ext) ? safe : OG_IMAGE_URL
+  } catch {
+    return OG_IMAGE_URL
   }
 }
