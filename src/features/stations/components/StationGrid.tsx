@@ -45,7 +45,7 @@ export function StationGrid({
   return (
     <section>
       {error && !loading && (
-        <div className="mb-4 flex items-center justify-between gap-4 rounded-md border border-border bg-surface p-4">
+        <div className="mb-4 flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-xs text-fg-muted">{error}</p>
           <button
             type="button"
@@ -79,7 +79,7 @@ export function StationGrid({
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="rounded-sm border border-border px-5 py-2 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 items-center rounded-sm border border-border px-5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:h-auto sm:py-2"
           >
             {loadingMore ? 'Loading...' : 'See more'}
           </button>
