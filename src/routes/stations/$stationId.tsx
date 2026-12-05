@@ -27,7 +27,7 @@ export const Route = createFileRoute('/stations/$stationId')({
   head: ({ loaderData }) => {
     if (!loaderData?.ok) {
       return {
-        meta: [{ title: 'Station · Antenna' }],
+        meta: [{ title: 'Station · Antenna' }, { name: 'robots', content: 'noindex' }],
       }
     }
 
@@ -42,14 +42,40 @@ export const Route = createFileRoute('/stations/$stationId')({
       meta: [
         { title },
         { name: 'description', content: description },
+        { name: 'robots', content: 'index, follow' },
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
-        { property: 'og:type', content: 'website' },
+        { property: 'og:type', content: 'music.radio_station' },
         { property: 'og:url', content: url },
         { property: 'og:image', content: image },
+        { property: 'og:site_name', content: 'Antenna' },
+        { name: 'twitter:card', content: 'summary' },
         { name: 'twitter:title', content: title },
         { name: 'twitter:description', content: description },
         { name: 'twitter:image', content: image },
+      ],
+      links: [{ rel: 'canonical', href: url }],
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'RadioStation',
+            name: station.name,
+            url,
+            ...(station.logoUrl ? { image: resolveOgImageUrl(station.logoUrl) } : {}),
+            ...(station.streamUrl
+              ? {
+                  potentialAction: {
+                    '@type': 'ListenAction',
+                    target: station.streamUrl,
+                  },
+                }
+              : {}),
+            ...(station.country ? { areaServed: station.country } : {}),
+            ...(station.language ? { inLanguage: station.language } : {}),
+          }),
+        },
       ],
     }
   },
