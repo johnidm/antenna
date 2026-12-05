@@ -43,6 +43,7 @@ import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
 import { Player } from '@/features/player/components/Player'
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
+import { resetStreamStatusStore } from '@/features/player/streamStatusStore'
 
 const sampleStation: Station = {
   id: 'st-1',
@@ -82,6 +83,7 @@ describe('Player UI behavior', () => {
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
     syncFavoritesFromStorage()
+    resetStreamStatusStore()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -94,6 +96,7 @@ describe('Player UI behavior', () => {
     container.remove()
     window.localStorage.clear()
     syncFavoritesFromStorage()
+    resetStreamStatusStore()
     vi.restoreAllMocks()
   })
 
@@ -138,6 +141,7 @@ describe('Player UI behavior', () => {
 
   it('starts playback on an already-preselected station and retries after a stream error via playStation', () => {
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
     let playerApi: ReturnType<typeof usePlayer> | undefined
 
     act(() => {
@@ -171,7 +175,8 @@ describe('Player UI behavior', () => {
     act(() => {
       audio.dispatchEvent(new Event('error'))
     })
-    expect(container.textContent).toContain('UNAVAILABLE')
+    expect(container.textContent).toContain('OFFLINE')
+    expect(container.textContent).toContain('Stream offline · Stream unavailable')
 
     act(() => {
       playerApi?.playStation(sampleStation)
@@ -317,5 +322,71 @@ describe('Player UI behavior', () => {
     })
     expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
     expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows offline fallback bar with Retry, Next station, and Website actions on stream error', async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.setQueue([sampleStation, secondStation], {
+        hasMore: false,
+        lastCursorId: secondStation.id,
+      })
+      playerApi?.playStation(sampleStation)
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    act(() => {
+      audio.dispatchEvent(new Event('error'))
+    })
+
+    const statusBanner = container.querySelector('[role="status"]')
+    expect(statusBanner).not.toBeNull()
+    expect(statusBanner?.textContent).toContain('Stream offline · Stream unavailable')
+    expect(
+      statusBanner?.querySelector('a[href="https://nova.example.com/"]')?.textContent,
+    ).toContain('Website')
+
+    // Click Retry button in fallback bar -> reloads & plays again
+    const retryBtn = Array.from(statusBanner?.querySelectorAll('button') ?? []).find((btn) =>
+      btn.textContent?.includes('Retry'),
+    )
+    expect(retryBtn).toBeDefined()
+    act(() => {
+      retryBtn?.click()
+    })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(playSpy).toHaveBeenCalledTimes(2)
+
+    // Fail again and click Next station in fallback bar -> advances to secondStation
+    act(() => {
+      audio.dispatchEvent(new Event('error'))
+    })
+    const nextBtn = Array.from(
+      container.querySelector('[role="status"]')?.querySelectorAll('button') ?? [],
+    ).find((btn) => btn.textContent?.includes('Next station'))
+    expect(nextBtn).toBeDefined()
+
+    await act(async () => {
+      nextBtn?.click()
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
   })
 })

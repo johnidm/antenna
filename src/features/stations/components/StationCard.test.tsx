@@ -31,6 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
+import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/streamStatusStore'
 import { StationCard } from '@/features/stations/components/StationCard'
 
 const playableStation: Station = {
@@ -70,6 +71,7 @@ describe('StationCard', () => {
     container.remove()
     window.localStorage.clear()
     syncFavoritesFromStorage()
+    resetStreamStatusStore()
   })
 
   it('links the entire card to the station detail page without inline audio, external links, or playing visual effects', () => {
@@ -149,5 +151,42 @@ describe('StationCard', () => {
     expect(onSelect).not.toHaveBeenCalled()
     expect(favButton?.getAttribute('aria-pressed')).toBe('true')
     expect(favButton?.getAttribute('aria-label')).toBe('Remove Antenne Wiesbaden from favorites')
+  })
+
+  it('reflects live online, buffering, and session-detected offline states with retry action', () => {
+    const onSelect = vi.fn()
+
+    act(() => {
+      root.render(
+        <ul>
+          <StationCard station={playableStation} onSelect={onSelect} />
+        </ul>,
+      )
+    })
+
+    act(() => {
+      setActiveStreamState(playableStation.id, 'buffering')
+    })
+    expect(container.textContent).toContain('Buffering')
+
+    act(() => {
+      setActiveStreamState(playableStation.id, 'online')
+    })
+    expect(container.textContent).toContain('Online')
+    expect(container.querySelector('.player-eq')).not.toBeNull()
+
+    act(() => {
+      setActiveStreamState(playableStation.id, 'offline', 'timeout')
+    })
+    expect(container.textContent).toContain('Offline')
+    const retryButton = container.querySelector(
+      'button[aria-label="Retry Antenne Wiesbaden"]',
+    ) as HTMLButtonElement | null
+    expect(retryButton).not.toBeNull()
+
+    act(() => {
+      retryButton?.click()
+    })
+    expect(onSelect).toHaveBeenCalledWith(playableStation)
   })
 })

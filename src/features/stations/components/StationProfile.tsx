@@ -1,7 +1,20 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Check, ExternalLink, Heart, Play, Radio, Share2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  ExternalLink,
+  Heart,
+  Loader2,
+  Play,
+  Radio,
+  RotateCw,
+  Share2,
+  WifiOff,
+} from 'lucide-react'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
+import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
+import { getStreamFailureMessage } from '@/features/player/streamStatusStore'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { StationCard } from '@/features/stations/components/StationCard'
 import { useShareStation } from '@/features/stations/useShareStation'
@@ -40,7 +53,12 @@ export function StationProfile({
   const { copied, share } = useShareStation()
 
   const isPlayable = Boolean(station.streamUrl)
-  const isActive = currentStationId === station.id
+  const { status, failureReason } = useStationStreamStatus(station.id, isPlayable)
+  const isOnline = isPlayable && status === 'online'
+  const isBuffering = isPlayable && status === 'buffering'
+  const isDetectedOffline = isPlayable && status === 'offline'
+  const isActive =
+    isOnline || (currentStationId === station.id && isPlayable && status !== 'offline')
   const favorited = isFavorite(station.id)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
   const streamHost = getSafeStreamHost(station.streamUrl)
@@ -84,7 +102,7 @@ export function StationProfile({
               logoUrl={station.logoUrl}
               variant="profile"
             />
-            {isActive && (
+            {isOnline && (
               <span className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-surface">
                 <span className="live-dot h-2.5 w-2.5 rounded-full bg-fg" />
               </span>
@@ -92,14 +110,31 @@ export function StationProfile({
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] text-fg-muted">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  isActive ? 'live-dot bg-fg' : isPlayable ? 'bg-fg/60' : 'bg-border'
-                }`}
-              />
-              {isActive ? 'Now playing' : isPlayable ? 'Live stream' : 'Offline'}
+            <p
+              className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] text-fg-muted"
+              aria-live="polite"
+            >
+              {isOnline ? (
+                <>
+                  <span aria-hidden="true" className="live-dot h-2 w-2 rounded-full bg-fg" />
+                  <span className="text-fg">Online · Now playing</span>
+                </>
+              ) : isBuffering ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  Buffering
+                </>
+              ) : !isPlayable || isDetectedOffline ? (
+                <>
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
+                  Offline
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-fg/60" />
+                  {isActive ? 'Ready' : 'Live stream'}
+                </>
+              )}
             </p>
 
             <h1 className="break-words font-mono text-2xl font-semibold tracking-tight text-fg sm:text-3xl lg:text-4xl">
@@ -115,15 +150,30 @@ export function StationProfile({
                 disabled={!isPlayable}
                 className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10"
               >
-                {isActive ? (
+                {!isPlayable ? (
+                  <>
+                    <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+                    Stream unavailable
+                  </>
+                ) : isOnline ? (
                   <>
                     <Radio className="h-4 w-4" aria-hidden="true" />
                     Now playing
                   </>
+                ) : isBuffering ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Connecting...
+                  </>
+                ) : isDetectedOffline ? (
+                  <>
+                    <RotateCw className="h-4 w-4" aria-hidden="true" />
+                    Retry stream
+                  </>
                 ) : (
                   <>
                     <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
-                    {isPlayable ? 'Listen live' : 'Stream unavailable'}
+                    Listen live
                   </>
                 )}
               </button>
@@ -180,6 +230,21 @@ export function StationProfile({
                 </a>
               )}
             </div>
+
+            {isDetectedOffline && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-4 flex items-center gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2 font-mono text-xs text-fg-muted"
+              >
+                <WifiOff className="h-3.5 w-3.5 shrink-0 text-fg" aria-hidden="true" />
+                <span>
+                  Stream offline ({getStreamFailureMessage(failureReason)}). Try retrying
+                  {safeHomepageUrl ? ', opening the station website,' : ''}
+                  {relatedStations.length > 0 ? ' or pick a related station below.' : '.'}
+                </span>
+              </p>
+            )}
           </div>
         </div>
       </section>

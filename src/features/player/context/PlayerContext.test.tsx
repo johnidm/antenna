@@ -16,6 +16,7 @@ vi.mock('@/server/functions/stations.fn', () => ({
 
 import { getHistorySnapshot, syncHistoryFromStorage } from '@/features/history/historyStore'
 import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
+import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/streamStatusStore'
 
 function makeStation(
   id: string,
@@ -51,6 +52,7 @@ describe('PlayerContext filtered queue navigation', () => {
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
     syncHistoryFromStorage()
+    resetStreamStatusStore()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -74,6 +76,7 @@ describe('PlayerContext filtered queue navigation', () => {
     container.remove()
     window.localStorage.clear()
     syncHistoryFromStorage()
+    resetStreamStatusStore()
   })
 
   it('records every real playback (direct select, prev/next, queue continuation) in history', async () => {
@@ -419,5 +422,59 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(latestPlayer.randomLoading).toBe(false)
     expect(consoleErrorSpy).toHaveBeenCalledTimes(2)
     consoleErrorSpy.mockRestore()
+  })
+
+  it('skips stations marked offline in this session during playNext and playPrev', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const dead = makeStation('st-dead', 'Dead FM')
+    const s3 = makeStation('st-3', 'Gamma')
+
+    act(() => {
+      latestPlayer.setQueue([s1, dead, s3], {
+        hasMore: false,
+        lastCursorId: s3.id,
+      })
+      latestPlayer.setCurrentStation(s1)
+      setActiveStreamState(dead.id, 'offline', 'error')
+    })
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-3')
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+  })
+
+  it('fetches next page when all remaining stations in current queue are marked offline', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const deadLocal = makeStation('st-dead', 'Dead Local')
+    const liveNextPage = makeStation('st-next', 'Live Next')
+
+    fetchStationsMock.mockResolvedValue({
+      ok: true,
+      items: [liveNextPage],
+      hasMore: false,
+      hasPrev: true,
+    })
+
+    act(() => {
+      latestPlayer.setQueue([s1, deadLocal], {
+        hasMore: true,
+        lastCursorId: deadLocal.id,
+      })
+      latestPlayer.setCurrentStation(s1)
+      setActiveStreamState(deadLocal.id, 'offline', 'timeout')
+    })
+
+    await act(async () => {
+      await latestPlayer.playNext()
+    })
+
+    expect(fetchStationsMock).toHaveBeenCalledTimes(1)
+    expect(latestPlayer.currentStation?.id).toBe('st-next')
   })
 })

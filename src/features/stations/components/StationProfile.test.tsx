@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
 import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
+import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/streamStatusStore'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -88,6 +89,7 @@ describe('StationProfile', () => {
     container.remove()
     window.localStorage.clear()
     syncFavoritesFromStorage()
+    resetStreamStatusStore()
     vi.restoreAllMocks()
   })
 
@@ -192,5 +194,49 @@ describe('StationProfile', () => {
     expect(playButton?.disabled).toBe(true)
     expect(container.textContent).not.toContain('Website')
     expect(container.textContent).not.toContain('Related Stations')
+  })
+
+  it('reflects real buffering, online, and session-offline states with retry and fallback guidance', () => {
+    const onPlayStation = vi.fn()
+
+    act(() => {
+      root.render(
+        <StationProfile
+          station={mainStation}
+          relatedStations={[relatedStation]}
+          currentStationId={mainStation.id}
+          onPlayStation={onPlayStation}
+        />,
+      )
+    })
+
+    act(() => {
+      setActiveStreamState(mainStation.id, 'buffering')
+    })
+    expect(container.textContent).toContain('Buffering')
+    expect(container.textContent).toContain('Connecting...')
+
+    act(() => {
+      setActiveStreamState(mainStation.id, 'online')
+    })
+    expect(container.textContent).toContain('Online · Now playing')
+    expect(container.textContent).toContain('Now playing')
+
+    act(() => {
+      setActiveStreamState(mainStation.id, 'offline', 'timeout')
+    })
+    expect(container.textContent).toContain('Offline')
+    expect(container.textContent).toContain('Stream offline (Connection timed out)')
+
+    const retryButton = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Retry stream'),
+    ) as HTMLButtonElement | undefined
+    expect(retryButton).toBeDefined()
+    expect(retryButton?.disabled).toBe(false)
+
+    act(() => {
+      retryButton?.click()
+    })
+    expect(onPlayStation).toHaveBeenCalledWith(mainStation)
   })
 })
