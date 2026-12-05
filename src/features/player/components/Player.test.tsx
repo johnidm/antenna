@@ -389,4 +389,63 @@ describe('Player UI behavior', () => {
 
     expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
   })
+
+  it('displays live ICY now-playing metadata while playing and falls back to country when paused', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            stationId: 'st-1',
+            supported: true,
+            nowPlaying: {
+              raw: 'Miles Davis - So What',
+              artist: 'Miles Davis',
+              title: 'So What',
+            },
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    await act(async () => {
+      audio.dispatchEvent(new Event('playing'))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/radio/now-playing?stationId=st-1',
+      expect.objectContaining({ method: 'GET' }),
+    )
+    expect(container.textContent).toContain('Miles Davis — So What')
+
+    act(() => {
+      audio.dispatchEvent(new Event('pause'))
+    })
+
+    expect(container.textContent).toContain('BRAZIL')
+    expect(container.textContent).not.toContain('Miles Davis — So What')
+  })
 })
