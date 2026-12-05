@@ -48,6 +48,8 @@ describe('PlayerContext filtered queue navigation', () => {
 
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
     fetchStationsMock.mockReset()
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
@@ -77,6 +79,7 @@ describe('PlayerContext filtered queue navigation', () => {
     window.localStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
+    vi.restoreAllMocks()
   })
 
   it('records every real playback (direct select, prev/next, queue continuation) in history', async () => {
@@ -476,5 +479,49 @@ describe('PlayerContext filtered queue navigation', () => {
 
     expect(fetchStationsMock).toHaveBeenCalledTimes(1)
     expect(latestPlayer.currentStation?.id).toBe('st-next')
+  })
+
+  it('exposes real playback state, pause/togglePlay, and volume/mute controls from context', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+
+    expect(latestPlayer.isPlaying).toBe(false)
+    expect(latestPlayer.isBuffering).toBe(false)
+    expect(latestPlayer.volume).toBe(0.8)
+    expect(latestPlayer.isMuted).toBe(false)
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement | null
+    expect(audio).not.toBeNull()
+    expect(latestPlayer.isBuffering).toBe(true)
+    expect(latestPlayer.isPlaying).toBe(false)
+
+    act(() => {
+      audio?.dispatchEvent(new Event('playing'))
+    })
+    expect(latestPlayer.isPlaying).toBe(true)
+    expect(latestPlayer.isBuffering).toBe(false)
+
+    act(() => {
+      latestPlayer.pause()
+    })
+    expect(latestPlayer.isPlaying).toBe(false)
+    expect(latestPlayer.isBuffering).toBe(false)
+
+    act(() => {
+      latestPlayer.toggleMute()
+    })
+    expect(latestPlayer.isMuted).toBe(true)
+    expect(audio?.muted).toBe(true)
+
+    act(() => {
+      latestPlayer.setVolume(0.4)
+    })
+    expect(latestPlayer.volume).toBe(0.4)
+    expect(latestPlayer.isMuted).toBe(false)
+    expect(audio?.volume).toBeCloseTo(0.4, 2)
+    expect(audio?.muted).toBe(false)
   })
 })

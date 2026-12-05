@@ -67,7 +67,7 @@ function StationsPage() {
   const { countries, totalStations, stationsResult, yourCountry } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { currentStation, setCurrentStation, playStation, playRandom, randomLoading, setQueue } =
+  const { currentStation, setCurrentStation, playOrPause, playRandom, randomLoading, setQueue } =
     usePlayer()
   const { favorites } = useFavorites()
   const { history } = useHistory()
@@ -134,6 +134,10 @@ function StationsPage() {
       preselectedRef.current = true
     }
   }, [items, currentStation, setCurrentStation])
+
+  const handleSelectStation = (station: Station) => {
+    playOrPause(station)
+  }
 
   const handleSelectCountry = (nextCountry: string | null) => {
     requestIdRef.current += 1
@@ -309,7 +313,7 @@ function StationsPage() {
         loadingMore={loadingMore}
         hasMore={hasMore}
         error={error}
-        onSelectStation={playStation}
+        onSelectStation={handleSelectStation}
         onRetry={handleRetry}
         onLoadMore={() => {
           void loadMore()

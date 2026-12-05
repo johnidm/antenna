@@ -97,7 +97,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
         el.load()
       }
 
-      el.play().catch((e: unknown) => {
+      Promise.resolve(el.play()).catch((e: unknown) => {
         if (srcRef.current !== targetSrc || !wantsPlayRef.current) return
         if (e instanceof Error && e.name === 'AbortError') return
 
