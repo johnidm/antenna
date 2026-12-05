@@ -1,4 +1,5 @@
-import { Github, Linkedin } from '@/components/ui/BrandIcons'
+import { BookOpen } from 'lucide-react'
+import { Github, Linkedin, Youtube } from '@/components/ui/BrandIcons'
 import { ExternalCard } from '@/components/ui/ExternalCard'
 import { LINKS } from '@/config/links'
 
@@ -14,6 +15,18 @@ const CONNECT_LINKS = [
     icon: <Github className="h-5 w-5" />,
     title: 'GitHub',
     subtitle: 'Source code & issues',
+  },
+  {
+    href: LINKS.youtube,
+    icon: <Youtube className="h-5 w-5" />,
+    title: 'YouTube',
+    subtitle: 'Channel & videos',
+  },
+  {
+    href: LINKS.blog,
+    icon: <BookOpen className="h-5 w-5" aria-hidden="true" />,
+    title: 'Blog',
+    subtitle: 'Articles on Medium',
   },
 ]
 
