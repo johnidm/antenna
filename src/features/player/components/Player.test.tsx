@@ -30,8 +30,13 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+const { fetchRandomStationMock } = vi.hoisted(() => ({
+  fetchRandomStationMock: vi.fn(),
+}))
+
 vi.mock('@/server/functions/stations.fn', () => ({
   fetchStations: vi.fn(),
+  fetchRandomStation: fetchRandomStationMock,
 }))
 
 import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
@@ -74,6 +79,7 @@ describe('Player UI behavior', () => {
 
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    fetchRandomStationMock.mockReset()
     window.localStorage.clear()
     syncFavoritesFromStorage()
     container = document.createElement('div')
@@ -261,5 +267,55 @@ describe('Player UI behavior', () => {
     })
     expect(getFavButton()?.getAttribute('aria-pressed')).toBe('false')
     expect(JSON.parse(window.localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')).toEqual([])
+  })
+
+  it('tunes and immediately plays a random station from the Player Surprise me button', async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    fetchRandomStationMock.mockResolvedValue({
+      ok: true,
+      station: secondStation,
+    })
+
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.setQueue([sampleStation], {
+        country: 'Brazil',
+        hasMore: false,
+        lastCursorId: sampleStation.id,
+      })
+      playerApi?.setCurrentStation(sampleStation)
+    })
+
+    const surpriseButton = container.querySelector(
+      'button[aria-label="Surprise me (Brazil)"]',
+    ) as HTMLButtonElement | null
+    expect(surpriseButton).not.toBeNull()
+
+    await act(async () => {
+      surpriseButton?.click()
+      await Promise.resolve()
+    })
+
+    expect(fetchRandomStationMock).toHaveBeenCalledWith({
+      data: {
+        country: 'Brazil',
+        excludeId: 'st-1',
+      },
+    })
+    expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
+    expect(playSpy).toHaveBeenCalledTimes(1)
   })
 })

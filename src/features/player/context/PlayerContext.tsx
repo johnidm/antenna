@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useRef, useStat
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { Station } from '@/domain/station'
 import { recordStationPlayed } from '@/features/history/historyStore'
-import { fetchStations } from '@/server/functions/stations.fn'
+import { fetchRandomStation, fetchStations } from '@/server/functions/stations.fn'
 
 const MAX_CONTINUATION_PAGES = 3
 
@@ -19,10 +19,14 @@ type PlayerContextValue = {
   playRequestId: number
   setCurrentStation: (station: Station | null) => void
   playStation: (station: Station) => void
+  playRandom: (filters?: { country?: string; tag?: string }) => Promise<void>
   setQueue: (playableStations: Station[], meta: PlayerQueueMeta) => void
   playPrev: () => void
   playNext: () => Promise<void>
   loading: boolean
+  randomLoading: boolean
+  activeCountryFilter?: string
+  activeTagFilter?: string
   atStart: boolean
   atEnd: boolean
 }
@@ -39,7 +43,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueueState] = useState<Station[]>([])
   const [queueMeta, setQueueMeta] = useState<PlayerQueueMeta>(EMPTY_META)
   const [loading, setLoading] = useState(false)
+  const [randomLoading, setRandomLoading] = useState(false)
   const queueGenerationRef = useRef(0)
+  const playbackIntentRef = useRef(0)
+  const randomLoadingRef = useRef(false)
 
   const currentIndex = currentStation
     ? queue.findIndex((station) => station.id === currentStation.id)
@@ -64,10 +71,54 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const playStation = useCallback(
     (station: Station) => {
       if (!station.streamUrl) return
+      playbackIntentRef.current += 1
       setCurrentStationState(station)
       requestPlay(station)
     },
     [requestPlay],
+  )
+
+  const playRandom = useCallback(
+    async (filters?: { country?: string; tag?: string }) => {
+      if (randomLoadingRef.current) return
+
+      const country = filters !== undefined ? filters.country : queueMeta.country
+      const tag = filters !== undefined ? filters.tag : queueMeta.tag
+      const excludeId = currentStation?.id
+
+      const intent = ++playbackIntentRef.current
+      randomLoadingRef.current = true
+      setRandomLoading(true)
+
+      try {
+        const res = await fetchRandomStation({
+          data: {
+            ...(country ? { country } : {}),
+            ...(tag ? { tag } : {}),
+            ...(excludeId ? { excludeId } : {}),
+          },
+        })
+
+        if (intent !== playbackIntentRef.current) return
+
+        if (!res.ok) {
+          console.error('[PlayerProvider.playRandom] Failed to load random station:', res.error)
+          return
+        }
+
+        if (res.station.streamUrl) {
+          setCurrentStationState(res.station)
+          requestPlay(res.station)
+        }
+      } catch (error) {
+        if (intent !== playbackIntentRef.current) return
+        console.error('[PlayerProvider.playRandom] Unexpected error loading random station:', error)
+      } finally {
+        randomLoadingRef.current = false
+        setRandomLoading(false)
+      }
+    },
+    [currentStation?.id, queueMeta.country, queueMeta.tag, requestPlay],
   )
 
   const setQueue = useCallback((playableStations: Station[], meta: PlayerQueueMeta) => {
@@ -81,6 +132,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (loading || currentIndex <= 0) return
     const prev = queue[currentIndex - 1]
     if (prev) {
+      playbackIntentRef.current += 1
       setCurrentStationState(prev)
       requestPlay(prev)
     }
@@ -91,6 +143,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     if (currentIndex === -1) {
       if (queue.length > 0) {
+        playbackIntentRef.current += 1
         setCurrentStationState(queue[0])
         requestPlay(queue[0])
       }
@@ -98,6 +151,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
 
     if (currentIndex < queue.length - 1) {
+      playbackIntentRef.current += 1
       setCurrentStationState(queue[currentIndex + 1])
       requestPlay(queue[currentIndex + 1])
       return
@@ -154,6 +208,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }))
 
       if (appendedPlayable.length > 0) {
+        playbackIntentRef.current += 1
         setQueueState((prev) => [...prev, ...appendedPlayable])
         setCurrentStationState(appendedPlayable[0])
         requestPlay(appendedPlayable[0])
@@ -175,10 +230,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         playRequestId,
         setCurrentStation,
         playStation,
+        playRandom,
         setQueue,
         playPrev,
         playNext,
         loading,
+        randomLoading,
+        activeCountryFilter: queueMeta.country,
+        activeTagFilter: queueMeta.tag,
         atStart,
         atEnd,
       }}

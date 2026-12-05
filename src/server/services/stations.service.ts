@@ -38,6 +38,17 @@ export type StationProfileResult =
       error: string
     }
 
+export type RandomStationResult =
+  | {
+      ok: true
+      station: Station
+    }
+  | {
+      ok: false
+      reason: 'not_found' | 'error'
+      error: string
+    }
+
 const RELATED_STATIONS_LIMIT = 4
 
 export async function getStationCount(): Promise<number> {
@@ -149,4 +160,36 @@ export async function getRandomStationForApi(
   filters?: RandomStationFilters,
 ): Promise<Station | null> {
   return getRandomStation(filters)
+}
+
+export async function getRandomStationForUi(
+  filters: RandomStationFilters = {},
+): Promise<RandomStationResult> {
+  try {
+    let station = await getRandomStation(filters)
+
+    if (!station && (filters.country !== undefined || filters.tag !== undefined)) {
+      station = await getRandomStation({ excludeId: filters.excludeId })
+    }
+
+    if (!station) {
+      return {
+        ok: false,
+        reason: 'not_found',
+        error: 'No playable station found',
+      }
+    }
+
+    return {
+      ok: true,
+      station,
+    }
+  } catch (error) {
+    console.error('[getRandomStationForUi] Failed to load random station:', error)
+    return {
+      ok: false,
+      reason: 'error',
+      error: 'Failed to load random station',
+    }
+  }
 }

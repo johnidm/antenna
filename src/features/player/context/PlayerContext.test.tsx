@@ -4,12 +4,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
 
-const { fetchStationsMock } = vi.hoisted(() => ({
+const { fetchStationsMock, fetchRandomStationMock } = vi.hoisted(() => ({
   fetchStationsMock: vi.fn(),
+  fetchRandomStationMock: vi.fn(),
 }))
 
 vi.mock('@/server/functions/stations.fn', () => ({
   fetchStations: fetchStationsMock,
+  fetchRandomStation: fetchRandomStationMock,
 }))
 
 import { getHistorySnapshot, syncHistoryFromStorage } from '@/features/history/historyStore'
@@ -46,6 +48,7 @@ describe('PlayerContext filtered queue navigation', () => {
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     fetchStationsMock.mockReset()
+    fetchRandomStationMock.mockReset()
     window.localStorage.clear()
     syncHistoryFromStorage()
     container = document.createElement('div')
@@ -314,5 +317,107 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(latestPlayer.currentStation?.id).toBe('jp-1')
     expect(latestPlayer.atEnd).toBe(true)
     expect(latestPlayer.loading).toBe(false)
+  })
+
+  it('plays a random station using active queue filters and excludeId, recording playback in history', async () => {
+    const current = makeStation('st-1', 'Alpha')
+    const surprise = makeStation('st-rand', 'Surprise FM')
+
+    fetchRandomStationMock.mockResolvedValue({
+      ok: true,
+      station: surprise,
+    })
+
+    act(() => {
+      latestPlayer.setQueue([current], {
+        country: 'Brazil',
+        tag: 'jazz',
+        hasMore: false,
+        lastCursorId: current.id,
+      })
+      latestPlayer.setCurrentStation(current)
+    })
+
+    const beforeRandom = latestPlayer.playRequestId
+    await act(async () => {
+      await latestPlayer.playRandom()
+    })
+
+    expect(fetchRandomStationMock).toHaveBeenCalledWith({
+      data: {
+        country: 'Brazil',
+        tag: 'jazz',
+        excludeId: 'st-1',
+      },
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-rand')
+    expect(latestPlayer.playRequestId).toBe(beforeRandom + 1)
+    expect(latestPlayer.randomLoading).toBe(false)
+    expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([surprise])
+  })
+
+  it('respects explicit filter overrides in playRandom and discards stale results when playStation interrupts', async () => {
+    const manual = makeStation('st-manual', 'Manual FM')
+    const staleRandom = makeStation('st-stale', 'Stale FM')
+
+    let resolveRandom: ((value: unknown) => void) | undefined
+    fetchRandomStationMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRandom = resolve
+        }),
+    )
+
+    let randomPromise: Promise<void>
+    act(() => {
+      randomPromise = latestPlayer.playRandom({ country: 'Japan' })
+    })
+
+    expect(latestPlayer.randomLoading).toBe(true)
+    expect(fetchRandomStationMock).toHaveBeenCalledWith({
+      data: { country: 'Japan' },
+    })
+
+    // User manually selects another station before random resolves
+    act(() => {
+      latestPlayer.playStation(manual)
+    })
+
+    await act(async () => {
+      resolveRandom?.({ ok: true, station: staleRandom })
+      await randomPromise
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe('st-manual')
+    expect(latestPlayer.randomLoading).toBe(false)
+  })
+
+  it('recovers cleanly when fetchRandomStation fails or returns ok:false', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const current = makeStation('st-1', 'Alpha')
+
+    act(() => {
+      latestPlayer.setCurrentStation(current)
+    })
+
+    fetchRandomStationMock.mockResolvedValueOnce({
+      ok: false,
+      reason: 'not_found',
+      error: 'No playable station found',
+    })
+    await act(async () => {
+      await latestPlayer.playRandom()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+    expect(latestPlayer.randomLoading).toBe(false)
+
+    fetchRandomStationMock.mockRejectedValueOnce(new Error('network error'))
+    await act(async () => {
+      await latestPlayer.playRandom()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+    expect(latestPlayer.randomLoading).toBe(false)
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(2)
+    consoleErrorSpy.mockRestore()
   })
 })

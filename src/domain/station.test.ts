@@ -6,6 +6,7 @@ import {
   parseOrder,
   parseSortField,
   toSafeHttpUrl,
+  validateFetchRandomStationInput,
   validateFetchStationsInput,
   validateStationIdInput,
 } from '@/domain/station'
@@ -113,6 +114,53 @@ describe('domain/station', () => {
       expect(() => validateStationIdInput({ id: '' })).toThrow('Invalid station id')
       expect(() => validateStationIdInput({ id: 'bad id!' })).toThrow('Invalid station id')
       expect(() => validateStationIdInput({ id: 123 })).toThrow('Invalid station id')
+    })
+  })
+
+  describe('validateFetchRandomStationInput', () => {
+    it('returns empty object when input is undefined or null', () => {
+      expect(validateFetchRandomStationInput(undefined)).toEqual({})
+      expect(validateFetchRandomStationInput(null)).toEqual({})
+    })
+
+    it('rejects non-object inputs', () => {
+      expect(() => validateFetchRandomStationInput('Brazil')).toThrow(
+        'Invalid random station request input',
+      )
+      expect(() => validateFetchRandomStationInput([])).toThrow(
+        'Invalid random station request input',
+      )
+    })
+
+    it('trims, bounds, and preserves valid filters and excludeId', () => {
+      const result = validateFetchRandomStationInput({
+        country: `  ${'b'.repeat(150)}  `,
+        tag: `  ${'t'.repeat(150)}  `,
+        excludeId: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
+      })
+
+      expect(result.country).toHaveLength(MAX_FILTER_LENGTH)
+      expect(result.tag).toHaveLength(MAX_FILTER_LENGTH)
+      expect(result.excludeId).toBe('01950f4b-7c1d-7a2e-8b3f-123456789abc')
+    })
+
+    it('omits blank optional values', () => {
+      expect(
+        validateFetchRandomStationInput({
+          country: '   ',
+          tag: '',
+          excludeId: '',
+        }),
+      ).toEqual({})
+    })
+
+    it('rejects invalid country, tag, or excludeId values', () => {
+      expect(() => validateFetchRandomStationInput({ country: 123 })).toThrow('Invalid country')
+      expect(() => validateFetchRandomStationInput({ tag: ['jazz'] })).toThrow('Invalid tag')
+      expect(() => validateFetchRandomStationInput({ excludeId: 'bad id!' })).toThrow(
+        'Invalid excludeId',
+      )
+      expect(() => validateFetchRandomStationInput({ excludeId: 42 })).toThrow('Invalid excludeId')
     })
   })
 

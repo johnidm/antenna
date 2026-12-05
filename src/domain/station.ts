@@ -80,6 +80,12 @@ export type ValidatedStationIdInput = {
   id: string
 }
 
+export type ValidatedFetchRandomStationInput = {
+  country?: string
+  tag?: string
+  excludeId?: string
+}
+
 export function parseSortField(raw: string | null | undefined): SortField {
   if (raw && (SORT_FIELDS as readonly string[]).includes(raw)) {
     return raw as SortField
@@ -157,6 +163,34 @@ export function validateStationIdInput(raw: unknown): ValidatedStationIdInput {
   }
 
   return { id }
+}
+
+export function validateFetchRandomStationInput(raw: unknown): ValidatedFetchRandomStationInput {
+  if (raw === undefined || raw === null) {
+    return {}
+  }
+
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid random station request input')
+  }
+
+  const input = raw as Record<string, unknown>
+  const country = parseStrictOptionalText(input.country, 'country', MAX_FILTER_LENGTH)
+  const tag = parseStrictOptionalText(input.tag, 'tag', MAX_FILTER_LENGTH)
+
+  let excludeId: string | undefined
+  if (input.excludeId !== undefined && input.excludeId !== null && input.excludeId !== '') {
+    if (!isValidStationId(input.excludeId)) {
+      throw new Error('Invalid excludeId')
+    }
+    excludeId = input.excludeId
+  }
+
+  return {
+    ...(country !== undefined ? { country } : {}),
+    ...(tag !== undefined ? { tag } : {}),
+    ...(excludeId !== undefined ? { excludeId } : {}),
+  }
 }
 
 export function toSafeHttpUrl(raw: string | null | undefined): string | null {

@@ -67,7 +67,8 @@ function StationsPage() {
   const { countries, totalStations, stationsResult, yourCountry } = Route.useLoaderData()
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { currentStation, setCurrentStation, playStation, setQueue } = usePlayer()
+  const { currentStation, setCurrentStation, playStation, playRandom, randomLoading, setQueue } =
+    usePlayer()
   const { favorites } = useFavorites()
   const { history } = useHistory()
 
@@ -191,6 +192,13 @@ function StationsPage() {
     })
   }
 
+  const handleSurpriseMe = () => {
+    void playRandom({
+      country: isFilteredView ? undefined : (country ?? undefined),
+      tag: isFilteredView ? undefined : (tag ?? undefined),
+    })
+  }
+
   const loadMore = async () => {
     if (loadingMore || !hasMore) return
     const last = items[items.length - 1]
@@ -261,12 +269,15 @@ function StationsPage() {
         <CountryFilterBar
           countries={countries}
           activeCountry={country}
+          activeTag={isFilteredView ? null : tag}
           isFavoritesActive={isFavoritesActive}
           isRecentActive={isRecentActive}
+          isRandomLoading={randomLoading}
           yourCountry={yourCountry}
           onSelectCountry={handleSelectCountry}
           onSelectFavorites={handleSelectFavorites}
           onSelectRecent={handleSelectRecent}
+          onSurpriseMe={handleSurpriseMe}
         />
 
         {tag && !isFilteredView && (

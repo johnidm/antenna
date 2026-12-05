@@ -1,26 +1,41 @@
-import { ChevronLeft, ChevronRight, Heart, History, MapPin, Sparkles } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Heart,
+  History,
+  Loader2,
+  MapPin,
+  Sparkles,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type CountryFilterBarProps = {
   countries: string[]
   activeCountry: string | null
+  activeTag?: string | null
   isFavoritesActive: boolean
   isRecentActive: boolean
+  isRandomLoading?: boolean
   yourCountry: string | null
   onSelectCountry: (country: string | null) => void
   onSelectFavorites: () => void
   onSelectRecent: () => void
+  onSurpriseMe: () => void
 }
 
 export function CountryFilterBar({
   countries,
   activeCountry,
+  activeTag = null,
   isFavoritesActive,
   isRecentActive,
+  isRandomLoading = false,
   yourCountry,
   onSelectCountry,
   onSelectFavorites,
   onSelectRecent,
+  onSurpriseMe,
 }: CountryFilterBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -69,6 +84,11 @@ export function CountryFilterBar({
 
   const isRecommendationActive = !isFavoritesActive && !isRecentActive && activeCountry === null
   const isYourCountryActive = !isFavoritesActive && !isRecentActive && activeCountry === yourCountry
+  const filterScope =
+    !isFavoritesActive && !isRecentActive
+      ? [activeCountry, activeTag ? `#${activeTag}` : null].filter(Boolean).join(' · ')
+      : ''
+  const surpriseTitle = filterScope ? `Surprise me (${filterScope})` : 'Surprise me'
 
   return (
     <div className="flex items-center gap-2">
@@ -125,6 +145,21 @@ export function CountryFilterBar({
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Recommendation
+          </button>
+          <button
+            type="button"
+            onClick={onSurpriseMe}
+            disabled={isRandomLoading}
+            aria-busy={isRandomLoading}
+            title={surpriseTitle}
+            className="tag-pill tag-pill--idle shrink-0 gap-1.5 disabled:cursor-wait disabled:opacity-60"
+          >
+            {isRandomLoading ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <Dices className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            Surprise me
           </button>
           {yourCountry && (
             <button

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Check,
+  Dices,
   ExternalLink,
   Heart,
   Loader2,
@@ -23,7 +24,19 @@ import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
 
 export function Player() {
-  const { currentStation, playRequestId, playPrev, playNext, loading, atStart, atEnd } = usePlayer()
+  const {
+    currentStation,
+    playRequestId,
+    playPrev,
+    playNext,
+    playRandom,
+    loading,
+    randomLoading,
+    activeCountryFilter,
+    activeTagFilter,
+    atStart,
+    atEnd,
+  } = usePlayer()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
   const [isMuted, setIsMuted] = useState(false)
@@ -100,6 +113,10 @@ export function Player() {
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const effectiveVolume = isMuted ? 0 : volume
   const volumeFill = `${Math.round(effectiveVolume * 100)}%`
+  const surpriseScope = [activeCountryFilter, activeTagFilter ? `#${activeTagFilter}` : null]
+    .filter(Boolean)
+    .join(' · ')
+  const surpriseLabel = surpriseScope ? `Surprise me (${surpriseScope})` : 'Surprise me'
 
   const volumeSlider = (extraClassName: string) => (
     <input
@@ -222,6 +239,24 @@ export function Player() {
               className="player-btn h-10 w-10"
             >
               <SkipForward className="h-[18px] w-[18px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void playRandom()
+              }}
+              disabled={randomLoading}
+              aria-label={surpriseLabel}
+              aria-busy={randomLoading}
+              title={surpriseLabel}
+              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+            >
+              {randomLoading ? (
+                <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
+              ) : (
+                <Dices className="h-[18px] w-[18px]" aria-hidden="true" />
+              )}
             </button>
           </div>
 
