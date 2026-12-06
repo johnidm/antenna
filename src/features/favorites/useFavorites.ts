@@ -4,7 +4,7 @@ import {
   getFavoritesSnapshot,
   subscribeFavorites,
   toggleFavoriteStation,
-} from '@/features/favorites/favoritesStore'
+} from '@/features/favorites/store'
 
 export function useFavorites() {
   const snapshot = useSyncExternalStore(

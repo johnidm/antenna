@@ -91,12 +91,18 @@ describe('domain/station', () => {
       expect(() => validateFetchStationsInput({ tag: 123 })).toThrow('Invalid tag')
     })
 
-    it('trims and bounds valid tag filter', () => {
+    it('trims and bounds valid tag and countryCode filters', () => {
       const result = validateFetchStationsInput({
         tag: `  ${'t'.repeat(150)}  `,
+        countryCode: ' tr ',
         pageSize: 32,
       })
       expect(result.tag).toHaveLength(MAX_FILTER_LENGTH)
+      expect(result.countryCode).toBe('TR')
+      expect(() => validateFetchStationsInput({ countryCode: 'BRA' })).toThrow(
+        'Invalid countryCode',
+      )
+      expect(() => validateFetchStationsInput({ countryCode: 12 })).toThrow('Invalid countryCode')
     })
   })
 
@@ -154,8 +160,12 @@ describe('domain/station', () => {
       ).toEqual({})
     })
 
-    it('rejects invalid country, tag, or excludeId values', () => {
+    it('rejects invalid country, countryCode, tag, or excludeId values', () => {
       expect(() => validateFetchRandomStationInput({ country: 123 })).toThrow('Invalid country')
+      expect(() => validateFetchRandomStationInput({ countryCode: 'INVALID' })).toThrow(
+        'Invalid countryCode',
+      )
+      expect(validateFetchRandomStationInput({ countryCode: 'br' })).toEqual({ countryCode: 'BR' })
       expect(() => validateFetchRandomStationInput({ tag: ['jazz'] })).toThrow('Invalid tag')
       expect(() => validateFetchRandomStationInput({ excludeId: 'bad id!' })).toThrow(
         'Invalid excludeId',

@@ -3,9 +3,9 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
-import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
-import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/streamStatusStore'
+import { syncFavoritesFromStorage } from '@/features/favorites/store'
+import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/stream-status-store'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({

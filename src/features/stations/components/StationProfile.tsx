@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Check,
   ExternalLink,
+  Globe,
   Heart,
   Loader2,
   Music,
@@ -12,11 +13,18 @@ import {
   Share2,
   WifiOff,
 } from 'lucide-react'
-import { formatNowPlaying, type NowPlaying } from '@/domain/nowPlaying'
+import {
+  formatChannels,
+  formatNowPlaying,
+  formatSampleRate,
+  formatStreamSummary,
+  type NowPlaying,
+  type StreamInfo,
+} from '@/domain/now-playing'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
-import { getStreamFailureMessage } from '@/features/player/streamStatusStore'
+import { getStreamFailureMessage } from '@/features/player/stream-status-store'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { StationCard } from '@/features/stations/components/StationCard'
 import { useShareStation } from '@/features/stations/useShareStation'
@@ -26,6 +34,7 @@ type StationProfileProps = {
   relatedStations: Station[]
   currentStationId: string | null
   nowPlaying?: NowPlaying | null
+  streamInfo?: StreamInfo | null
   onPlayStation: (station: Station) => void
 }
 
@@ -51,6 +60,7 @@ export function StationProfile({
   relatedStations,
   currentStationId,
   nowPlaying = null,
+  streamInfo = null,
   onPlayStation,
 }: StationProfileProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
@@ -68,6 +78,14 @@ export function StationProfile({
   const streamHost = getSafeStreamHost(station.streamUrl)
   const formattedLanguage = formatLanguage(station.language)
   const subtitle = [station.country, formattedLanguage].filter(Boolean).join(' · ')
+  const streamSummary = formatStreamSummary(streamInfo)
+  const streamMetaExtras = [
+    streamSummary,
+    streamInfo?.sampleRateHz ? formatSampleRate(streamInfo.sampleRateHz) : null,
+    streamInfo?.channels ? formatChannels(streamInfo.channels) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <main>
@@ -291,6 +309,17 @@ export function StationProfile({
                   {station.countryCode}
                 </span>
               )}
+              {station.country && (
+                <Link
+                  to="/globe"
+                  search={{ country: station.country }}
+                  title={`View ${station.country} on the Radio Globe`}
+                  className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 font-mono text-[10px] text-fg-muted transition-colors hover:border-fg hover:text-fg"
+                >
+                  <Globe className="h-3 w-3" aria-hidden="true" />
+                  Globe
+                </Link>
+              )}
             </dd>
           </div>
 
@@ -309,7 +338,11 @@ export function StationProfile({
             </dt>
             <dd className="mt-1 truncate font-mono text-xs text-fg">
               {isPlayable ? (
-                <span>{streamHost ?? 'Live audio stream'}</span>
+                <span>
+                  {streamMetaExtras
+                    ? `${streamMetaExtras}${streamHost ? ` · ${streamHost}` : ''}`
+                    : (streamHost ?? 'Live audio stream')}
+                </span>
               ) : (
                 <span className="text-fg-muted">Unavailable</span>
               )}

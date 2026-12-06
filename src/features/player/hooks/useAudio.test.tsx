@@ -17,7 +17,16 @@ function AudioHarness({
 }) {
   const api = useAudio({ src, timeoutMs })
   onUpdate(api)
-  return src ? <audio ref={api.audioRef} src={src} preload="none" {...api.audioProps} /> : null
+  return src ? (
+    <audio
+      key={api.audioKey}
+      ref={api.audioRef}
+      src={src}
+      crossOrigin={api.crossOrigin}
+      preload="none"
+      {...api.audioProps}
+    />
+  ) : null
 }
 
 describe('useAudio', () => {
@@ -179,5 +188,134 @@ describe('useAudio', () => {
     expect(latest.status).toBe('idle')
     expect(latest.failureReason).toBeNull()
     expect(latest.error).toBeNull()
+  })
+
+  it('tries CORS mode when Web Audio exists and falls back cleanly to plain <audio> on CORS error', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const originalAudioContext = globalThis.AudioContext
+    Object.defineProperty(globalThis, 'AudioContext', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(),
+    })
+
+    try {
+      act(() => {
+        root.render(
+          <AudioHarness
+            src="https://nocors.example.com/stream"
+            timeoutMs={5_000}
+            onUpdate={(v) => {
+              latest = v
+            }}
+          />,
+        )
+      })
+
+      expect(latest.audioKey).toBe('cors')
+      expect(latest.crossOrigin).toBe('anonymous')
+
+      const corsAudio = container.querySelector('audio') as HTMLAudioElement
+      act(() => {
+        latest.play()
+      })
+      expect(playSpy).toHaveBeenCalledTimes(1)
+
+      // Pre-play CORS rejection remounts plain <audio> without surfacing offline status
+      act(() => {
+        corsAudio.dispatchEvent(new Event('error'))
+      })
+
+      expect(latest.audioKey).toBe('plain')
+      expect(latest.crossOrigin).toBeUndefined()
+      expect(latest.status).toBe('buffering')
+      expect(playSpy).toHaveBeenCalledTimes(2)
+
+      const plainAudio = container.querySelector('audio') as HTMLAudioElement
+      expect(plainAudio).not.toBe(corsAudio)
+
+      act(() => {
+        plainAudio.dispatchEvent(new Event('playing'))
+      })
+      expect(latest.status).toBe('online')
+    } finally {
+      Object.defineProperty(globalThis, 'AudioContext', {
+        configurable: true,
+        writable: true,
+        value: originalAudioContext,
+      })
+    }
+  })
+
+  it('does not mark stream offline when CORS failure triggers both error event and play() rejection', async () => {
+    let rejectFirstPlay: ((err: Error) => void) | undefined
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectFirstPlay = reject
+          }),
+      )
+      .mockResolvedValueOnce(undefined)
+
+    const originalAudioContext = globalThis.AudioContext
+    Object.defineProperty(globalThis, 'AudioContext', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(),
+    })
+
+    try {
+      act(() => {
+        root.render(
+          <AudioHarness
+            src="https://nocors-dual.example.com/stream"
+            timeoutMs={5_000}
+            onUpdate={(v) => {
+              latest = v
+            }}
+          />,
+        )
+      })
+
+      const corsAudio = container.querySelector('audio') as HTMLAudioElement
+      act(() => {
+        latest.play()
+      })
+      expect(playSpy).toHaveBeenCalledTimes(1)
+
+      // Browser fires 'error' on the CORS element, triggering remount to plain <audio>
+      act(() => {
+        corsAudio.dispatchEvent(new Event('error'))
+      })
+      expect(latest.audioKey).toBe('plain')
+      expect(latest.status).toBe('buffering')
+      expect(playSpy).toHaveBeenCalledTimes(2)
+
+      // Stale play() promise from the unmounted CORS <audio> rejects with NotSupportedError
+      await act(async () => {
+        const notSupported = new Error('The element has no supported sources.')
+        notSupported.name = 'NotSupportedError'
+        rejectFirstPlay?.(notSupported)
+        await Promise.resolve()
+      })
+
+      // Plain fallback must stay buffering (not flipped to offline) and play cleanly
+      expect(latest.status).toBe('buffering')
+      expect(latest.failureReason).toBeNull()
+
+      const plainAudio = container.querySelector('audio') as HTMLAudioElement
+      act(() => {
+        plainAudio.dispatchEvent(new Event('playing'))
+      })
+      expect(latest.status).toBe('online')
+    } finally {
+      Object.defineProperty(globalThis, 'AudioContext', {
+        configurable: true,
+        writable: true,
+        value: originalAudioContext,
+      })
+    }
   })
 })

@@ -79,6 +79,7 @@ export type ValidatedFetchStationsInput = {
   cursorId?: string
   pageSize: number
   country?: string
+  countryCode?: string
   tag?: string
 }
 
@@ -88,6 +89,7 @@ export type ValidatedStationIdInput = {
 
 export type ValidatedFetchRandomStationInput = {
   country?: string
+  countryCode?: string
   tag?: string
   excludeId?: string
 }
@@ -128,6 +130,21 @@ function parseStrictOptionalText(
   return normalizeOptionalText(value, maxLength)
 }
 
+export const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/
+
+function parseStrictOptionalCountryCode(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value !== 'string') {
+    throw new Error('Invalid countryCode')
+  }
+  const normalized = value.trim().toUpperCase()
+  if (normalized === '') return undefined
+  if (!COUNTRY_CODE_PATTERN.test(normalized)) {
+    throw new Error('Invalid countryCode')
+  }
+  return normalized
+}
+
 export function validateFetchStationsInput(raw: unknown): ValidatedFetchStationsInput {
   if (raw === undefined || raw === null) {
     return { pageSize: API_DEFAULT_PAGE_SIZE }
@@ -147,11 +164,13 @@ export function validateFetchStationsInput(raw: unknown): ValidatedFetchStations
     cursorId = input.cursorId
   }
 
+  const countryCode = parseStrictOptionalCountryCode(input.countryCode)
   const tag = parseStrictOptionalText(input.tag, 'tag', MAX_FILTER_LENGTH)
 
   return {
     query: parseStrictOptionalText(input.query, 'query', MAX_QUERY_LENGTH),
     country: parseStrictOptionalText(input.country, 'country', MAX_FILTER_LENGTH),
+    ...(countryCode !== undefined ? { countryCode } : {}),
     ...(tag !== undefined ? { tag } : {}),
     cursorId,
     pageSize: clampPageSize(input.pageSize, API_DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
@@ -182,6 +201,7 @@ export function validateFetchRandomStationInput(raw: unknown): ValidatedFetchRan
 
   const input = raw as Record<string, unknown>
   const country = parseStrictOptionalText(input.country, 'country', MAX_FILTER_LENGTH)
+  const countryCode = parseStrictOptionalCountryCode(input.countryCode)
   const tag = parseStrictOptionalText(input.tag, 'tag', MAX_FILTER_LENGTH)
 
   let excludeId: string | undefined
@@ -194,6 +214,7 @@ export function validateFetchRandomStationInput(raw: unknown): ValidatedFetchRan
 
   return {
     ...(country !== undefined ? { country } : {}),
+    ...(countryCode !== undefined ? { countryCode } : {}),
     ...(tag !== undefined ? { tag } : {}),
     ...(excludeId !== undefined ? { excludeId } : {}),
   }

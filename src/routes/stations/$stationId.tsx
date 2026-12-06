@@ -1,9 +1,9 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { isValidStationId } from '@/domain/pagination'
 import { buildStationShareUrl, resolveOgImageUrl, type Station } from '@/domain/station'
-import { usePlayer } from '@/features/player/context/PlayerContext'
+import { usePlayer } from '@/features/player/PlayerContext'
 import { StationProfile } from '@/features/stations/components/StationProfile'
-import { fetchStationProfile } from '@/server/functions/stations.fn'
+import { fetchStationProfile } from '@/functions/stations.functions'
 
 export const Route = createFileRoute('/stations/$stationId')({
   headers: () => ({
@@ -85,7 +85,7 @@ export const Route = createFileRoute('/stations/$stationId')({
 function StationProfilePage() {
   const result = Route.useLoaderData()
   const router = useRouter()
-  const { currentStation, nowPlaying, isPlaying, playOrPause, setQueue } = usePlayer()
+  const { currentStation, nowPlaying, streamInfo, isPlaying, playOrPause, setQueue } = usePlayer()
 
   if (!result.ok) {
     return (
@@ -118,6 +118,7 @@ function StationProfilePage() {
       relatedStations={result.relatedStations}
       currentStationId={currentStation?.id ?? null}
       nowPlaying={isPlaying && currentStation?.id === result.station.id ? nowPlaying : null}
+      streamInfo={currentStation?.id === result.station.id ? streamInfo : null}
       onPlayStation={handlePlayStation}
     />
   )

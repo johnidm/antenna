@@ -30,8 +30,8 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
-import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
-import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/streamStatusStore'
+import { syncFavoritesFromStorage } from '@/features/favorites/store'
+import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/stream-status-store'
 import { StationCard } from '@/features/stations/components/StationCard'
 
 const playableStation: Station = {

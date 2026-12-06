@@ -2,7 +2,7 @@ import { defineConfig } from 'drizzle-kit'
 
 export default defineConfig({
   dialect: 'sqlite',
-  schema: './src/server/schema.ts',
+  schema: './src/server/schema.server.ts',
   out: './drizzle',
   tablesFilter: ['radio_station'],
   dbCredentials: {

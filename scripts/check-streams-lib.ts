@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import { and, inArray, isNull } from 'drizzle-orm'
 import type { NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite'
-import { radioStation } from '../src/server/schema.ts'
+import { radioStation } from '../src/server/schema.server.ts'
 import {
   createStyler,
   formatError,

@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { parseArgs } from 'node:util'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-sqlite'
-import { radioStation } from '../src/server/schema.ts'
+import { radioStation } from '../src/server/schema.server.ts'
 import { DEFAULT_DB_PATH } from './check-streams-lib.ts'
 import {
   createStyler,

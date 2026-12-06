@@ -22,3 +22,5 @@ populate.sh
 .vscode/
 
 openspec/
+
+.playwright-mcp/
