@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.16](https://github.com/johnidm/antenna/compare/antenna-v0.1.15...antenna-v0.1.16) (2026-12-06)
+
+
+### Features
+
+* add Popular Genres tag filter with arrow navigation ([c83f8d6](https://github.com/johnidm/antenna/commit/c83f8d6879487fafbbd339a5aa44dedb9e828869))
+* add Popular Genres tag filter with arrow navigation ([279aac4](https://github.com/johnidm/antenna/commit/279aac442fd6cd7fd465d020dfb0b487ff1d0b4b))
+* replace country filter bar with persistent sidebar navigation ([f30376b](https://github.com/johnidm/antenna/commit/f30376b179a5941af7398d82a9cbf03b6a24dd07))
+* replace country filter bar with persistent sidebar navigation ([a6a707d](https://github.com/johnidm/antenna/commit/a6a707d3d9b2093f0faf2ddc12e1feb8ee3fb7f5))
+* show live ICY stream metadata during playback ([5fd7506](https://github.com/johnidm/antenna/commit/5fd750681185651ba3a4f00ee4be12cba530eb49))
+* show live ICY stream metadata during playback ([657bfb4](https://github.com/johnidm/antenna/commit/657bfb474c639da14c10489d1a31c0c788d22e83))
+
+
+### Bug Fixes
+
+* freeze Recently Played order while the view is open ([2bd9e1f](https://github.com/johnidm/antenna/commit/2bd9e1f92093d3b652530436ae3d15318dc5a4bf))
+* stop Recently Played list from reordering mid-browse ([a50f963](https://github.com/johnidm/antenna/commit/a50f963e640594f4fb9f50589819b8ee59c7b238))
+
 ## [0.1.15](https://github.com/johnidm/antenna/compare/antenna-v0.1.14...antenna-v0.1.15) (2026-12-05)
 
 
