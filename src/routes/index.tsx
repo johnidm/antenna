@@ -81,6 +81,18 @@ function StationsPage() {
   const preselectedRef = useRef(false)
   const isCurrentSource = paginationState.source === stationsResult
 
+  // Freeze the Recently Played order for as long as the view stays open, so playing a
+  // station that's already in the list doesn't bump it to the top mid-browse. The order
+  // is re-captured only when the view is (re-)entered.
+  const historyRef = useRef(history)
+  historyRef.current = history
+  const recentOrderRef = useRef<string[] | null>(null)
+  useEffect(() => {
+    recentOrderRef.current = isRecentActive
+      ? historyRef.current.map((entry) => entry.station.id)
+      : null
+  }, [isRecentActive])
+
   // Cancel any in-flight loadMore pagination whenever the route loader delivers a new source
   useEffect(() => {
     void stationsResult
@@ -98,7 +110,21 @@ function StationsPage() {
 
   const items = useMemo(() => {
     if (isFavoritesActive) return filterFavoriteStations(favorites, q)
-    if (isRecentActive) return filterHistoryStations(history, q)
+    if (isRecentActive) {
+      const filtered = filterHistoryStations(history, q)
+      const order = recentOrderRef.current
+      if (!order) return filtered
+
+      const orderIndex = new Map(order.map((id, index) => [id, index]))
+      return [...filtered].sort((a, b) => {
+        const indexA = orderIndex.get(a.id)
+        const indexB = orderIndex.get(b.id)
+        if (indexA === undefined && indexB === undefined) return 0
+        if (indexA === undefined) return -1
+        if (indexB === undefined) return 1
+        return indexA - indexB
+      })
+    }
     return serverItems
   }, [isFavoritesActive, isRecentActive, favorites, history, q, serverItems])
   const hasMore = isFilteredView
