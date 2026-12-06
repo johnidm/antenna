@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   countStationsMock,
-  listDistinctCountriesMock,
+  listCountriesMock,
   getRandomStationMock,
   getRandomStationsMock,
   getStationsPaginatedMock,
@@ -10,7 +10,7 @@ const {
   getRelatedStationsMock,
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
-  listDistinctCountriesMock: vi.fn(),
+  listCountriesMock: vi.fn(),
   getRandomStationMock: vi.fn(),
   getRandomStationsMock: vi.fn(),
   getStationsPaginatedMock: vi.fn(),
@@ -20,7 +20,7 @@ const {
 
 vi.mock('@/server/repositories/stations.repo', () => ({
   countStations: countStationsMock,
-  listDistinctCountries: listDistinctCountriesMock,
+  listCountries: listCountriesMock,
   getRandomStation: getRandomStationMock,
   getRandomStations: getRandomStationsMock,
   getStationsPaginated: getStationsPaginatedMock,
@@ -41,7 +41,7 @@ import {
 describe('stations service', () => {
   beforeEach(() => {
     countStationsMock.mockReset()
-    listDistinctCountriesMock.mockReset()
+    listCountriesMock.mockReset()
     getRandomStationMock.mockReset()
     getRandomStationsMock.mockReset()
     getStationsPaginatedMock.mockReset()
@@ -50,11 +50,15 @@ describe('stations service', () => {
   })
 
   it('delegates count and countries to repository', async () => {
+    const countries = [
+      { name: 'Germany', code: 'DE', stationCount: 40 },
+      { name: 'Brazil', code: 'BR', stationCount: 12 },
+    ]
     countStationsMock.mockResolvedValue(1234)
-    listDistinctCountriesMock.mockResolvedValue(['Brazil', 'Germany'])
+    listCountriesMock.mockResolvedValue(countries)
 
     await expect(getStationCount()).resolves.toBe(1234)
-    await expect(getCountries()).resolves.toEqual(['Brazil', 'Germany'])
+    await expect(getCountries()).resolves.toEqual(countries)
   })
 
   it('uses discovery random mode when query, country, and cursorId are absent', async () => {

@@ -17,6 +17,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react'
+import { useOptionalSidebar } from '@/components/layout/SidebarContext'
 import { formatNowPlaying } from '@/domain/nowPlaying'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
@@ -50,10 +51,17 @@ export function Player() {
     atStart,
     atEnd,
   } = usePlayer()
+  const sidebar = useOptionalSidebar()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
 
   if (!currentStation) return null
+
+  const desktopPlayerLeftOffset = sidebar
+    ? sidebar.isDesktopCollapsed
+      ? 'lg:left-[72px]'
+      : 'lg:left-60'
+    : ''
 
   const favorited = isFavorite(currentStation.id)
   const safeHomepageUrl = toSafeHttpUrl(currentStation.homepageUrl)
@@ -112,9 +120,11 @@ export function Player() {
   )
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:pb-4">
+    <div
+      className={`pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[left] duration-200 ease-out sm:px-4 sm:pb-4 ${desktopPlayerLeftOffset}`}
+    >
       <section
-        className="player-shell pointer-events-auto relative mx-auto w-full max-w-7xl overflow-hidden rounded-2xl border border-border"
+        className="player-shell pointer-events-auto relative mx-auto w-full max-w-6xl overflow-hidden rounded-2xl border border-border"
         aria-label="Audio player"
       >
         {isBuffering && (

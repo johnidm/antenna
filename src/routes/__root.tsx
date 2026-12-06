@@ -2,10 +2,17 @@ import { createRootRoute } from '@tanstack/react-router'
 import { RootDocument } from '@/components/layout/RootDocument'
 import { NotFound } from '@/components/ui/NotFound'
 import { DEFAULT_META } from '@/config/meta'
+import type { CountrySummary } from '@/domain/station'
+import { fetchCountries } from '@/server/functions/stations.fn'
 
 import appCss from '@/styles.css?url'
 
 export const Route = createRootRoute({
+  staleTime: Number.POSITIVE_INFINITY,
+  loader: async () => {
+    const countries = await fetchCountries().catch(() => [] as CountrySummary[])
+    return { countries }
+  },
   head: () => ({
     meta: DEFAULT_META,
     links: [

@@ -18,6 +18,12 @@ export type Station = {
   tags: string[]
 }
 
+export type CountrySummary = {
+  name: string
+  code: string | null
+  stationCount: number
+}
+
 function toNullableString(value: unknown): string | null {
   return typeof value === 'string' ? value : null
 }

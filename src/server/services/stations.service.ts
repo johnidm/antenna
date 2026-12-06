@@ -1,5 +1,5 @@
 import { InvalidCursorError } from '@/domain/pagination'
-import type { Station, ValidatedFetchStationsInput } from '@/domain/station'
+import type { CountrySummary, Station, ValidatedFetchStationsInput } from '@/domain/station'
 import {
   countStations,
   type GetStationsPaginatedOptions,
@@ -9,7 +9,7 @@ import {
   getRelatedStations,
   getStationById,
   getStationsPaginated,
-  listDistinctCountries,
+  listCountries,
   type PaginatedStationsResult,
   type RandomStationFilters,
 } from '@/server/repositories/stations.repo'
@@ -55,8 +55,8 @@ export async function getStationCount(): Promise<number> {
   return countStations()
 }
 
-export async function getCountries(): Promise<string[]> {
-  return listDistinctCountries()
+export async function getCountries(): Promise<CountrySummary[]> {
+  return listCountries()
 }
 
 export async function resolveUserCountry(countryCode: string | null): Promise<string | null> {

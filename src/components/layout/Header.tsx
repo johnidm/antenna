@@ -1,13 +1,13 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Download, Search } from 'lucide-react'
+import { Menu, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useInstallPrompt } from '@/features/pwa/useInstallPrompt'
+import { useSidebar } from '@/components/layout/SidebarContext'
 
 const DEBOUNCE_MS = 400
 
 export default function Header() {
   const navigate = useNavigate()
-  const { canInstall, promptInstall } = useInstallPrompt()
+  const { isDesktop, isDesktopCollapsed, isMobileOpen, toggleSidebar } = useSidebar()
   const { pathname, urlQuery } = useRouterState({
     select: (state) => {
       const search = state.location.search as Record<string, unknown>
@@ -49,16 +49,19 @@ export default function Header() {
           }
 
           const prevFavorites = pathname === '/' && prev.favorites === true ? true : undefined
+          const prevRecent =
+            pathname === '/' && !prevFavorites && prev.recent === true ? true : undefined
           const prevCountry =
-            pathname === '/' && !prevFavorites && typeof prev.country === 'string'
+            pathname === '/' && !prevFavorites && !prevRecent && typeof prev.country === 'string'
               ? prev.country
               : undefined
           const prevTag =
-            pathname === '/' && !prevFavorites && typeof prev.tag === 'string'
+            pathname === '/' && !prevFavorites && !prevRecent && typeof prev.tag === 'string'
               ? prev.tag
               : undefined
           return {
             ...(prevFavorites ? { favorites: true as const } : {}),
+            ...(prevRecent ? { recent: true as const } : {}),
             ...(prevCountry ? { country: prevCountry } : {}),
             ...(prevTag ? { tag: prevTag } : {}),
           }
@@ -81,23 +84,32 @@ export default function Header() {
   }, [query, pathname, commitSearch, clearTimer])
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-bg/90 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-3 sm:h-20 sm:gap-4 sm:px-6 lg:h-24 lg:gap-6">
-        <div className="flex shrink-0 items-center">
+    <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md">
+      <div className="flex h-[var(--header-height)] w-full items-center gap-2 px-3 sm:gap-4 sm:px-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Toggle navigation menu"
+            aria-controls="app-sidebar"
+            aria-expanded={isDesktop ? !isDesktopCollapsed : isMobileOpen}
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+
           <Link
             to="/"
             search={{}}
-            className="flex items-center gap-1.5 font-mono leading-none sm:gap-2.5"
+            className="flex items-center gap-1.5 font-mono leading-none sm:gap-2"
           >
             <img
               src="/logo/favicon.svg"
               alt="Antenna logo"
-              className="h-6 w-6 shrink-0 sm:h-7 sm:w-7 lg:h-8 lg:w-8"
+              className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
             />
-            <span className="text-base font-bold tracking-tight text-fg sm:text-lg lg:text-xl">
-              ANTENNA
-            </span>
-            <span className="hidden text-base font-normal tracking-tight text-fg-muted sm:inline sm:text-lg lg:text-xl">
+            <span className="text-base font-bold tracking-tight text-fg sm:text-lg">ANTENNA</span>
+            <span className="hidden text-base font-normal tracking-tight text-fg-muted sm:inline sm:text-lg">
               SHOW
             </span>
           </Link>
@@ -112,9 +124,11 @@ export default function Header() {
           }}
           className="flex min-w-0 flex-1 justify-center"
         >
-          <div className="relative flex h-10 w-full max-w-2xl items-center rounded-full border border-border bg-surface pl-4 pr-1 transition-colors focus-within:border-fg sm:h-12 sm:pl-5 sm:pr-1.5 lg:h-14 lg:pl-6">
-            <Search className="h-4 w-4 shrink-0 text-fg-muted sm:h-5 sm:w-5" aria-hidden="true" />
+          <div className="relative flex h-10 w-full max-w-2xl items-center rounded-full border border-border bg-surface pl-4 pr-1 transition-colors focus-within:border-fg sm:h-11 sm:pl-5 sm:pr-1.5">
+            <Search className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
             <input
+              id="header-search"
+              name="q"
               type="text"
               value={query}
               onChange={(e) => {
@@ -128,48 +142,16 @@ export default function Header() {
             <button
               type="submit"
               aria-label="Submit search"
-              className="flex h-9 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-9 sm:w-14 lg:h-11 lg:w-16"
+              className="flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-8 sm:w-14"
             >
-              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Search className="h-4 w-4" />
             </button>
           </div>
         </form>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-3">
-          <Link
-            to="/"
-            search={{}}
-            className="inline-flex h-10 items-center rounded-full px-2 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
-            activeProps={{ className: 'text-fg bg-surface-2' }}
-            activeOptions={{ exact: true }}
-          >
-            Home
-          </Link>
-
-          <Link
-            to="/about"
-            className="inline-flex h-10 items-center rounded-full px-2 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:px-3 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
-            activeProps={{ className: 'text-fg bg-surface-2' }}
-          >
-            About
-          </Link>
-
-          {canInstall && (
-            <button
-              type="button"
-              onClick={() => {
-                void promptInstall()
-              }}
-              aria-label="Install Antenna"
-              title="Install Antenna"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 font-mono text-[11px] uppercase tracking-widest text-fg transition-colors hover:border-fg sm:px-3.5 sm:text-xs lg:h-12 lg:px-5 lg:text-sm"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Install</span>
-            </button>
-          )}
-        </div>
-      </nav>
+        {/* Optical balance spacer on desktop to keep search centered */}
+        <div aria-hidden="true" className="hidden w-44 shrink-0 lg:block" />
+      </div>
     </header>
   )
 }
