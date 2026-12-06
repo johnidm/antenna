@@ -3,7 +3,7 @@ import {
   getHistoryServerSnapshot,
   getHistorySnapshot,
   subscribeHistory,
-} from '@/features/history/historyStore'
+} from '@/features/history/store'
 
 export function useHistory() {
   const snapshot = useSyncExternalStore(

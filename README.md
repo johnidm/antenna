@@ -22,7 +22,7 @@ The app will be available at `http://localhost:3000`.
 
 ```bash
 pnpm db:studio      # Inspect src/server/data/stations.sqlite (or STATIONS_DB_PATH)
-pnpm db:generate    # Generate SQL migrations from src/server/schema.ts into ./drizzle
+pnpm db:generate    # Generate SQL migrations from src/server/schema.server.ts into ./drizzle
 pnpm db:migrate     # Apply migrations against the configured SQLite catalog path
 ```
 

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { drizzle } from 'drizzle-orm/node-sqlite'
 import { describe, expect, it, vi } from 'vitest'
-import { radioStation } from '../src/server/schema.ts'
+import { radioStation } from '../src/server/schema.server.ts'
 import {
   checkStreamUrl,
   createEmptyFailureCounts,

@@ -2,8 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NowPlaying } from '@/domain/nowPlaying'
-import { useNowPlaying } from '@/features/player/hooks/useNowPlaying'
+import { type UseNowPlayingResult, useNowPlaying } from '@/features/player/hooks/useNowPlaying'
 
 function Harness({
   stationId,
@@ -14,7 +13,7 @@ function Harness({
   stationId: string | null
   isPlaying: boolean
   pollIntervalMs?: number
-  onValue: (value: NowPlaying | null) => void
+  onValue: (value: UseNowPlayingResult) => void
 }) {
   const value = useNowPlaying({ stationId, isPlaying, pollIntervalMs })
   onValue(value)
@@ -79,7 +78,7 @@ describe('useNowPlaying', () => {
       )
     globalThis.fetch = fetchMock
 
-    let latest: NowPlaying | null = null
+    let latest: UseNowPlayingResult = { nowPlaying: null, streamInfo: null, trackHistory: [] }
 
     await act(async () => {
       root.render(
@@ -94,7 +93,7 @@ describe('useNowPlaying', () => {
       )
     })
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(latest).toBeNull()
+    expect(latest.nowPlaying).toBeNull()
 
     await act(async () => {
       root.render(
@@ -113,32 +112,43 @@ describe('useNowPlaying', () => {
       '/api/radio/now-playing?stationId=st-1',
       expect.objectContaining({ method: 'GET' }),
     )
-    expect(latest).toEqual({
+    expect(latest.nowPlaying).toEqual({
       raw: 'Miles Davis - So What',
       artist: 'Miles Davis',
       title: 'So What',
     })
+    expect(latest.trackHistory.map((h) => h.track.title)).toEqual(['So What'])
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(latest).toEqual({
+    expect(latest.nowPlaying).toEqual({
       raw: 'Bill Evans - Peace Piece',
       artist: 'Bill Evans',
       title: 'Peace Piece',
     })
+    expect(latest.trackHistory.map((h) => h.track.title)).toEqual(['Peace Piece', 'So What'])
   })
 
-  it('stops polling when the server reports supported: false', async () => {
+  it('stops polling when the server reports supported: false while retaining streamInfo', async () => {
+    const streamInfo = {
+      codec: 'MP3',
+      bitrateKbps: 128,
+      sampleRateHz: 44100,
+      channels: 2,
+      genre: null,
+      description: null,
+      icyName: null,
+    }
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       makeResponse({
-        data: { stationId: 'st-no-icy', supported: false, nowPlaying: null },
+        data: { stationId: 'st-no-icy', supported: false, nowPlaying: null, streamInfo },
       }),
     )
     globalThis.fetch = fetchMock
 
-    let latest: NowPlaying | null = null
+    let latest: UseNowPlayingResult = { nowPlaying: null, streamInfo: null, trackHistory: [] }
 
     await act(async () => {
       root.render(
@@ -153,7 +163,8 @@ describe('useNowPlaying', () => {
       )
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(latest).toBeNull()
+    expect(latest.nowPlaying).toBeNull()
+    expect(latest.streamInfo).toEqual(streamInfo)
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(20_000)
@@ -161,7 +172,16 @@ describe('useNowPlaying', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps polling and preserves metadata when the server reports a transient failure', async () => {
+  it('keeps polling and preserves metadata and streamInfo when the server reports a transient failure', async () => {
+    const streamInfo = {
+      codec: 'MP3',
+      bitrateKbps: 192,
+      sampleRateHz: 44100,
+      channels: 2,
+      genre: 'Jazz',
+      description: 'Live jazz',
+      icyName: 'Jazz FM',
+    }
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
@@ -170,12 +190,20 @@ describe('useNowPlaying', () => {
             stationId: 'st-1',
             supported: true,
             nowPlaying: { raw: 'Artist - Song', artist: 'Artist', title: 'Song' },
+            streamInfo,
+            transient: false,
           },
         }),
       )
       .mockResolvedValueOnce(
         makeResponse({
-          data: { stationId: 'st-1', supported: false, nowPlaying: null, transient: true },
+          data: {
+            stationId: 'st-1',
+            supported: false,
+            nowPlaying: null,
+            streamInfo: null,
+            transient: true,
+          },
         }),
       )
       .mockResolvedValueOnce(
@@ -184,12 +212,14 @@ describe('useNowPlaying', () => {
             stationId: 'st-1',
             supported: true,
             nowPlaying: { raw: 'Artist - Song 2', artist: 'Artist', title: 'Song 2' },
+            streamInfo,
+            transient: false,
           },
         }),
       )
     globalThis.fetch = fetchMock
 
-    let latest: NowPlaying | null = null
+    let latest: UseNowPlayingResult = { nowPlaying: null, streamInfo: null, trackHistory: [] }
 
     await act(async () => {
       root.render(
@@ -203,24 +233,27 @@ describe('useNowPlaying', () => {
         />,
       )
     })
-    expect(latest).toEqual({ raw: 'Artist - Song', artist: 'Artist', title: 'Song' })
+    expect(latest.nowPlaying).toEqual({ raw: 'Artist - Song', artist: 'Artist', title: 'Song' })
+    expect(latest.streamInfo).toEqual(streamInfo)
 
-    // Transient failure: keeps polling, leaves the last known metadata in place.
+    // Transient failure: keeps polling, leaves the last known metadata and streamInfo in place.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(latest).toEqual({ raw: 'Artist - Song', artist: 'Artist', title: 'Song' })
+    expect(latest.nowPlaying).toEqual({ raw: 'Artist - Song', artist: 'Artist', title: 'Song' })
+    expect(latest.streamInfo).toEqual(streamInfo)
 
     // Recovers on the next successful poll.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
     expect(fetchMock).toHaveBeenCalledTimes(3)
-    expect(latest).toEqual({ raw: 'Artist - Song 2', artist: 'Artist', title: 'Song 2' })
+    expect(latest.nowPlaying).toEqual({ raw: 'Artist - Song 2', artist: 'Artist', title: 'Song 2' })
+    expect(latest.streamInfo).toEqual(streamInfo)
   })
 
-  it('clears metadata immediately when switching stations', async () => {
+  it('clears metadata and trackHistory immediately when switching stations', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
@@ -235,7 +268,7 @@ describe('useNowPlaying', () => {
       .mockImplementationOnce(() => new Promise(() => {}))
     globalThis.fetch = fetchMock
 
-    let latest: NowPlaying | null = null
+    let latest: UseNowPlayingResult = { nowPlaying: null, streamInfo: null, trackHistory: [] }
 
     await act(async () => {
       root.render(
@@ -248,11 +281,12 @@ describe('useNowPlaying', () => {
         />,
       )
     })
-    expect(latest).toEqual({
+    expect(latest.nowPlaying).toEqual({
       raw: 'Artist A - Track A',
       artist: 'Artist A',
       title: 'Track A',
     })
+    expect(latest.trackHistory).toHaveLength(1)
 
     await act(async () => {
       root.render(
@@ -265,7 +299,8 @@ describe('useNowPlaying', () => {
         />,
       )
     })
-    expect(latest).toBeNull()
+    expect(latest.nowPlaying).toBeNull()
+    expect(latest.trackHistory).toEqual([])
   })
 
   it('pauses polling while tab is hidden and resumes when visible again', async () => {

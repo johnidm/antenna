@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { NowPlaying } from '@/domain/nowPlaying'
+import type { NowPlaying } from '@/domain/now-playing'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 
 const ANTENNA_FALLBACK_ARTWORK: MediaImage[] = [

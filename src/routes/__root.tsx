@@ -3,7 +3,7 @@ import { RootDocument } from '@/components/layout/RootDocument'
 import { NotFound } from '@/components/ui/NotFound'
 import { DEFAULT_META } from '@/config/meta'
 import type { CountrySummary } from '@/domain/station'
-import { fetchCountries } from '@/server/functions/stations.fn'
+import { fetchCountries } from '@/functions/stations.functions'
 
 import appCss from '@/styles.css?url'
 

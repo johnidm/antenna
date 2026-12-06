@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
 import { AboutBio } from '@/features/about/components/AboutBio'
 import { AboutFooter } from '@/features/about/components/AboutFooter'
 import { AboutHero } from '@/features/about/components/AboutHero'
@@ -8,16 +7,7 @@ import { BuyMeCoffeeCard } from '@/features/about/components/BuyMeCoffeeCard'
 import { ConnectSection } from '@/features/about/components/ConnectSection'
 import { InspirationSection } from '@/features/about/components/InspirationSection'
 import { StationCountCard } from '@/features/about/components/StationCountCard'
-import { getStationCount } from '@/server/services/stations.service'
-import pkg from '../../package.json' with { type: 'json' }
-
-const getAboutData = createServerFn({ method: 'GET' }).handler(async () => {
-  return {
-    count: await getStationCount(),
-    version: pkg.version,
-    year: new Date().getUTCFullYear(),
-  }
-})
+import { fetchAboutData } from '@/functions/about.functions'
 
 export const Route = createFileRoute('/about')({
   headers: () => ({
@@ -32,11 +22,11 @@ export const Route = createFileRoute('/about')({
       },
     ],
   }),
-  loader: () => getAboutData(),
-  component: About,
+  loader: () => fetchAboutData(),
+  component: AboutPage,
 })
 
-function About() {
+function AboutPage() {
   const { count, version, year } = Route.useLoaderData()
   return (
     <main>

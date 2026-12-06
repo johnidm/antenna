@@ -3,7 +3,7 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { and, eq, isNotNull, isNull, type SQL } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-sqlite'
-import { radioStation } from '../src/server/schema.ts'
+import { radioStation } from '../src/server/schema.server.ts'
 import {
   checkStreamUrl,
   createEmptyFailureCounts,

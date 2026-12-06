@@ -8,12 +8,12 @@ import { filterFavoriteStations } from '@/features/favorites/storage'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { filterHistoryStations } from '@/features/history/storage'
 import { useHistory } from '@/features/history/useHistory'
-import { usePlayer } from '@/features/player/context/PlayerContext'
+import { usePlayer } from '@/features/player/PlayerContext'
 import { PopularGenres } from '@/features/stations/components/PopularGenres'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
-import { useCountries } from '@/features/stations/useCountries'
-import { fetchStationCount, fetchStations, fetchUserCountry } from '@/server/functions/stations.fn'
+import { fetchStationCount, fetchStations, fetchUserCountry } from '@/functions/stations.functions'
+import { useCountries } from '@/hooks/useCountries'
 
 const EMPTY_STATIONS: Station[] = []
 

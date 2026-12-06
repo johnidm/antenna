@@ -8,11 +8,13 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
     params,
+    search,
     children,
     ...rest
   }: {
     to: string
     params?: Record<string, string>
+    search?: Record<string, unknown>
     children?: ReactNode
     [key: string]: unknown
   }) => {
@@ -22,28 +24,38 @@ vi.mock('@tanstack/react-router', () => ({
         href = href.replace(`$${key}`, encodeURIComponent(value))
       }
     }
+    if (search) {
+      const qs = new URLSearchParams()
+      for (const [key, value] of Object.entries(search)) {
+        if (value !== undefined) qs.set(key, String(value))
+      }
+      const suffix = qs.toString()
+      if (suffix) href = `${href}?${suffix}`
+    }
     return (
       <a href={href} {...rest}>
         {children}
       </a>
     )
   },
+  useMatch: () => undefined,
 }))
 
 const { fetchRandomStationMock } = vi.hoisted(() => ({
   fetchRandomStationMock: vi.fn(),
 }))
 
-vi.mock('@/server/functions/stations.fn', () => ({
+vi.mock('@/functions/stations.functions', () => ({
   fetchStations: vi.fn(),
   fetchRandomStation: fetchRandomStationMock,
+  fetchUserCountry: vi.fn().mockResolvedValue(null),
 }))
 
-import { syncFavoritesFromStorage } from '@/features/favorites/favoritesStore'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
+import { syncFavoritesFromStorage } from '@/features/favorites/store'
 import { Player } from '@/features/player/components/Player'
-import { PlayerProvider, usePlayer } from '@/features/player/context/PlayerContext'
-import { resetStreamStatusStore } from '@/features/player/streamStatusStore'
+import { PlayerProvider, usePlayer } from '@/features/player/PlayerContext'
+import { resetStreamStatusStore } from '@/features/player/stream-status-store'
 
 const sampleStation: Station = {
   id: 'st-1',
@@ -80,6 +92,13 @@ describe('Player UI behavior', () => {
 
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver
+    }
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
     syncFavoritesFromStorage()
@@ -447,5 +466,271 @@ describe('Player UI behavior', () => {
 
     expect(container.textContent).toContain('BRAZIL')
     expect(container.textContent).not.toContain('Miles Davis — So What')
+  })
+
+  it('expands NowPlayingDeck with ICY artist/title, broadcast telemetry, Locate on Globe, and keyboard shortcuts', async () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            stationId: 'st-1',
+            supported: true,
+            nowPlaying: {
+              raw: 'Miles Davis - So What',
+              artist: 'Miles Davis',
+              title: 'So What',
+            },
+            streamInfo: {
+              codec: 'MP3',
+              bitrateKbps: 192,
+              sampleRateHz: 44100,
+              channels: 2,
+              genre: 'Jazz',
+              description: 'Late night jazz broadcasts.',
+              icyName: 'Nova FM',
+            },
+            transient: false,
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    await act(async () => {
+      audio.dispatchEvent(new Event('playing'))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    // Volume slider exposes accessible aria-valuetext
+    const sliders = container.querySelectorAll('input[aria-label="Volume"]')
+    expect(sliders[0]?.getAttribute('aria-valuetext')).toBe('80%')
+
+    // Keyboard shortcut 'e' expands the Now Playing Deck
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    })
+
+    const deck = container.querySelector('#now-playing-deck')
+    expect(deck).not.toBeNull()
+    expect(deck?.textContent).toContain('So What')
+    expect(deck?.textContent).toContain('Miles Davis')
+    expect(deck?.textContent).toContain('MP3')
+    expect(deck?.textContent).toContain('192 kbps')
+    expect(deck?.textContent).toContain('44.1 kHz')
+    expect(deck?.textContent).toContain('Stereo')
+    expect(deck?.textContent).toContain('Late night jazz broadcasts.')
+    expect(deck?.querySelector('a[href="/globe?country=Brazil"]')).not.toBeNull()
+
+    // Toggle visualizer Bars -> Wave
+    const waveBtn = Array.from(deck?.querySelectorAll('button') ?? []).find(
+      (btn) => btn.textContent?.trim() === 'Wave',
+    ) as HTMLButtonElement | undefined
+    expect(waveBtn).toBeDefined()
+    act(() => {
+      waveBtn?.click()
+    })
+    expect(waveBtn?.getAttribute('aria-pressed')).toBe('true')
+
+    // Keyboard shortcut 'm' toggles mute and updates aria-valuetext
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+    })
+    expect(
+      container.querySelector('input[aria-label="Volume"]')?.getAttribute('aria-valuetext'),
+    ).toBe('Muted')
+
+    // Keyboard shortcuts are ignored when typing inside a text <input>
+    const searchInput = document.createElement('input')
+    document.body.appendChild(searchInput)
+    act(() => {
+      searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+    })
+    expect(
+      container.querySelector('input[aria-label="Volume"]')?.getAttribute('aria-valuetext'),
+    ).toBe('Muted')
+    searchInput.remove()
+
+    // Single-key shortcuts still work when the native range volume slider has focus
+    const rangeSlider = container.querySelector('input[aria-label="Volume"]') as HTMLInputElement
+    act(() => {
+      rangeSlider.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+    })
+    expect(rangeSlider.getAttribute('aria-valuetext')).toBe('80%')
+
+    // Escape closes the deck
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(container.querySelector('#now-playing-deck')).toBeNull()
+    expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('renders an Info icon toggle instead of mini visualizer bars and keeps it active while deck is expanded', () => {
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.setCurrentStation(sampleStation)
+    })
+
+    // Collapsed dock has no mini visualizer <canvas> and exposes the Info toggle button
+    expect(container.querySelector('canvas')).toBeNull()
+
+    const getInfoButton = () =>
+      container.querySelector(
+        'button[aria-label="Show station info"], button[aria-label="Hide station info"]',
+      ) as HTMLButtonElement | null
+    const getChevronButton = () =>
+      container.querySelector(
+        'button[aria-controls="now-playing-deck"][aria-label="Expand now playing details"], button[aria-controls="now-playing-deck"][aria-label="Collapse now playing details"]',
+      ) as HTMLButtonElement | null
+
+    const infoButton = getInfoButton()
+    const chevronButton = getChevronButton()
+    expect(infoButton).not.toBeNull()
+    expect(chevronButton).not.toBeNull()
+    expect(infoButton?.getAttribute('aria-label')).toBe('Show station info')
+    expect(infoButton?.getAttribute('aria-expanded')).toBe('false')
+    expect(infoButton?.getAttribute('aria-controls')).toBe('now-playing-deck')
+    expect(infoButton?.classList.contains('player-btn--active')).toBe(false)
+    expect(chevronButton?.getAttribute('aria-expanded')).toBe('false')
+
+    // Clicking Info opens NowPlayingDeck, keeps Info visible & active, and renders the deck visualizer
+    act(() => {
+      infoButton?.click()
+    })
+
+    const deck = container.querySelector('#now-playing-deck')
+    expect(deck).not.toBeNull()
+    expect(deck?.querySelector('canvas')).not.toBeNull()
+    expect(getInfoButton()?.getAttribute('aria-label')).toBe('Hide station info')
+    expect(getInfoButton()?.getAttribute('aria-expanded')).toBe('true')
+    expect(getInfoButton()?.classList.contains('player-btn--active')).toBe(true)
+    expect(getChevronButton()?.getAttribute('aria-expanded')).toBe('true')
+
+    // Clicking Info again collapses the deck and clears active state
+    act(() => {
+      getInfoButton()?.click()
+    })
+
+    expect(container.querySelector('#now-playing-deck')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    expect(getInfoButton()?.getAttribute('aria-label')).toBe('Show station info')
+    expect(getInfoButton()?.getAttribute('aria-expanded')).toBe('false')
+    expect(getInfoButton()?.classList.contains('player-btn--active')).toBe(false)
+    expect(getChevronButton()?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('publishes --player-height CSS variable for the base dock while excluding the expanded deck', () => {
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    // No active station -> --player-height is 0px
+    expect(document.documentElement.style.getPropertyValue('--player-height')).toBe('0px')
+
+    // Mock dock and expanded deck heights via getBoundingClientRect
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.firstElementChild?.getAttribute('aria-label') === 'Audio player') {
+          const deckVisible = Boolean(this.querySelector('#now-playing-deck'))
+          return {
+            x: 0,
+            y: 0,
+            top: 0,
+            left: 0,
+            right: 1000,
+            bottom: deckVisible ? 418 : 98,
+            width: 1000,
+            height: deckVisible ? 418 : 98,
+            toJSON: () => ({}),
+          } as DOMRect
+        }
+        if (this.firstElementChild?.id === 'now-playing-deck') {
+          return {
+            x: 0,
+            y: 0,
+            top: 0,
+            left: 0,
+            right: 1000,
+            bottom: 320,
+            width: 1000,
+            height: 320,
+            toJSON: () => ({}),
+          } as DOMRect
+        }
+        return {
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          toJSON: () => ({}),
+        } as DOMRect
+      })
+
+    act(() => {
+      playerApi?.setCurrentStation(sampleStation)
+    })
+    expect(document.documentElement.style.getPropertyValue('--player-height')).toBe('98px')
+
+    // Expanding NowPlayingDeck keeps --player-height anchored to the persistent bar height
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    })
+    expect(container.querySelector('#now-playing-deck')).not.toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--player-height')).toBe('98px')
+
+    rectSpy.mockRestore()
   })
 })

@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Dices,
   Download,
+  Flag,
   Globe,
   Heart,
   History,
@@ -23,10 +24,10 @@ import { CountryBadge } from '@/components/ui/CountryBadge'
 import type { CountrySummary } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useHistory } from '@/features/history/useHistory'
-import { usePlayer } from '@/features/player/context/PlayerContext'
+import { usePlayer } from '@/features/player/PlayerContext'
 import { useInstallPrompt } from '@/features/pwa/useInstallPrompt'
 import { parseStationsSearch } from '@/features/stations/search'
-import { useUserCountry } from '@/features/stations/useUserCountry'
+import { useUserCountry } from '@/hooks/useUserCountry'
 
 const INITIAL_COUNTRIES_COUNT = 7
 
@@ -73,6 +74,7 @@ export function Sidebar({ countries }: SidebarProps) {
     activeTag === null &&
     activeQuery === null
   const isAboutActive = pathname === '/about'
+  const isGlobeActive = pathname === '/globe'
   const isCountriesActive = pathname === '/countries'
   const isFavoritesSelected = pathname === '/' && isFavoritesActive
   const isRecentSelected = pathname === '/' && isRecentActive
@@ -235,6 +237,22 @@ export function Sidebar({ countries }: SidebarProps) {
         >
           <Sparkles className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span className="truncate">Recommendations</span>
+        </Link>
+
+        <Link
+          to="/globe"
+          search={{}}
+          onClick={closeMobile}
+          aria-current={isGlobeActive ? 'page' : undefined}
+          title="Explore stations on the interactive globe"
+          className={`sidebar-item ${isGlobeActive ? 'sidebar-item--active' : ''}`}
+        >
+          <Globe
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={isGlobeActive ? 2.25 : 1.75}
+            aria-hidden="true"
+          />
+          <span className="truncate">Globe</span>
         </Link>
 
         <Link
@@ -473,6 +491,17 @@ export function Sidebar({ countries }: SidebarProps) {
       </Link>
 
       <Link
+        to="/globe"
+        search={{}}
+        aria-current={isGlobeActive ? 'page' : undefined}
+        title="Globe"
+        className={`sidebar-mini-item ${isGlobeActive ? 'sidebar-item--active' : ''}`}
+      >
+        <Globe className="h-5 w-5" strokeWidth={isGlobeActive ? 2.25 : 1.75} aria-hidden="true" />
+        <span>Globe</span>
+      </Link>
+
+      <Link
         to="/"
         search={isFavoritesSelected ? {} : { favorites: true }}
         aria-current={isFavoritesSelected ? 'page' : undefined}
@@ -528,7 +557,7 @@ export function Sidebar({ countries }: SidebarProps) {
         title="List all countries"
         className={`sidebar-mini-item ${isCountriesActive ? 'sidebar-item--active' : ''}`}
       >
-        <Globe
+        <Flag
           className="h-5 w-5"
           strokeWidth={isCountriesActive ? 2.25 : 1.75}
           aria-hidden="true"

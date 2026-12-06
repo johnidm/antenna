@@ -1,9 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Dices,
   ExternalLink,
+  Globe,
   Heart,
+  Info,
   Loader2,
   Music,
   Pause,
@@ -17,19 +21,34 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useOptionalSidebar } from '@/components/layout/SidebarContext'
-import { formatNowPlaying } from '@/domain/nowPlaying'
+import { formatNowPlaying, formatStreamSummary } from '@/domain/now-playing'
 import { toSafeHttpUrl } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
-import { usePlayer } from '@/features/player/context/PlayerContext'
-import { getStreamFailureMessage } from '@/features/player/streamStatusStore'
+import { NowPlayingDeck } from '@/features/player/components/NowPlayingDeck'
+import { usePlayerShortcuts } from '@/features/player/hooks/usePlayerShortcuts'
+import { usePlayer } from '@/features/player/PlayerContext'
+import { getStreamFailureMessage } from '@/features/player/stream-status-store'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
+import { useCountries } from '@/hooks/useCountries'
+import { useUserCountry } from '@/hooks/useUserCountry'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export function Player() {
   const {
     currentStation,
     nowPlaying,
+    streamInfo,
+    trackHistory,
+    visualizerMode,
+    readFrequencyData,
+    readTimeDomainData,
+    isDeckExpanded,
+    setDeckExpanded,
+    toggleDeckExpanded,
     status,
     failureReason,
     isPlaying,
@@ -52,8 +71,81 @@ export function Player() {
     atEnd,
   } = usePlayer()
   const sidebar = useOptionalSidebar()
+  const countries = useCountries()
+  const yourCountryName = useUserCountry()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
+  const dockRef = useRef<HTMLDivElement | null>(null)
+  const deckWrapperRef = useRef<HTMLDivElement | null>(null)
+  const hasStation = Boolean(currentStation)
+  const isOffline = status === 'offline'
+
+  useIsomorphicLayoutEffect(() => {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement
+
+    if (!hasStation) {
+      root.style.setProperty('--player-height', '0px')
+      return
+    }
+
+    const dock = dockRef.current
+    if (!dock) return
+
+    const syncPlayerHeight = () => {
+      const dockHeight = dock.getBoundingClientRect().height
+      // Exclude the expandable NowPlayingDeck overlay so expanding details does not
+      // compress underlying fixed-height views like the interactive globe.
+      const deckHeight = deckWrapperRef.current?.getBoundingClientRect().height ?? 0
+      const barHeight = Math.max(0, Math.ceil(dockHeight - deckHeight))
+      root.style.setProperty('--player-height', `${barHeight}px`)
+    }
+
+    syncPlayerHeight()
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        root.style.setProperty('--player-height', '0px')
+      }
+    }
+
+    const observer = new ResizeObserver(syncPlayerHeight)
+    observer.observe(dock)
+    if (deckWrapperRef.current) {
+      observer.observe(deckWrapperRef.current)
+    }
+
+    return () => {
+      observer.disconnect()
+      root.style.setProperty('--player-height', '0px')
+    }
+  }, [hasStation, isDeckExpanded, isOffline])
+
+  const userCountryCode = useMemo(() => {
+    if (!yourCountryName) return null
+    return countries.find((c) => c.name === yourCountryName)?.code ?? null
+  }, [countries, yourCountryName])
+
+  usePlayerShortcuts({
+    enabled: Boolean(currentStation),
+    isDeckExpanded,
+    canPrev: !loading && !atStart,
+    canNext: !loading && !atEnd,
+    onTogglePlay: togglePlay,
+    onToggleMute: toggleMute,
+    onPlayPrev: playPrev,
+    onPlayNext: () => {
+      void playNext()
+    },
+    onPlayRandom: () => {
+      void playRandom()
+    },
+    onToggleFavorite: () => {
+      if (currentStation) toggleFavorite(currentStation)
+    },
+    onToggleDeck: toggleDeckExpanded,
+    onCloseDeck: () => setDeckExpanded(false),
+  })
 
   if (!currentStation) return null
 
@@ -69,7 +161,6 @@ export function Player() {
   const subtitle = (currentStation.country ?? 'ANTENNA_LIVE_TRANS')
     .toUpperCase()
     .replace(/\s+/g, '_')
-  const isOffline = status === 'offline'
   const statusLabel = isOffline
     ? 'OFFLINE'
     : isBuffering
@@ -78,6 +169,8 @@ export function Player() {
         ? 'ONLINE'
         : 'READY'
   const failureMessage = error ?? getStreamFailureMessage(failureReason)
+  const streamSummary = formatStreamSummary(streamInfo)
+  const formattedTrack = isPlaying && nowPlaying ? formatNowPlaying(nowPlaying) : null
 
   const renderStatusIcon = () => {
     if (isPlaying) {
@@ -99,7 +192,8 @@ export function Player() {
   }
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const effectiveVolume = isMuted ? 0 : volume
-  const volumeFill = `${Math.round(effectiveVolume * 100)}%`
+  const volumePercent = Math.round(effectiveVolume * 100)
+  const volumeFill = `${volumePercent}%`
   const surpriseScope = [activeCountryFilter, activeTagFilter ? `#${activeTagFilter}` : null]
     .filter(Boolean)
     .join(' · ')
@@ -114,6 +208,7 @@ export function Player() {
       value={volume}
       onChange={(e) => setVolume(Number(e.target.value))}
       aria-label="Volume"
+      aria-valuetext={isMuted || volumePercent === 0 ? 'Muted' : `${volumePercent}%`}
       className={`player-volume cursor-pointer appearance-none rounded-full ${extraClassName}`}
       style={{ ['--_fill' as string]: volumeFill }}
     />
@@ -121,15 +216,53 @@ export function Player() {
 
   return (
     <div
+      ref={dockRef}
       className={`pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[left] duration-200 ease-out sm:px-4 sm:pb-4 ${desktopPlayerLeftOffset}`}
     >
       <section
         className="player-shell pointer-events-auto relative mx-auto w-full max-w-6xl overflow-hidden rounded-2xl border border-border"
         aria-label="Audio player"
       >
+        {/* Polite screen-reader track announcement when ICY metadata updates */}
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {formattedTrack ? `Now playing: ${formattedTrack} on ${currentStation.name}` : ''}
+        </p>
+
         {isBuffering && (
-          <div className="relative h-[2px] w-full overflow-hidden bg-border/60">
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] w-full overflow-hidden bg-border/60">
             <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
+          </div>
+        )}
+
+        {isDeckExpanded && (
+          <div ref={deckWrapperRef}>
+            <NowPlayingDeck
+              station={currentStation}
+              nowPlaying={nowPlaying}
+              streamInfo={streamInfo}
+              trackHistory={trackHistory}
+              userCountryCode={userCountryCode}
+              isPlaying={isPlaying}
+              isBuffering={isBuffering}
+              isMuted={isMuted}
+              volume={volume}
+              visualizerMode={visualizerMode}
+              readFrequencyData={readFrequencyData}
+              readTimeDomainData={readTimeDomainData}
+              favorited={favorited}
+              copiedStationLink={copied}
+              onToggleFavorite={() => toggleFavorite(currentStation)}
+              onShareStation={() => {
+                void share(currentStation)
+              }}
+              onPlayPrev={playPrev}
+              onPlayRandom={() => {
+                void playRandom()
+              }}
+              canPrev={!loading && !atStart}
+              randomLoading={randomLoading}
+              onClose={() => setDeckExpanded(false)}
+            />
           </div>
         )}
 
@@ -180,8 +313,9 @@ export function Player() {
           </div>
         )}
 
-        <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 sm:px-5 sm:py-3.5">
+          {/* Left: Station identity + live ICY track + compact broadcast telemetry */}
+          <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
             <div
               className={`player-avatar-ring relative shrink-0 rounded-lg ${isPlaying ? 'player-avatar-ring--active' : ''}`}
             >
@@ -199,22 +333,30 @@ export function Player() {
             </div>
 
             <div className="min-w-0 flex-1">
-              <Link
-                to="/stations/$stationId"
-                params={{ stationId: currentStation.id }}
-                className="block truncate font-mono text-[13px] font-bold leading-tight tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
-                title={currentStation.name}
-              >
-                {title}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/stations/$stationId"
+                  params={{ stationId: currentStation.id }}
+                  className="min-w-0 truncate font-mono text-[13px] font-bold leading-tight tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
+                  title={currentStation.name}
+                >
+                  {title}
+                </Link>
+                {streamSummary && (
+                  <span className="hidden shrink-0 rounded-xs border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-fg-muted xl:inline-block">
+                    {streamSummary}
+                  </span>
+                )}
+              </div>
+
               <div className="mt-1 flex items-center gap-2">
-                {isPlaying && nowPlaying ? (
+                {formattedTrack ? (
                   <p
                     className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] tracking-wide text-fg sm:text-xs"
-                    title={nowPlaying.raw}
+                    title={nowPlaying?.raw}
                   >
                     <Music className="h-3 w-3 shrink-0 text-fg-muted" aria-hidden="true" />
-                    <span className="truncate">{formatNowPlaying(nowPlaying)}</span>
+                    <span className="truncate">{formattedTrack}</span>
                   </p>
                 ) : (
                   <p className="truncate font-mono text-[10px] uppercase tracking-widest text-fg-muted sm:text-xs">
@@ -238,13 +380,15 @@ export function Player() {
             </div>
           </div>
 
-          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {/* Center: Accessible transport controls */}
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             <button
               type="button"
               onClick={playPrev}
               disabled={loading || atStart}
               aria-label="Previous station"
-              className="player-btn h-10 w-10"
+              title="Previous station ([)"
+              className="player-btn hidden h-10 w-10 sm:inline-flex"
             >
               <SkipBack className="h-[18px] w-[18px]" />
             </button>
@@ -254,6 +398,7 @@ export function Player() {
               onClick={togglePlay}
               aria-label={isOffline ? 'Retry stream' : isPlaying ? 'Pause' : 'Play'}
               aria-pressed={isPlaying}
+              title={isOffline ? 'Retry stream' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
               className="player-btn player-btn--primary h-12 w-12 sm:h-13 sm:w-13"
             >
               {isBuffering ? (
@@ -274,6 +419,7 @@ export function Player() {
               }}
               disabled={loading || atEnd}
               aria-label="Next station"
+              title="Next station (])"
               className="player-btn h-10 w-10"
             >
               <SkipForward className="h-[18px] w-[18px]" />
@@ -287,8 +433,8 @@ export function Player() {
               disabled={randomLoading}
               aria-label={surpriseLabel}
               aria-busy={randomLoading}
-              title={surpriseLabel}
-              className="player-btn h-9 w-9 sm:h-10 sm:w-10"
+              title={`${surpriseLabel} (S)`}
+              className="player-btn hidden h-10 w-10 sm:inline-flex"
             >
               {randomLoading ? (
                 <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
@@ -298,20 +444,58 @@ export function Player() {
             </button>
           </div>
 
-          <div className="col-span-3 row-start-2 -mt-1 flex items-center justify-between gap-3 sm:hidden">
+          {/* Mobile secondary status + volume row */}
+          <div className="col-span-3 row-start-2 -mt-0.5 flex items-center justify-between gap-3 sm:hidden">
             <span
-              className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest ${
+              className={`inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest ${
                 isPlaying || isOffline ? 'text-fg' : 'text-fg-muted'
               }`}
               aria-live="polite"
             >
               {renderStatusIcon()}
-              {statusLabel}
+              <span>{statusLabel}</span>
+              {streamSummary && <span className="truncate text-fg-muted">· {streamSummary}</span>}
             </span>
-            {volumeSlider('h-1.5 w-24 shrink-0')}
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                aria-pressed={isMuted}
+                className="player-btn h-8 w-8"
+              >
+                <VolumeIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {volumeSlider('h-1.5 w-24 shrink-0')}
+            </div>
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center justify-end gap-1 sm:gap-1">
+          {/* Right: Info toggle + Globe link + Utility actions + Volume + Expand Deck */}
+          <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1">
+            <button
+              type="button"
+              onClick={toggleDeckExpanded}
+              aria-expanded={isDeckExpanded}
+              aria-controls="now-playing-deck"
+              aria-label={isDeckExpanded ? 'Hide station info' : 'Show station info'}
+              title={isDeckExpanded ? 'Hide station info (E)' : 'Station info (E)'}
+              className={`player-btn hidden h-10 w-10 md:inline-flex ${isDeckExpanded ? 'player-btn--active' : ''}`}
+            >
+              <Info className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
+
+            {currentStation.country && (
+              <Link
+                to="/globe"
+                search={{ country: currentStation.country }}
+                aria-label={`Locate ${currentStation.country} on globe`}
+                title={`Locate ${currentStation.country} on Globe`}
+                className="player-btn hidden h-10 w-10 sm:inline-flex"
+              >
+                <Globe className="h-[18px] w-[18px]" aria-hidden="true" />
+              </Link>
+            )}
+
             {safeHomepageUrl && (
               <a
                 href={safeHomepageUrl}
@@ -319,7 +503,7 @@ export function Player() {
                 rel="noopener noreferrer"
                 aria-label={`Open ${currentStation.name} homepage`}
                 title="Open homepage"
-                className="player-btn h-10 w-10 sm:h-10 sm:w-10"
+                className="player-btn hidden h-10 w-10 md:inline-flex"
               >
                 <ExternalLink className="h-[18px] w-[18px]" />
               </a>
@@ -332,7 +516,7 @@ export function Player() {
               aria-label={`Share ${currentStation.name}`}
               aria-live="polite"
               title={copied ? 'Link copied' : 'Share station'}
-              className="player-btn h-10 w-10 sm:h-10 sm:w-10"
+              className="player-btn hidden h-10 w-10 sm:inline-flex"
             >
               {copied ? (
                 <Check className="h-[18px] w-[18px]" />
@@ -345,8 +529,8 @@ export function Player() {
               onClick={() => toggleFavorite(currentStation)}
               aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
               aria-pressed={favorited}
-              title={favorited ? 'Remove from favorites' : 'Add to favorites'}
-              className={`player-btn h-10 w-10 sm:h-10 sm:w-10 ${favorited ? 'player-btn--active' : ''}`}
+              title={favorited ? 'Remove from favorites (F)' : 'Add to favorites (F)'}
+              className={`player-btn hidden h-10 w-10 sm:inline-flex ${favorited ? 'player-btn--active' : ''}`}
             >
               <Heart
                 className="h-[18px] w-[18px]"
@@ -362,11 +546,30 @@ export function Player() {
               onClick={toggleMute}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
               aria-pressed={isMuted}
-              className="player-btn h-10 w-10 sm:h-10 sm:w-10"
+              title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
+              className="player-btn hidden h-10 w-10 sm:inline-flex"
             >
               <VolumeIcon className="h-[18px] w-[18px]" />
             </button>
-            {volumeSlider('hidden h-1 w-24 sm:block sm:w-32')}
+            {volumeSlider('hidden h-1 w-20 sm:block lg:w-24')}
+
+            <button
+              type="button"
+              onClick={toggleDeckExpanded}
+              aria-expanded={isDeckExpanded}
+              aria-controls="now-playing-deck"
+              aria-label={
+                isDeckExpanded ? 'Collapse now playing details' : 'Expand now playing details'
+              }
+              title={isDeckExpanded ? 'Collapse details (E)' : 'Now playing details (E)'}
+              className={`player-btn h-10 w-10 ${isDeckExpanded ? 'player-btn--active' : ''}`}
+            >
+              {isDeckExpanded ? (
+                <ChevronDown className="h-[18px] w-[18px]" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="h-[18px] w-[18px]" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
       </section>

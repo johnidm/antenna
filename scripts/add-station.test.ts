@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import { closeDb, setDbForTesting } from '@/server/db'
-import { getStationById, getStationsPaginated } from '@/server/repositories/stations.repo'
+import { closeDb, setDbForTesting } from '@/server/db.server'
+import { getStationById, getStationsPaginated } from '@/server/repositories/stations.server'
 import {
   formatStationPreview,
   generateUuidV7,

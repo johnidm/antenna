@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { CountriesDirectory } from '@/features/stations/components/CountriesDirectory'
-import { useCountries } from '@/features/stations/useCountries'
+import { useCountries } from '@/hooks/useCountries'
 
 export const Route = createFileRoute('/countries')({
   headers: () => ({

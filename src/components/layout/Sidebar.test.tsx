@@ -72,7 +72,7 @@ vi.mock('@tanstack/react-router', () => ({
   }) => select({ location: routerState }),
 }))
 
-vi.mock('@/features/player/context/PlayerContext', () => ({
+vi.mock('@/features/player/PlayerContext', () => ({
   usePlayer: () => ({
     playRandom: playRandomMock,
     randomLoading: playerState.randomLoading,
@@ -83,7 +83,7 @@ vi.mock('@/features/pwa/useInstallPrompt', () => ({
   useInstallPrompt: () => installState,
 }))
 
-vi.mock('@/features/stations/useUserCountry', () => ({
+vi.mock('@/hooks/useUserCountry', () => ({
   useUserCountry: () => userCountryState.value,
 }))
 
@@ -193,6 +193,7 @@ describe('Sidebar', () => {
     expect(discoverItems.map((el) => el.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Surprise Me',
       'Recommendations',
+      'Globe',
       'Favorites',
       'Recently Played',
       'My CountryBR',
@@ -400,5 +401,37 @@ describe('Sidebar', () => {
       backdrop.click()
     })
     expect(container.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('marks Globe active in Discover in both expanded and collapsed mini-rail views', () => {
+    routerState.pathname = '/globe'
+    routerState.search = {}
+    routerState.searchStr = ''
+
+    act(() => {
+      root.render(
+        <SidebarProvider>
+          <ToggleTrigger />
+          <Sidebar countries={SAMPLE_COUNTRIES} />
+        </SidebarProvider>,
+      )
+    })
+
+    const aside = container.querySelector('#app-sidebar') as HTMLElement
+    const globeLink = aside.querySelector('a[href="/globe"]') as HTMLAnchorElement
+    expect(globeLink).not.toBeNull()
+    expect(globeLink.textContent?.trim()).toBe('Globe')
+    expect(globeLink.getAttribute('aria-current')).toBe('page')
+
+    const toggle = container.querySelector('[data-testid="toggle-sidebar"]') as HTMLButtonElement
+    act(() => {
+      toggle.click()
+    })
+
+    const miniGlobeLink = aside.querySelector(
+      '.sidebar-mini-item[href="/globe"]',
+    ) as HTMLAnchorElement
+    expect(miniGlobeLink).not.toBeNull()
+    expect(miniGlobeLink.getAttribute('aria-current')).toBe('page')
   })
 })

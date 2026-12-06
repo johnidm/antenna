@@ -5,7 +5,7 @@ import { useSidebar } from '@/components/layout/SidebarContext'
 
 const DEBOUNCE_MS = 400
 
-export default function Header() {
+export function Header() {
   const navigate = useNavigate()
   const { isDesktop, isDesktopCollapsed, isMobileOpen, toggleSidebar } = useSidebar()
   const { pathname, urlQuery } = useRouterState({
@@ -84,8 +84,8 @@ export default function Header() {
   }, [query, pathname, commitSearch, clearTimer])
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md">
-      <div className="flex h-[var(--header-height)] w-full items-center gap-2 px-3 sm:gap-4 sm:px-4">
+    <header className="sticky top-0 z-30 h-[var(--header-height)] shrink-0 border-b border-border bg-bg/90 backdrop-blur-md">
+      <div className="flex h-full w-full items-center gap-2 px-3 sm:gap-4 sm:px-4">
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
