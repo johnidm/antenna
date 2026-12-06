@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.17](https://github.com/johnidm/antenna/compare/antenna-v0.1.16...antenna-v0.1.17) (2026-12-06)
+
+
+### Bug Fixes
+
+* **stations:** prevent station avatar logo flash and mark invalid images as failed ([90ac4f0](https://github.com/johnidm/antenna/commit/90ac4f0d68f32e4ce6ba45cdeb897706a61b8803))
+* **stations:** prevent station avatar logo flash and mark invalid images as failed ([bc38820](https://github.com/johnidm/antenna/commit/bc3882023bbcc4a314697234207bd03e5ce64ce3))
+
 ## [0.1.16](https://github.com/johnidm/antenna/compare/antenna-v0.1.15...antenna-v0.1.16) (2026-12-06)
 
 
