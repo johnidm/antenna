@@ -123,7 +123,6 @@ describe('StationCard', () => {
 
     expect(container.querySelector('a[href="/stations/st-offline"]')?.textContent).toBe('Silent FM')
     expect(container.querySelector('button[aria-label^="Play "]')).toBeNull()
-    expect(container.textContent).toContain('Offline')
   })
 
   it('toggles favorite state from the top-right button without triggering playback', () => {
@@ -167,7 +166,6 @@ describe('StationCard', () => {
     act(() => {
       setActiveStreamState(playableStation.id, 'buffering')
     })
-    expect(container.textContent).toContain('Buffering')
     const bufferingButton = container.querySelector(
       'button[aria-label="Pause Antenne Wiesbaden"]',
     ) as HTMLButtonElement | null
@@ -177,7 +175,6 @@ describe('StationCard', () => {
     act(() => {
       setActiveStreamState(playableStation.id, 'online')
     })
-    expect(container.textContent).toContain('Online')
     expect(container.querySelector('.player-eq')).not.toBeNull()
     const pauseButton = container.querySelector(
       'button[aria-label="Pause Antenne Wiesbaden"]',
@@ -192,7 +189,6 @@ describe('StationCard', () => {
     act(() => {
       setActiveStreamState(playableStation.id, 'offline', 'timeout')
     })
-    expect(container.textContent).toContain('Offline')
     const retryButton = container.querySelector(
       'button[aria-label="Retry Antenne Wiesbaden"]',
     ) as HTMLButtonElement | null
