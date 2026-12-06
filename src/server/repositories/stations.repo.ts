@@ -16,8 +16,8 @@ import {
   sql,
 } from 'drizzle-orm'
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
-import type { Order, SortField, Station } from '@/domain/station'
-import { getDb } from '@/server/db'
+import type { CountrySummary, Order, SortField, Station } from '@/domain/station'
+import { type DrizzleDb, getDb } from '@/server/db'
 import { radioStation } from '@/server/schema'
 
 export interface RandomStationFilters {
@@ -235,13 +235,37 @@ export async function getCountryNameByCode(countryCode: string): Promise<string 
   return row?.country ?? null
 }
 
-export async function listDistinctCountries(): Promise<string[]> {
-  const rows = await getDb()
-    .selectDistinct({ country: radioStation.country })
+const countriesCache = new WeakMap<DrizzleDb, readonly CountrySummary[]>()
+
+export async function listCountries(): Promise<CountrySummary[]> {
+  const db = getDb()
+  const cached = countriesCache.get(db)
+  if (cached) {
+    return [...cached]
+  }
+
+  const stationCount = count()
+  const rows = await db
+    .select({
+      country: radioStation.country,
+      code: sql<string | null>`MAX(${radioStation.countryCode})`,
+      stationCount,
+    })
     .from(radioStation)
     .where(and(isNotNull(radioStation.country), isNull(radioStation.deletedAt)))
-    .orderBy(asc(radioStation.country))
-  return rows.map((row) => row.country).filter((country): country is string => country !== null)
+    .groupBy(radioStation.country)
+    .orderBy(desc(stationCount), asc(radioStation.country))
+
+  const summaries: CountrySummary[] = rows
+    .filter((row): row is typeof row & { country: string } => row.country !== null)
+    .map((row) => ({
+      name: row.country,
+      code: row.code ? row.code.toUpperCase() : null,
+      stationCount: Number(row.stationCount),
+    }))
+
+  countriesCache.set(db, summaries)
+  return [...summaries]
 }
 
 function buildCountryLanguageTagClauses(filters: {

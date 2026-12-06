@@ -11,7 +11,7 @@ import {
   getRelatedStations,
   getStationById,
   getStationsPaginated,
-  listDistinctCountries,
+  listCountries,
 } from '@/server/repositories/stations.repo'
 
 type SeedStation = Station & { deletedAt?: string | null }
@@ -105,17 +105,34 @@ describe('stations repository (SQLite)', () => {
     closeDb()
   })
 
-  describe('countStations & listDistinctCountries', () => {
-    it('returns total station count and sorted distinct non-null countries', async () => {
+  describe('countStations & listCountries', () => {
+    it('returns total station count and countries ordered by station count then alphabetically', async () => {
       seedInMemoryDb([
-        makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'DE' }),
+        makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'de' }),
         makeStation('st-2', 'Beta', { country: 'Argentina', countryCode: 'AR' }),
         makeStation('st-3', 'Gamma', { country: 'Germany', countryCode: 'DE' }),
         makeStation('st-4', 'Delta', { country: null, countryCode: null }),
+        makeStation('st-5', 'Epsilon', { country: 'Brazil', countryCode: null }),
       ])
 
-      await expect(countStations()).resolves.toBe(4)
-      await expect(listDistinctCountries()).resolves.toEqual(['Argentina', 'Germany'])
+      await expect(countStations()).resolves.toBe(5)
+      await expect(listCountries()).resolves.toEqual([
+        { name: 'Germany', code: 'DE', stationCount: 2 },
+        { name: 'Argentina', code: 'AR', stationCount: 1 },
+        { name: 'Brazil', code: null, stationCount: 1 },
+      ])
+    })
+
+    it('invalidates the per-db cache when the database handle is replaced', async () => {
+      seedInMemoryDb([makeStation('st-1', 'Alpha', { country: 'Germany', countryCode: 'DE' })])
+      await expect(listCountries()).resolves.toEqual([
+        { name: 'Germany', code: 'DE', stationCount: 1 },
+      ])
+
+      seedInMemoryDb([makeStation('st-2', 'Beta', { country: 'Japan', countryCode: 'JP' })])
+      await expect(listCountries()).resolves.toEqual([
+        { name: 'Japan', code: 'JP', stationCount: 1 },
+      ])
     })
   })
 
@@ -508,7 +525,9 @@ describe('stations repository (SQLite)', () => {
       seedInMemoryDb([active, deleted])
 
       await expect(countStations()).resolves.toBe(1)
-      await expect(listDistinctCountries()).resolves.toEqual(['Brazil'])
+      await expect(listCountries()).resolves.toEqual([
+        { name: 'Brazil', code: 'BR', stationCount: 1 },
+      ])
       await expect(getStationById('st-deleted')).resolves.toBeNull()
       await expect(getStationById('st-active')).resolves.toMatchObject({ id: 'st-active' })
       await expect(getRelatedStations(active, 4)).resolves.toEqual([])

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { Radio, X } from 'lucide-react'
+import { Heart, History, MapPin, Radio, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LINKS } from '@/config/links'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
@@ -9,31 +9,24 @@ import { useFavorites } from '@/features/favorites/useFavorites'
 import { filterHistoryStations } from '@/features/history/storage'
 import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/context/PlayerContext'
-import { CountryFilterBar } from '@/features/stations/components/CountryFilterBar'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
-import {
-  fetchCountries,
-  fetchStationCount,
-  fetchStations,
-  fetchUserCountry,
-} from '@/server/functions/stations.fn'
+import { useCountries } from '@/features/stations/useCountries'
+import { fetchStationCount, fetchStations, fetchUserCountry } from '@/server/functions/stations.fn'
 
 const EMPTY_STATIONS: Station[] = []
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): StationsSearch => parseStationsSearch(search),
-  // Favorites is client-only — omit it from loaderDeps so toggling the view
-  // does not replace stationsResult with an empty stub (which flashed "No
-  // stations available" on the way back to Recommendation).
+  // Favorites and recent history are client-only — omit them from loaderDeps so toggling
+  // views does not replace stationsResult with an empty stub.
   loaderDeps: ({ search }) => ({
     q: search.q,
     country: search.country,
     tag: search.tag,
   }),
   loader: async ({ deps }) => {
-    const [countries, totalStations, stationsResult, yourCountry] = await Promise.all([
-      fetchCountries().catch(() => [] as string[]),
+    const [totalStations, stationsResult, yourCountry] = await Promise.all([
       fetchStationCount().catch(() => null),
       fetchStations({
         data: {
@@ -47,7 +40,6 @@ export const Route = createFileRoute('/')({
     ])
 
     return {
-      countries,
       totalStations,
       stationsResult,
       yourCountry,
@@ -64,11 +56,11 @@ function StationsPage() {
     favorites: isFavoritesActive = false,
     recent: isRecentActive = false,
   } = Route.useSearch()
-  const { countries, totalStations, stationsResult, yourCountry } = Route.useLoaderData()
+  const { totalStations, stationsResult } = Route.useLoaderData()
+  const countries = useCountries()
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { currentStation, setCurrentStation, playOrPause, playRandom, randomLoading, setQueue } =
-    usePlayer()
+  const { currentStation, setCurrentStation, playOrPause, setQueue } = usePlayer()
   const { favorites } = useFavorites()
   const { history } = useHistory()
 
@@ -88,6 +80,13 @@ function StationsPage() {
   const requestIdRef = useRef(0)
   const preselectedRef = useRef(false)
   const isCurrentSource = paginationState.source === stationsResult
+
+  // Cancel any in-flight loadMore pagination whenever the route loader delivers a new source
+  useEffect(() => {
+    void stationsResult
+    requestIdRef.current += 1
+    setLoadingMore(false)
+  }, [stationsResult])
 
   const serverItems = useMemo(() => {
     const base = stationsResult.ok ? stationsResult.items : EMPTY_STATIONS
@@ -139,48 +138,13 @@ function StationsPage() {
     playOrPause(station)
   }
 
-  const handleSelectCountry = (nextCountry: string | null) => {
+  const handleClearCountry = () => {
     requestIdRef.current += 1
     setLoadingMore(false)
     void navigate({
       search: (prev) => ({
         ...prev,
-        // `q` is exclusive (see parseStationsSearch), so clear it or the filter is dropped.
-        q: undefined,
-        favorites: undefined,
-        recent: undefined,
-        tag: undefined,
-        country: nextCountry ?? undefined,
-      }),
-    })
-  }
-
-  const handleSelectFavorites = () => {
-    requestIdRef.current += 1
-    setLoadingMore(false)
-    void navigate({
-      search: (prev) => ({
-        ...prev,
-        q: undefined,
         country: undefined,
-        tag: undefined,
-        recent: undefined,
-        favorites: isFavoritesActive ? undefined : true,
-      }),
-    })
-  }
-
-  const handleSelectRecent = () => {
-    requestIdRef.current += 1
-    setLoadingMore(false)
-    void navigate({
-      search: (prev) => ({
-        ...prev,
-        q: undefined,
-        country: undefined,
-        tag: undefined,
-        favorites: undefined,
-        recent: isRecentActive ? undefined : true,
       }),
     })
   }
@@ -196,10 +160,11 @@ function StationsPage() {
     })
   }
 
-  const handleSurpriseMe = () => {
-    void playRandom({
-      country: isFilteredView ? undefined : (country ?? undefined),
-      tag: isFilteredView ? undefined : (tag ?? undefined),
+  const handleClearView = () => {
+    requestIdRef.current += 1
+    setLoadingMore(false)
+    void navigate({
+      search: {},
     })
   }
 
@@ -267,40 +232,70 @@ function StationsPage() {
     void router.invalidate()
   }
 
+  const hasActiveFilterHeader =
+    isFavoritesActive || isRecentActive || Boolean(country) || Boolean(tag) || Boolean(q)
+
   return (
     <main>
-      <header className="mb-6 flex flex-col gap-4 border-b border-border pb-4 sm:mb-10 sm:gap-6 sm:pb-6">
-        <CountryFilterBar
-          countries={countries}
-          activeCountry={country}
-          activeTag={isFilteredView ? null : tag}
-          isFavoritesActive={isFavoritesActive}
-          isRecentActive={isRecentActive}
-          isRandomLoading={randomLoading}
-          yourCountry={yourCountry}
-          onSelectCountry={handleSelectCountry}
-          onSelectFavorites={handleSelectFavorites}
-          onSelectRecent={handleSelectRecent}
-          onSurpriseMe={handleSurpriseMe}
-        />
+      {hasActiveFilterHeader && (
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 sm:mb-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {isFavoritesActive && (
+              <span className="inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-fg">
+                <Heart className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true" />
+                Favorites
+              </span>
+            )}
 
-        {tag && !isFilteredView && (
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-fg-muted">
-              Tag filter
-            </span>
-            <button
-              type="button"
-              onClick={handleClearTag}
-              aria-label={`Clear tag filter ${tag}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-3 py-2 font-mono text-xs text-bg transition-opacity hover:opacity-85 sm:py-1.5"
-            >
-              #{tag}
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
+            {isRecentActive && (
+              <span className="inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-fg">
+                <History className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Recently Played
+              </span>
+            )}
+
+            {q && !isFilteredView && (
+              <span className="inline-flex min-w-0 items-center gap-2 font-mono text-sm font-semibold tracking-tight text-fg">
+                <Search className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
+                <span className="truncate">Results for &ldquo;{q}&rdquo;</span>
+              </span>
+            )}
+
+            {country && !isFilteredView && (
+              <button
+                type="button"
+                onClick={handleClearCountry}
+                aria-label={`Clear country filter ${country}`}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-3 py-1.5 font-mono text-xs text-bg transition-opacity hover:opacity-85"
+              >
+                <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="max-w-[16rem] truncate">{country}</span>
+                <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            {tag && !isFilteredView && (
+              <button
+                type="button"
+                onClick={handleClearTag}
+                aria-label={`Clear tag filter ${tag}`}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-fg bg-fg px-3 py-1.5 font-mono text-xs text-bg transition-opacity hover:opacity-85"
+              >
+                #{tag}
+                <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </button>
+            )}
           </div>
-        )}
-      </header>
+
+          <button
+            type="button"
+            onClick={handleClearView}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
+          >
+            Clear
+          </button>
+        </header>
+      )}
 
       <StationGrid
         items={items}
@@ -339,7 +334,9 @@ function StationsPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-widest text-fg-muted">
           {!q && countries.length > 0 && (
             <>
-              <span>{countries.length} countries</span>
+              <Link to="/countries" className="transition-colors hover:text-fg">
+                {countries.length} countries
+              </Link>
               <span aria-hidden="true" className="text-border">
                 ·
               </span>
