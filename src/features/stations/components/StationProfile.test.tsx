@@ -7,6 +7,17 @@ import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
 import { syncFavoritesFromStorage } from '@/features/favorites/store'
 import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/stream-status-store'
 
+vi.mock('@/functions/community.functions', () => ({
+  submitStationReport: vi.fn().mockResolvedValue({
+    ok: true,
+    mode: 'github',
+    issueNumber: 1,
+    issueUrl: 'https://github.com/johnidm/antenna/issues/1',
+  }),
+  submitNewStation: vi.fn(),
+  submitSuggestion: vi.fn(),
+}))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
@@ -43,6 +54,7 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+import { CommunityDialogProvider } from '@/features/community/CommunityDialogContext'
 import { StationProfile } from '@/features/stations/components/StationProfile'
 
 const mainStation: Station = {
@@ -246,5 +258,60 @@ describe('StationProfile', () => {
       retryButton?.click()
     })
     expect(onPlayStation).toHaveBeenCalledWith(mainStation)
+  })
+
+  it('opens the report dialog from the action bar and pre-selects Stream unavailable from the offline banner', () => {
+    act(() => {
+      root.render(
+        <CommunityDialogProvider>
+          <StationProfile
+            station={mainStation}
+            relatedStations={[]}
+            currentStationId={mainStation.id}
+            onPlayStation={vi.fn()}
+          />
+        </CommunityDialogProvider>,
+      )
+    })
+
+    const reportButton = container.querySelector(
+      'button[aria-label="Report Nova FM"]',
+    ) as HTMLButtonElement | null
+    expect(reportButton).not.toBeNull()
+
+    act(() => {
+      reportButton?.click()
+    })
+
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Report Nova FM')
+    expect(
+      (container.querySelector('input[value="stream_unavailable"]') as HTMLInputElement | null)
+        ?.checked,
+    ).toBe(false)
+
+    // Close dialog, mark stream offline, and trigger from the offline banner
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+
+    act(() => {
+      setActiveStreamState(mainStation.id, 'offline', 'timeout')
+    })
+
+    const offlineReportBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Report issue'),
+    )
+    expect(offlineReportBtn).toBeDefined()
+
+    act(() => {
+      offlineReportBtn?.click()
+    })
+
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(
+      (container.querySelector('input[value="stream_unavailable"]') as HTMLInputElement | null)
+        ?.checked,
+    ).toBe(true)
   })
 })

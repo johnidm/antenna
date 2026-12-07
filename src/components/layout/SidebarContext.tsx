@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useOnEscape } from '@/hooks/useOnEscape'
 
 export const SIDEBAR_STORAGE_KEY = 'antenna:sidebar-collapsed'
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
@@ -94,24 +96,8 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   }, [locationKey])
 
   // Close mobile drawer on Escape key and lock background body scroll while open
-  useEffect(() => {
-    if (!isMobileOpen) return
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMobileOpen(false)
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isMobileOpen])
+  useOnEscape(closeMobile, isMobileOpen)
+  useBodyScrollLock(isMobileOpen)
 
   // Track desktop breakpoint and close mobile drawer if viewport expands to desktop
   useEffect(() => {

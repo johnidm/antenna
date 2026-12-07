@@ -51,6 +51,18 @@ vi.mock('@/functions/stations.functions', () => ({
   fetchUserCountry: vi.fn().mockResolvedValue(null),
 }))
 
+vi.mock('@/functions/community.functions', () => ({
+  submitStationReport: vi.fn().mockResolvedValue({
+    ok: true,
+    mode: 'github',
+    issueNumber: 1,
+    issueUrl: 'https://github.com/johnidm/antenna/issues/1',
+  }),
+  submitNewStation: vi.fn(),
+  submitSuggestion: vi.fn(),
+}))
+
+import { CommunityDialogProvider } from '@/features/community/CommunityDialogContext'
 import { FAVORITES_STORAGE_KEY } from '@/features/favorites/storage'
 import { syncFavoritesFromStorage } from '@/features/favorites/store'
 import { Player } from '@/features/player/components/Player'
@@ -732,5 +744,61 @@ describe('Player UI behavior', () => {
     expect(document.documentElement.style.getPropertyValue('--player-height')).toBe('98px')
 
     rectSpy.mockRestore()
+  })
+
+  it('opens the report dialog from NowPlayingDeck and disables player shortcuts while open', () => {
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <CommunityDialogProvider>
+          <PlayerProvider>
+            <PlayerController
+              onReady={(api) => {
+                playerApi = api
+              }}
+            />
+            <Player />
+          </PlayerProvider>
+        </CommunityDialogProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.setCurrentStation(sampleStation)
+    })
+
+    // Expand NowPlayingDeck
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    })
+    const deck = container.querySelector('#now-playing-deck')
+    expect(deck).not.toBeNull()
+
+    const reportBtn = Array.from(deck?.querySelectorAll('button') ?? []).find((b) =>
+      b.textContent?.includes('Report issue'),
+    )
+    expect(reportBtn).toBeDefined()
+
+    act(() => {
+      reportBtn?.click()
+    })
+
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Report Nova FM')
+
+    // Pressing 'm' or 'e' while report dialog is open must NOT toggle mute or collapse deck
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    })
+    expect(playerApi?.isMuted).toBe(false)
+    expect(container.querySelector('#now-playing-deck')).not.toBeNull()
+
+    // Pressing Escape closes the report dialog without closing NowPlayingDeck
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector('#now-playing-deck')).not.toBeNull()
   })
 })

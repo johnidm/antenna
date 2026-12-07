@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { Header } from '@/components/layout/Header'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { SidebarProvider } from '@/components/layout/SidebarContext'
+import { CommunityDialogProvider } from '@/features/community/CommunityDialogContext'
 import { Player } from '@/features/player/components/Player'
 import { PlayerProvider } from '@/features/player/PlayerContext'
 import { registerServiceWorker } from '@/features/pwa/register-service-worker'
@@ -31,28 +32,30 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
       <body
         className={`flex min-h-dvh flex-col ${
           isGlobeRoute
-            ? 'pb-[var(--player-height)] lg:h-dvh lg:overflow-hidden lg:pb-0'
-            : 'pb-28 sm:pb-32'
+            ? 'pb-[calc(var(--player-height)+1rem)] lg:h-dvh lg:overflow-hidden lg:pb-0'
+            : 'pb-[calc(var(--player-height)+1.5rem)]'
         }`}
       >
-        <PlayerProvider>
-          <SidebarProvider>
-            <Header />
-            <div className="flex min-h-0 min-w-0 flex-1">
-              <Sidebar countries={countries} />
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                {isGlobeRoute ? (
-                  children
-                ) : (
-                  <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-6">
-                    {children}
-                  </div>
-                )}
+        <CommunityDialogProvider>
+          <PlayerProvider>
+            <SidebarProvider>
+              <Header />
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <Sidebar countries={countries} />
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                  {isGlobeRoute ? (
+                    children
+                  ) : (
+                    <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-6">
+                      {children}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-            <Player />
-          </SidebarProvider>
-        </PlayerProvider>
+              <Player />
+            </SidebarProvider>
+          </PlayerProvider>
+        </CommunityDialogProvider>
         {import.meta.env.DEV && (
           <TanStackDevtools
             config={{
