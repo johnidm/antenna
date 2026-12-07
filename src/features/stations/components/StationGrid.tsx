@@ -42,11 +42,13 @@ export function StationGrid({
         : 'No recently played stations yet — play a station to see it here'
       : submittedQuery
         ? `No stations found for "${submittedQuery}"`
-        : activeTag
-          ? `No stations found with tag "${activeTag}"`
-          : activeCountry
-            ? `No stations found for ${activeCountry}`
-            : 'No stations available'
+        : activeTag && activeCountry
+          ? `No stations found with tag "${activeTag}" in ${activeCountry}`
+          : activeTag
+            ? `No stations found with tag "${activeTag}"`
+            : activeCountry
+              ? `No stations found for ${activeCountry}`
+              : 'No stations available'
 
   return (
     <section>

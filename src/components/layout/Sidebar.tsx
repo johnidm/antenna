@@ -13,7 +13,6 @@ import {
   Info,
   Loader2,
   MapPin,
-  Menu,
   Search,
   Sparkles,
   X,
@@ -154,7 +153,7 @@ export function Sidebar({ countries }: SidebarProps) {
     })
   }
 
-  const renderFullNav = () => (
+  const renderFullNav = (variant: 'desktop' | 'mobile') => (
     <nav aria-label="Main navigation" className="flex flex-col">
       {/* Group 1: Primary Navigation */}
       <div className="flex flex-col gap-0.5" data-sidebar-group="primary">
@@ -348,14 +347,14 @@ export function Sidebar({ countries }: SidebarProps) {
             <div className="relative flex items-center rounded-md border border-border bg-surface px-2.5 focus-within:border-fg">
               <Search className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
               <input
-                id="sidebar-country-filter"
-                name="sidebarCountryFilter"
+                id={`sidebar-country-filter-${variant}`}
+                name={`sidebarCountryFilter-${variant}`}
                 type="text"
                 value={countryFilter}
                 onChange={(e) => setCountryFilter(e.target.value)}
                 placeholder="Filter countries..."
                 aria-label="Filter countries in menu"
-                className="h-8 min-w-0 flex-1 bg-transparent pl-2 text-xs text-fg placeholder:text-fg-muted focus:outline-none"
+                className="h-9 min-w-0 flex-1 bg-transparent pl-2 text-base text-fg placeholder:text-fg-muted focus:outline-none sm:h-8 sm:text-xs"
               />
               {countryFilter && (
                 <button
@@ -577,7 +576,7 @@ export function Sidebar({ countries }: SidebarProps) {
           isDesktopCollapsed ? 'w-[72px] px-1.5 py-3 pb-6' : 'w-60 px-3 py-3 pb-6'
         }`}
       >
-        {isDesktopCollapsed ? renderMiniRail() : renderFullNav()}
+        {isDesktopCollapsed ? renderMiniRail() : renderFullNav('desktop')}
       </aside>
 
       {/* Mobile & tablet slide-over drawer */}
@@ -603,7 +602,7 @@ export function Sidebar({ countries }: SidebarProps) {
                 aria-label="Close navigation menu"
                 className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
               <Link
                 to="/"
@@ -618,7 +617,7 @@ export function Sidebar({ countries }: SidebarProps) {
             </div>
 
             <div className="sidebar-scroll flex-1 overflow-y-auto px-3 py-3 pb-10">
-              {renderFullNav()}
+              {renderFullNav('mobile')}
             </div>
           </div>
         </div>

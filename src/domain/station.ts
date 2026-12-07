@@ -236,6 +236,16 @@ export function toSafeHttpUrl(raw: string | null | undefined): string | null {
   }
 }
 
+export function getSafeHttpHost(url: string | null | undefined): string | null {
+  const safe = toSafeHttpUrl(url)
+  if (!safe) return null
+  try {
+    return new URL(safe).hostname
+  } catch {
+    return null
+  }
+}
+
 export function buildStationShareUrl(stationId: string): string {
   return `${SITE_URL}/stations/${stationId}`
 }

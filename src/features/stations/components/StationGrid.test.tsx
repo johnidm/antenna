@@ -137,4 +137,26 @@ describe('StationGrid favorites view', () => {
 
     expect(container.textContent).toContain('No favorite stations found for "ambient"')
   })
+
+  it('renders combined tag and country empty state when both filters are active', () => {
+    act(() => {
+      root.render(
+        <StationGrid
+          items={[]}
+          activeCountry="Iceland"
+          activeTag="techno"
+          submittedQuery=""
+          loading={false}
+          loadingMore={false}
+          hasMore={false}
+          error={null}
+          onSelectStation={vi.fn()}
+          onRetry={vi.fn()}
+          onLoadMore={vi.fn()}
+        />,
+      )
+    })
+
+    expect(container.textContent).toContain('No stations found with tag "techno" in Iceland')
+  })
 })

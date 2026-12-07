@@ -240,7 +240,7 @@ function StationsPage() {
 
   return (
     <main>
-      {showPopularGenres && <PopularGenres activeTag={tag} />}
+      {showPopularGenres && <PopularGenres activeTag={tag} activeCountry={country} />}
 
       <StationGrid
         items={items}

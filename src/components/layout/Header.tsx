@@ -1,13 +1,15 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Menu, Search } from 'lucide-react'
+import { Menu, MessageSquarePlus, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSidebar } from '@/components/layout/SidebarContext'
+import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 
 const DEBOUNCE_MS = 400
 
 export function Header() {
   const navigate = useNavigate()
   const { isDesktop, isDesktopCollapsed, isMobileOpen, toggleSidebar } = useSidebar()
+  const communityDialog = useOptionalCommunityDialog()
   const { pathname, urlQuery } = useRouterState({
     select: (state) => {
       const search = state.location.search as Record<string, unknown>
@@ -85,8 +87,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 h-[var(--header-height)] shrink-0 border-b border-border bg-bg/90 backdrop-blur-md">
-      <div className="flex h-full w-full items-center gap-2 px-3 sm:gap-4 sm:px-4">
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex h-full w-full items-center gap-1.5 px-2.5 sm:gap-4 sm:px-4">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -101,14 +103,13 @@ export function Header() {
           <Link
             to="/"
             search={{}}
+            aria-label="Antenna Home"
             className="flex items-center gap-1.5 font-mono leading-none sm:gap-2"
           >
-            <img
-              src="/logo/favicon.svg"
-              alt="Antenna logo"
-              className="h-6 w-6 shrink-0 sm:h-7 sm:w-7"
-            />
-            <span className="text-base font-bold tracking-tight text-fg sm:text-lg">ANTENNA</span>
+            <img src="/logo/favicon.svg" alt="Antenna logo" className="h-7 w-7 shrink-0" />
+            <span className="hidden text-base font-bold tracking-tight text-fg sm:inline sm:text-lg">
+              ANTENNA
+            </span>
             <span className="hidden text-base font-normal tracking-tight text-fg-muted sm:inline sm:text-lg">
               SHOW
             </span>
@@ -124,8 +125,8 @@ export function Header() {
           }}
           className="flex min-w-0 flex-1 justify-center"
         >
-          <div className="relative flex h-10 w-full max-w-2xl items-center rounded-full border border-border bg-surface pl-4 pr-1 transition-colors focus-within:border-fg sm:h-11 sm:pl-5 sm:pr-1.5">
-            <Search className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
+          <div className="relative flex h-10 w-full max-w-2xl items-center rounded-full border border-border bg-surface pl-3.5 pr-1 transition-colors focus-within:border-fg sm:h-11 sm:pl-5 sm:pr-1.5">
+            <Search className="hidden h-4 w-4 shrink-0 text-fg-muted sm:block" aria-hidden="true" />
             <input
               id="header-search"
               name="q"
@@ -136,21 +137,42 @@ export function Header() {
                 setQuery(e.target.value)
               }}
               placeholder="Search stations..."
-              className="ml-2 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-muted focus:outline-none sm:ml-3 sm:text-base"
+              className="min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-muted focus:outline-none sm:ml-3"
               aria-label="Search"
             />
             <button
               type="submit"
               aria-label="Submit search"
-              className="flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-8 sm:w-14"
+              className="ml-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-2 text-fg-muted transition-colors hover:border-fg hover:text-fg sm:ml-0 sm:h-8 sm:w-14"
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </form>
 
-        {/* Optical balance spacer on desktop to keep search centered */}
-        <div aria-hidden="true" className="hidden w-44 shrink-0 lg:block" />
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => communityDialog?.openSuggestionDialog()}
+            aria-label="Have a suggestion?"
+            title="Have a suggestion?"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 lg:w-auto lg:px-3.5"
+          >
+            <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden whitespace-nowrap lg:inline">Have a suggestion?</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => communityDialog?.openSubmitStationDialog()}
+            aria-label="Submit a Station"
+            title="Submit a Station"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 md:w-auto md:px-3.5"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden whitespace-nowrap md:inline">Submit a Station</span>
+          </button>
+        </div>
       </div>
     </header>
   )

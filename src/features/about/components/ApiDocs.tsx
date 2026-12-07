@@ -30,14 +30,18 @@ export function ApiDocs() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-surface-2">
             <tr>
-              {['Parameter', 'Type', 'Default', 'Description'].map((h) => (
-                <th
-                  key={h}
-                  className="px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted"
-                >
-                  {h}
-                </th>
-              ))}
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Parameter
+              </th>
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Type
+              </th>
+              <th className="hidden px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:table-cell">
+                Default
+              </th>
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Description
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-surface">
@@ -63,12 +67,23 @@ export function ApiDocs() {
               ['tag', 'string', '—', 'Filter stations that contain this tag'],
             ].map(([param, type, def, desc]) => (
               <tr key={param}>
-                <td className="px-4 py-3">
+                <td className="px-2.5 py-2.5 align-top sm:px-4 sm:py-3">
                   <code className="font-mono text-xs text-fg">{param}</code>
                 </td>
-                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{type}</td>
-                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{def}</td>
-                <td className="px-4 py-3 text-xs text-fg-muted">{desc}</td>
+                <td className="px-2.5 py-2.5 align-top font-mono text-xs text-fg-muted sm:px-4 sm:py-3">
+                  <span>{type}</span>
+                  {def !== '—' && (
+                    <span className="mt-0.5 block text-[10px] text-fg-muted/80 sm:hidden">
+                      default: {def}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden px-4 py-3 align-top font-mono text-xs text-fg-muted sm:table-cell">
+                  {def}
+                </td>
+                <td className="px-2.5 py-2.5 align-top text-xs leading-snug text-fg-muted sm:px-4 sm:py-3">
+                  {desc}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -163,14 +178,18 @@ curl "https://antenna.show/api/radio/stations?tag=jazz"`}
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-surface-2">
             <tr>
-              {['Parameter', 'Type', 'Default', 'Description'].map((h) => (
-                <th
-                  key={h}
-                  className="px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted"
-                >
-                  {h}
-                </th>
-              ))}
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Parameter
+              </th>
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Type
+              </th>
+              <th className="hidden px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:table-cell">
+                Default
+              </th>
+              <th className="px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-muted sm:px-4">
+                Description
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border bg-surface">
@@ -180,12 +199,18 @@ curl "https://antenna.show/api/radio/stations?tag=jazz"`}
               ['tag', 'string', '—', 'Filter stations that contain this tag'],
             ].map(([param, type, def, desc]) => (
               <tr key={param}>
-                <td className="px-4 py-3">
+                <td className="px-2.5 py-2.5 align-top sm:px-4 sm:py-3">
                   <code className="font-mono text-xs text-fg">{param}</code>
                 </td>
-                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{type}</td>
-                <td className="px-4 py-3 font-mono text-xs text-fg-muted">{def}</td>
-                <td className="px-4 py-3 text-xs text-fg-muted">{desc}</td>
+                <td className="px-2.5 py-2.5 align-top font-mono text-xs text-fg-muted sm:px-4 sm:py-3">
+                  {type}
+                </td>
+                <td className="hidden px-4 py-3 align-top font-mono text-xs text-fg-muted sm:table-cell">
+                  {def}
+                </td>
+                <td className="px-2.5 py-2.5 align-top text-xs leading-snug text-fg-muted sm:px-4 sm:py-3">
+                  {desc}
+                </td>
               </tr>
             ))}
           </tbody>

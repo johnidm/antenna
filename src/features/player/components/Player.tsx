@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Dices,
   ExternalLink,
+  Flag,
   Globe,
   Heart,
   Info,
@@ -25,6 +26,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useOptionalSidebar } from '@/components/layout/SidebarContext'
 import { formatNowPlaying, formatStreamSummary } from '@/domain/now-playing'
 import { toSafeHttpUrl } from '@/domain/station'
+import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { NowPlayingDeck } from '@/features/player/components/NowPlayingDeck'
 import { usePlayerShortcuts } from '@/features/player/hooks/usePlayerShortcuts'
@@ -75,6 +77,8 @@ export function Player() {
   const yourCountryName = useUserCountry()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
+  const communityDialog = useOptionalCommunityDialog()
+  const isCommunityDialogOpen = communityDialog?.isOpen ?? false
   const dockRef = useRef<HTMLDivElement | null>(null)
   const deckWrapperRef = useRef<HTMLDivElement | null>(null)
   const hasStation = Boolean(currentStation)
@@ -127,7 +131,7 @@ export function Player() {
   }, [countries, yourCountryName])
 
   usePlayerShortcuts({
-    enabled: Boolean(currentStation),
+    enabled: Boolean(currentStation) && !isCommunityDialogOpen,
     isDeckExpanded,
     canPrev: !loading && !atStart,
     canNext: !loading && !atEnd,
@@ -199,8 +203,10 @@ export function Player() {
     .join(' · ')
   const surpriseLabel = surpriseScope ? `Surprise me (${surpriseScope})` : 'Surprise me'
 
-  const volumeSlider = (extraClassName: string) => (
+  const volumeSlider = (idSuffix: 'mobile' | 'desktop', extraClassName: string) => (
     <input
+      id={`player-volume-${idSuffix}`}
+      name={`playerVolume-${idSuffix}`}
       type="range"
       min={0}
       max={1}
@@ -261,6 +267,12 @@ export function Player() {
               }}
               canPrev={!loading && !atStart}
               randomLoading={randomLoading}
+              onReportStation={() =>
+                communityDialog?.openReportDialog(
+                  currentStation,
+                  isOffline ? 'stream_unavailable' : undefined,
+                )
+              }
               onClose={() => setDeckExpanded(false)}
             />
           </div>
@@ -276,7 +288,7 @@ export function Player() {
               <WifiOff className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
               <span className="truncate">Stream offline · {failureMessage}</span>
             </p>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={retry}
@@ -309,6 +321,16 @@ export function Player() {
                   Website
                 </a>
               )}
+              <button
+                type="button"
+                onClick={() =>
+                  communityDialog?.openReportDialog(currentStation, 'stream_unavailable')
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
+              >
+                <Flag className="h-3 w-3" aria-hidden="true" />
+                Report
+              </button>
             </div>
           </div>
         )}
@@ -466,7 +488,9 @@ export function Player() {
               >
                 <VolumeIcon className="h-4 w-4" aria-hidden="true" />
               </button>
-              {volumeSlider('h-1.5 w-24 shrink-0')}
+              <span className="inline-flex h-8 items-center">
+                {volumeSlider('mobile', 'h-2 w-24 shrink-0')}
+              </span>
             </div>
           </div>
 
@@ -551,7 +575,7 @@ export function Player() {
             >
               <VolumeIcon className="h-[18px] w-[18px]" />
             </button>
-            {volumeSlider('hidden h-1 w-20 sm:block lg:w-24')}
+            {volumeSlider('desktop', 'hidden h-1 w-20 sm:block lg:w-24')}
 
             <button
               type="button"

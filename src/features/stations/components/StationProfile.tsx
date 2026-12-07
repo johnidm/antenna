@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Check,
   ExternalLink,
+  Flag,
   Globe,
   Heart,
   Loader2,
@@ -21,7 +22,8 @@ import {
   type NowPlaying,
   type StreamInfo,
 } from '@/domain/now-playing'
-import { type Station, toSafeHttpUrl } from '@/domain/station'
+import { getSafeHttpHost, type Station, toSafeHttpUrl } from '@/domain/station'
+import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
 import { getStreamFailureMessage } from '@/features/player/stream-status-store'
@@ -36,16 +38,6 @@ type StationProfileProps = {
   nowPlaying?: NowPlaying | null
   streamInfo?: StreamInfo | null
   onPlayStation: (station: Station) => void
-}
-
-function getSafeStreamHost(streamUrl: string | null): string | null {
-  const safe = toSafeHttpUrl(streamUrl)
-  if (!safe) return null
-  try {
-    return new URL(safe).hostname
-  } catch {
-    return null
-  }
 }
 
 function formatLanguage(language: string | null): string | null {
@@ -65,6 +57,7 @@ export function StationProfile({
 }: StationProfileProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
+  const communityDialog = useOptionalCommunityDialog()
 
   const isPlayable = Boolean(station.streamUrl)
   const { status, failureReason } = useStationStreamStatus(station.id, isPlayable)
@@ -75,7 +68,7 @@ export function StationProfile({
     isOnline || (currentStationId === station.id && isPlayable && status !== 'offline')
   const favorited = isFavorite(station.id)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
-  const streamHost = getSafeStreamHost(station.streamUrl)
+  const streamHost = getSafeHttpHost(station.streamUrl)
   const formattedLanguage = formatLanguage(station.language)
   const subtitle = [station.country, formattedLanguage].filter(Boolean).join(' · ')
   const streamSummary = formatStreamSummary(streamInfo)
@@ -262,21 +255,46 @@ export function StationProfile({
                   Website
                 </a>
               )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  communityDialog?.openReportDialog(
+                    station,
+                    isDetectedOffline ? 'stream_unavailable' : undefined,
+                  )
+                }
+                aria-label={`Report ${station.name}`}
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg sm:h-10"
+              >
+                <Flag className="h-4 w-4" aria-hidden="true" />
+                Report
+              </button>
             </div>
 
             {isDetectedOffline && (
-              <p
+              <div
                 role="status"
                 aria-live="polite"
-                className="mt-4 flex items-center gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2 font-mono text-xs text-fg-muted"
+                className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface-2 px-3 py-2 font-mono text-xs text-fg-muted"
               >
-                <WifiOff className="h-3.5 w-3.5 shrink-0 text-fg" aria-hidden="true" />
-                <span>
-                  Stream offline ({getStreamFailureMessage(failureReason)}). Try retrying
-                  {safeHomepageUrl ? ', opening the station website,' : ''}
-                  {relatedStations.length > 0 ? ' or pick a related station below.' : '.'}
-                </span>
-              </p>
+                <p className="flex min-w-0 items-center gap-2">
+                  <WifiOff className="h-3.5 w-3.5 shrink-0 text-fg" aria-hidden="true" />
+                  <span>
+                    Stream offline ({getStreamFailureMessage(failureReason)}). Try retrying
+                    {safeHomepageUrl ? ', opening the station website,' : ''}
+                    {relatedStations.length > 0 ? ' or pick a related station below.' : '.'}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => communityDialog?.openReportDialog(station, 'stream_unavailable')}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-fg transition-colors hover:border-fg"
+                >
+                  <Flag className="h-3 w-3" aria-hidden="true" />
+                  Report issue
+                </button>
+              </div>
             )}
           </div>
         </div>

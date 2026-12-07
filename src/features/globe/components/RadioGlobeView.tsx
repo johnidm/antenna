@@ -384,7 +384,11 @@ export function RadioGlobeView({
       {/* Left/Primary Interactive Globe Stage */}
       <section
         aria-label="Interactive globe"
-        className="relative flex h-[min(58dvh,calc(100dvh-var(--header-height)-var(--player-height)))] w-full shrink-0 flex-col overflow-hidden bg-bg lg:h-full lg:min-h-0 lg:flex-1 lg:pb-[var(--player-height)]"
+        className={`relative flex w-full shrink-0 flex-col overflow-hidden bg-bg lg:h-full lg:min-h-0 lg:flex-1 lg:pb-[var(--player-height)] ${
+          selectedCountry
+            ? 'h-[min(34dvh,260px)]'
+            : 'h-[clamp(220px,calc(100dvh-var(--header-height)-var(--player-height)-15rem),48dvh)]'
+        }`}
       >
         <GlobeCanvas
           countries={catalog.countries}

@@ -5,6 +5,7 @@ import {
   Copy,
   Dices,
   ExternalLink,
+  Flag,
   Globe,
   Heart,
   Loader2,
@@ -53,6 +54,7 @@ type NowPlayingDeckProps = {
   onShareStation: () => void
   onPlayPrev: () => void
   onPlayRandom: () => void
+  onReportStation?: () => void
   onClose: () => void
 }
 
@@ -84,6 +86,7 @@ export function NowPlayingDeck({
   onShareStation,
   onPlayPrev,
   onPlayRandom,
+  onReportStation,
   onClose,
 }: NowPlayingDeckProps) {
   const [visualizerStyle, setVisualizerStyle] = useState<VisualizerStyle>('spectrum')
@@ -134,6 +137,10 @@ export function NowPlayingDeck({
     telemetryBadges.push(streamInfo.genre)
   }
 
+  const mobileGeoParts: string[] = []
+  if (station.country) mobileGeoParts.push(station.country)
+  if (distanceKm !== null) mobileGeoParts.push(`${formatDistanceKm(distanceKm)} away`)
+
   const geoParts: string[] = []
   if (station.country) geoParts.push(station.country)
   if (geoMeta) geoParts.push(formatCoordinates(geoMeta.lon, geoMeta.lat))
@@ -148,28 +155,33 @@ export function NowPlayingDeck({
     <section
       id="now-playing-deck"
       aria-label="Now playing details"
-      className="now-playing-deck border-b border-border bg-surface/60 px-3 py-3.5 sm:px-6 sm:py-4"
+      className="now-playing-deck max-h-[calc(100dvh-var(--header-height)-var(--player-height)-1.5rem)] overflow-y-auto border-b border-border bg-surface/60 px-3 py-3.5 sm:px-6 sm:py-4"
     >
       {/* Top Row: Station geo identity + Locate on Globe + Collapse */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Radio className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
             <Link
               to="/stations/$stationId"
               params={{ stationId: station.id }}
-              className="truncate font-mono text-sm font-semibold tracking-tight text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+              className="min-w-0 truncate font-mono text-sm font-semibold tracking-tight text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
             >
               {station.name}
             </Link>
             {stationCode && (
-              <span className="rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-fg-muted">
+              <span className="shrink-0 rounded-sm border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-fg-muted">
                 {stationCode}
               </span>
             )}
           </div>
+          {mobileGeoParts.length > 0 && (
+            <p className="mt-0.5 truncate font-mono text-[11px] text-fg-muted sm:hidden">
+              {mobileGeoParts.join(' · ')}
+            </p>
+          )}
           {geoParts.length > 0 && (
-            <p className="mt-0.5 truncate font-mono text-[11px] text-fg-muted">
+            <p className="mt-0.5 hidden truncate font-mono text-[11px] text-fg-muted sm:block">
               {geoParts.join(' · ')}
             </p>
           )}
@@ -367,6 +379,23 @@ export function NowPlayingDeck({
               Site
             </a>
           )}
+          {onReportStation && (
+            <button
+              type="button"
+              onClick={onReportStation}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 font-mono text-xs text-fg"
+            >
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+              Report
+            </button>
+          )}
+          <Link
+            to="/stations/$stationId"
+            params={{ stationId: station.id }}
+            className="inline-flex h-9 items-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs text-fg-muted transition-colors hover:border-fg hover:text-fg"
+          >
+            Station page
+          </Link>
         </div>
 
         <p className="hidden font-mono text-[10px] tracking-wide text-fg-muted sm:block">
@@ -387,13 +416,25 @@ export function NowPlayingDeck({
           Details
         </p>
 
-        <Link
-          to="/stations/$stationId"
-          params={{ stationId: station.id }}
-          className="font-mono text-[11px] text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
-        >
-          Station page
-        </Link>
+        <div className="hidden items-center gap-3 sm:flex">
+          {onReportStation && (
+            <button
+              type="button"
+              onClick={onReportStation}
+              className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[11px] text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+            >
+              <Flag className="h-3 w-3" aria-hidden="true" />
+              Report issue
+            </button>
+          )}
+          <Link
+            to="/stations/$stationId"
+            params={{ stationId: station.id }}
+            className="font-mono text-[11px] text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
+          >
+            Station page
+          </Link>
+        </div>
       </div>
     </section>
   )
