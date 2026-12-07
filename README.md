@@ -97,21 +97,6 @@ The app will be available at `http://localhost:3000`.
 
 ---
 
-## Environment Variables
-
-No environment variables are required. Copy `.env.example` to `.env` if you want to customize optional settings:
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `STATIONS_DB_PATH` | No | Bundled `stations.sqlite` | Override path to a custom read-only SQLite catalog file |
-| `NITRO_PRESET` | No | `node-server` (`netlify` if `NETLIFY` is set) | Nitro build target preset |
-| `NETLIFY` | No | — | Auto-set by Netlify; selects the `netlify` Nitro preset |
-| `NODE_ENV` | No | `production` (Docker) | Caches the SQLite connection on `globalThis` when not `production` |
-| `PORT` | No | `3000` | Host port mapped to container port `3000` in `compose.yml` |
-| `GITHUB_TOKEN` | No | — | GitHub token (`Issues: Read and write`) for direct in-app station reports & submissions (falls back to pre-filled GitHub Issue link when unset) |
-| `GITHUB_REPORTS_REPO` | No | `johnidm/antenna` | Target `owner/repo` for community station reports & submissions |
-
----
 
 ## Releasing
 

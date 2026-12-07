@@ -123,7 +123,7 @@ describe('submitStationReportForUi', () => {
         details: 'No audio since morning',
       },
       {
-        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPORTS_REPO: 'johnidm/antenna' },
+        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPO: 'johnidm/antenna' },
         fetchImpl: fetchMock as unknown as typeof fetch,
         now: () => new Date('2026-12-06T18:30:00.000Z'),
       },
@@ -276,7 +276,7 @@ describe('submitNewStationForUi', () => {
         logoUrl: 'https://aurora.example.com/logo.png',
       },
       {
-        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPORTS_REPO: 'johnidm/antenna' },
+        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPO: 'johnidm/antenna' },
         fetchImpl: fetchMock as unknown as typeof fetch,
         now: () => new Date('2026-12-06T18:50:00.000Z'),
       },
@@ -374,7 +374,7 @@ describe('submitSuggestionForUi', () => {
     const result = await submitSuggestionForUi(
       { message: 'Add a sleep timer\n30 minute option please' },
       {
-        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPORTS_REPO: 'johnidm/antenna' },
+        env: { GITHUB_TOKEN: 'ghp_test_token', GITHUB_REPO: 'johnidm/antenna' },
         fetchImpl: fetchMock as unknown as typeof fetch,
         now: () => new Date('2026-12-06T19:50:00.000Z'),
       },

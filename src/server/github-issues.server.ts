@@ -34,7 +34,7 @@ type GitHubIssueSummary = {
 export function resolveGitHubIssuesRepo(
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const candidate = env.GITHUB_REPORTS_REPO?.trim()
+  const candidate = env.GITHUB_REPO?.trim()
   if (candidate && GITHUB_REPO_PATTERN.test(candidate)) {
     return candidate
   }
