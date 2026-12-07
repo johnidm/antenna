@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.18](https://github.com/johnidm/antenna/compare/antenna-v0.1.17...antenna-v0.1.18) (2026-12-07)
+
+
+### Features
+
+* community contributions (reports, submissions, suggestions) via GitHub Issues ([7b76081](https://github.com/johnidm/antenna/commit/7b760812127a6a3ecbe1339347b2b8b32a33e43e))
+
 ## [0.1.17](https://github.com/johnidm/antenna/compare/antenna-v0.1.16...antenna-v0.1.17) (2026-12-06)
 
 
