@@ -9,7 +9,7 @@ export function RegionBar({ activeRegion, onSelectRegion }: RegionBarProps) {
   return (
     <fieldset
       aria-label="Filter globe by region"
-      className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-1.5 overflow-x-auto pb-1"
+      className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-1.5 pb-1 sm:flex-nowrap"
     >
       {GLOBE_REGIONS.map((region) => {
         const isActive = activeRegion === region.id
@@ -19,7 +19,7 @@ export function RegionBar({ activeRegion, onSelectRegion }: RegionBarProps) {
             type="button"
             onClick={() => onSelectRegion(region.id)}
             aria-pressed={isActive}
-            className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 ${
+            className={`min-h-[34px] shrink-0 cursor-pointer rounded-full border px-3 py-1.5 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 sm:min-h-0 sm:py-1 ${
               isActive
                 ? 'border-fg bg-fg text-bg'
                 : 'globe-hud border-border text-fg hover:border-fg/40'

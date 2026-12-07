@@ -109,7 +109,7 @@ export function GlobeInspector({
             Click any country or signal dot on the globe to inspect its stations.
           </p>
 
-          <div className="relative mt-3 flex h-9 items-center rounded-md border border-border bg-surface px-2.5 transition-colors focus-within:border-fg">
+          <div className="relative mt-3 flex h-10 items-center rounded-md border border-border bg-surface px-2.5 transition-colors focus-within:border-fg sm:h-9">
             <Search className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
             <input
               id="globe-country-search"
@@ -123,7 +123,7 @@ export function GlobeInspector({
                   : `Filter countries in ${regionDef.label}...`
               }
               aria-label="Filter countries on globe"
-              className="ml-2 min-w-0 flex-1 bg-transparent text-xs text-fg placeholder:text-fg-muted focus:outline-none"
+              className="ml-2 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-muted focus:outline-none sm:text-xs"
             />
             {countrySearch && (
               <button
@@ -250,7 +250,7 @@ export function GlobeInspector({
           </Link>
         </div>
 
-        <div className="relative mt-3 flex h-9 items-center rounded-md border border-border bg-surface px-2.5 transition-colors focus-within:border-fg">
+        <div className="relative mt-3 flex h-10 items-center rounded-md border border-border bg-surface px-2.5 transition-colors focus-within:border-fg sm:h-9">
           <Search className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
           <input
             id="globe-station-search"
@@ -260,7 +260,7 @@ export function GlobeInspector({
             onChange={(e) => onStationQueryChange(e.target.value)}
             placeholder={`Search in ${selectedCountry.name}...`}
             aria-label={`Search stations in ${selectedCountry.name}`}
-            className="ml-2 min-w-0 flex-1 bg-transparent text-xs text-fg placeholder:text-fg-muted focus:outline-none"
+            className="ml-2 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-muted focus:outline-none sm:text-xs"
           />
           {stationQuery && (
             <button
