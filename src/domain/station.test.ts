@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatLanguageLabel,
   MAX_FILTER_LENGTH,
   MAX_QUERY_LENGTH,
   normalizeOptionalText,
@@ -37,6 +38,16 @@ describe('domain/station', () => {
       expect(normalizeOptionalText('   ', MAX_QUERY_LENGTH)).toBeUndefined()
       expect(normalizeOptionalText('  rock  ', MAX_QUERY_LENGTH)).toBe('rock')
       expect(normalizeOptionalText('a'.repeat(150), MAX_FILTER_LENGTH)).toHaveLength(100)
+    })
+  })
+
+  describe('formatLanguageLabel', () => {
+    it('title-cases each word of each comma-separated language', () => {
+      expect(formatLanguageLabel(null)).toBeNull()
+      expect(formatLanguageLabel('   ')).toBeNull()
+      expect(formatLanguageLabel('portuguese')).toBe('Portuguese')
+      expect(formatLanguageLabel('brazilian portuguese')).toBe('Brazilian Portuguese')
+      expect(formatLanguageLabel('english, spanish')).toBe('English, Spanish')
     })
   })
 

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Heart, Loader2, Pause, Play, RotateCw } from 'lucide-react'
-import type { Station } from '@/domain/station'
+import { formatLanguageLabel, type Station } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
@@ -21,11 +21,9 @@ export function GlobeStationRow({ station, onSelect }: GlobeStationRowProps) {
   const favorited = isFavorite(station.id)
 
   const metaParts: string[] = []
-  if (station.language) {
-    const trimmed = station.language.trim()
-    if (trimmed) {
-      metaParts.push(trimmed.charAt(0).toUpperCase() + trimmed.slice(1))
-    }
+  const formattedLanguage = formatLanguageLabel(station.language)
+  if (formattedLanguage) {
+    metaParts.push(formattedLanguage)
   }
   if (station.tags.length > 0) {
     metaParts.push(station.tags.slice(0, 2).join(', '))

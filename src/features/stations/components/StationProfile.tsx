@@ -22,7 +22,7 @@ import {
   type NowPlaying,
   type StreamInfo,
 } from '@/domain/now-playing'
-import { getSafeHttpHost, type Station, toSafeHttpUrl } from '@/domain/station'
+import { formatLanguageLabel, getSafeHttpHost, type Station, toSafeHttpUrl } from '@/domain/station'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
@@ -38,13 +38,6 @@ type StationProfileProps = {
   nowPlaying?: NowPlaying | null
   streamInfo?: StreamInfo | null
   onPlayStation: (station: Station) => void
-}
-
-function formatLanguage(language: string | null): string | null {
-  if (!language) return null
-  const trimmed = language.trim()
-  if (!trimmed) return null
-  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
 }
 
 export function StationProfile({
@@ -69,7 +62,7 @@ export function StationProfile({
   const favorited = isFavorite(station.id)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
   const streamHost = getSafeHttpHost(station.streamUrl)
-  const formattedLanguage = formatLanguage(station.language)
+  const formattedLanguage = formatLanguageLabel(station.language)
   const subtitle = [station.country, formattedLanguage].filter(Boolean).join(' · ')
   const streamSummary = formatStreamSummary(streamInfo)
   const streamMetaExtras = [
