@@ -13,7 +13,6 @@ function createInMemoryStationsDb(): DatabaseSync {
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      name_lower TEXT NOT NULL,
       country TEXT,
       country_code TEXT,
       language TEXT,
@@ -28,13 +27,12 @@ function createInMemoryStationsDb(): DatabaseSync {
   sqlite
     .prepare(
       `INSERT INTO radio_station
-        (id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       'st-1',
       'Nova FM',
-      'nova fm',
       'Brazil',
       'BR',
       'portuguese',
@@ -48,13 +46,12 @@ function createInMemoryStationsDb(): DatabaseSync {
   sqlite
     .prepare(
       `INSERT INTO radio_station
-        (id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       'st-deleted',
       'Old FM',
-      'old fm',
       'Brazil',
       'BR',
       'portuguese',
