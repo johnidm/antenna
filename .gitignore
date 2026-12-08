@@ -24,3 +24,5 @@ populate.sh
 openspec/
 
 .playwright-mcp/
+
+.pnpm-store/

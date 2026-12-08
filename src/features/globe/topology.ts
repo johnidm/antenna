@@ -38,7 +38,7 @@ export function loadWorldTopology(): Promise<WorldTopology> {
   }
 
   if (!cachedTopologyPromise) {
-    cachedTopologyPromise = import('world-atlas/countries-110m.json')
+    cachedTopologyPromise = import('@cublya/world-atlas/countries-independent-110m.json')
       .then((mod) => {
         const topology = (mod.default ?? mod) as unknown as WorldAtlasTopology
         const collection = feature(

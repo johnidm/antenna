@@ -96,7 +96,7 @@ describe('domain/geo', () => {
     expect(filterGlobeCountriesByRegion(catalog.countries, 'oceania')).toEqual([])
   })
 
-  it('resolves ISO alpha-2 from world-atlas numeric IDs and Kosovo feature name', () => {
+  it('resolves ISO alpha-2 from atlas numeric IDs and Kosovo feature name', () => {
     expect(resolveAlpha2FromTopologyFeature('076', 'Brazil')).toBe('BR')
     expect(resolveAlpha2FromTopologyFeature(76, 'Brazil')).toBe('BR')
     expect(resolveAlpha2FromTopologyFeature('840', 'United States of America')).toBe('US')

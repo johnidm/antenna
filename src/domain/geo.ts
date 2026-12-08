@@ -22,7 +22,7 @@ export const GLOBE_REGIONS: readonly GlobeRegionDefinition[] = [
 ] as const
 
 export type CountryGeoMeta = {
-  /** ISO 3166-1 numeric 3-digit string matching world-atlas/countries-110m.json, or null for small territories. */
+  /** ISO 3166-1 numeric 3-digit string matching countries-independent-110m.json, or null for small territories. */
   numericId: string | null
   /** Curated mainland/capital longitude in degrees (-180..180). */
   lon: number
@@ -272,7 +272,7 @@ const NUMERIC_TO_ALPHA2 = new Map<string, string>(
     .map(([code, meta]) => [meta.numericId, code]),
 )
 
-/** Disputed or special polygons in world-atlas 110m that carry a name instead of an ISO numeric id. */
+/** Disputed or special polygons in the 110m atlas that carry a name instead of an ISO numeric id. */
 const FEATURE_NAME_TO_ALPHA2: Readonly<Record<string, string>> = {
   Kosovo: 'XK',
 }

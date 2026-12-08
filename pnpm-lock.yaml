@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@cublya/world-atlas':
+        specifier: 3.0.0
+        version: 3.0.0
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
@@ -53,9 +56,6 @@ importers:
       topojson-client:
         specifier: 3.1.0
         version: 3.1.0
-      world-atlas:
-        specifier: 2.0.2
-        version: 2.0.2
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.10
@@ -690,6 +690,10 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@cublya/world-atlas@3.0.0':
+    resolution: {integrity: sha512-tkX5rg0FgnpZa/Rwu3LoClD/Hnc8nPtQFTRKE/NZMb7eFr6nuIIANqw1l6Y4CBzaiYod+XRAWxpRxGZdVSSitA==}
+    engines: {node: '>=20'}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -3574,9 +3578,6 @@ packages:
   workbox-window@7.4.1:
     resolution: {integrity: sha512-notZDH2u8VXaqyuD7xaqIfEFi6SRM4SUSd7ewe9PDsVqADuepxX2ZMY3uvuZGxzY5ZOsGC/vD3A/3smFtJt4/A==}
 
-  world-atlas@2.0.2:
-    resolution: {integrity: sha512-IXfV0qwlKXpckz1FhwXVwKRjiIhOnWttOskm5CtxMsjgE/MXAYRHWJqgXOpM8IkcPBoXnyTU5lFHcYa5ChG0LQ==}
-
   ws@8.21.1:
     resolution: {integrity: sha512-+0NTnW77fFN/DjQi6k/Sq/Yvk4Sgajw7urW8V+asjXnRgDs9gyGkdb7EzgfhA4goXsRIZKE28fzIXBHEzhuiWw==}
     engines: {node: '>=10.0.0'}
@@ -4334,6 +4335,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.10':
     optional: true
+
+  '@cublya/world-atlas@3.0.0': {}
 
   '@emnapi/core@1.11.2':
     dependencies:
@@ -6964,8 +6967,6 @@ snapshots:
     dependencies:
       '@types/trusted-types': 2.0.7
       workbox-core: 7.4.1
-
-  world-atlas@2.0.2: {}
 
   ws@8.21.1: {}
 
