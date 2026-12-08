@@ -19,9 +19,7 @@
     "knip:fix": "knip --fix",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
-    "stations:add": "node scripts/add-station.ts",
-    "streams:check": "node scripts/check-streams.ts"
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@tailwindcss/vite": "4.3.5",
