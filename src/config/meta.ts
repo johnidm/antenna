@@ -1,6 +1,7 @@
 const SITE_TITLE = 'Antenna: Where Radio Streaming Comes Alive'
 const SITE_DESCRIPTION =
   'Tune in to curated live radio stations from around the world with Antenna.'
+export const SITE_TAGLINE = 'Live radio from everywhere'
 
 export const SITE_URL = 'https://antenna.show'
 const OG_IMAGE_PATH = '/logo/antenna-512.png'

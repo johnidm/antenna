@@ -34,6 +34,7 @@ vi.mock('@/functions/community.functions', () => ({
 
 import { Header } from '@/components/layout/Header'
 import { SidebarProvider } from '@/components/layout/SidebarContext'
+import { SITE_TAGLINE } from '@/config/meta'
 import { CommunityDialogProvider } from '@/features/community/CommunityDialogContext'
 
 describe('Header', () => {
@@ -53,6 +54,24 @@ describe('Header', () => {
     })
     container.remove()
     vi.restoreAllMocks()
+  })
+
+  it('renders the brand logo with the project tagline', () => {
+    act(() => {
+      root.render(
+        <CommunityDialogProvider>
+          <SidebarProvider>
+            <Header />
+          </SidebarProvider>
+        </CommunityDialogProvider>,
+      )
+    })
+
+    const homeLink = container.querySelector('a[aria-label="Antenna Home"]')
+    expect(homeLink).not.toBeNull()
+    expect(homeLink?.textContent).toContain('ANTENNA')
+    expect(homeLink?.textContent).toContain('SHOW')
+    expect(homeLink?.textContent).toContain(SITE_TAGLINE)
   })
 
   it('renders the Submit a Station button next to the search box and opens the submission modal', () => {
