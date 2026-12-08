@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.19](https://github.com/johnidm/antenna/compare/antenna-v0.1.18...antenna-v0.1.19) (2026-12-08)
+
+
+### Bug Fixes
+
+* apply repaired station logos onto current main ([6637052](https://github.com/johnidm/antenna/commit/66370523cad4ace2c8bc1c7f8ad8afeb733cea6c))
+* repair missing and broken station logos ([74cde7f](https://github.com/johnidm/antenna/commit/74cde7f4c4d719ec085610c948468514d22fb631))
+* repair missing and broken station logos ([dfaba0c](https://github.com/johnidm/antenna/commit/dfaba0cea34b20c6105dae64f3c7055ebdb509dc))
+
 ## [0.1.18](https://github.com/johnidm/antenna/compare/antenna-v0.1.17...antenna-v0.1.18) (2026-12-07)
 
 
