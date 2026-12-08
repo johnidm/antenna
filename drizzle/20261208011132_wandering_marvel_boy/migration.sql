@@ -1,0 +1,1 @@
+ALTER TABLE `radio_station` DROP COLUMN `name_lower`;

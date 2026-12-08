@@ -503,7 +503,7 @@ export async function getStationsPaginated(
 
   if (query !== undefined && query !== '') {
     const queryLower = query.toLowerCase()
-    whereClauses.push(sql`instr(${radioStation.nameLower}, ${queryLower}) > 0`)
+    whereClauses.push(sql`instr(unicode_lower(${radioStation.name}), ${queryLower}) > 0`)
   }
 
   whereClauses.push(...buildCountryLanguageTagClauses({ country, countryCode, language, tag }))

@@ -20,7 +20,6 @@ const STATION_SCHEMA_DDL = `
 CREATE TABLE IF NOT EXISTS radio_station (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  name_lower TEXT NOT NULL,
   country TEXT,
   country_code TEXT,
   language TEXT,
@@ -65,8 +64,8 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
 
   const insertStation = db.prepare(`
     INSERT OR IGNORE INTO radio_station (
-      id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   db.exec('BEGIN')
   try {
@@ -75,7 +74,6 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
       insertStation.run(
         station.id,
         station.name,
-        station.name.toLowerCase(),
         station.country,
         station.countryCode,
         station.language,

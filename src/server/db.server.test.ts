@@ -16,7 +16,6 @@ function initMinimalRadioStationTable(sqlite: DatabaseSync): void {
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      name_lower TEXT NOT NULL,
       country TEXT,
       country_code TEXT,
       language TEXT,
@@ -41,7 +40,6 @@ async function createTempSqliteFile(): Promise<string> {
     .values({
       id: 'st-custom-1',
       name: 'Custom Radio',
-      nameLower: 'custom radio',
       country: 'Brazil',
       countryCode: 'BR',
       language: 'portuguese',
@@ -109,7 +107,6 @@ describe('server db (Drizzle + node:sqlite)', () => {
     await drizzle({ client: mem }).insert(radioStation).values({
       id: 'st-mem-1',
       name: 'Memory FM',
-      nameLower: 'memory fm',
       country: 'Brazil',
       countryCode: 'BR',
       language: 'portuguese',
@@ -127,5 +124,10 @@ describe('server db (Drizzle + node:sqlite)', () => {
       .select({ id: radioStation.id, name: radioStation.name })
       .from(radioStation)
     expect(row).toMatchObject({ id: 'st-mem-1', name: 'Memory FM' })
+
+    const lowered = mem
+      .prepare("SELECT unicode_lower('Rádio MÚSICA') AS textVal, unicode_lower(NULL) AS nullVal")
+      .get()
+    expect(lowered).toMatchObject({ textVal: 'rádio música', nullVal: null })
   })
 })

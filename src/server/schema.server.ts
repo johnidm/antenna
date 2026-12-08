@@ -5,7 +5,6 @@ export const radioStation = sqliteTable(
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
-    nameLower: text('name_lower').notNull(),
     country: text('country'),
     countryCode: text('country_code'),
     language: text('language'),

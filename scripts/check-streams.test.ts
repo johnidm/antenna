@@ -24,7 +24,6 @@ function createInMemoryStationsDb(): { sqlite: DatabaseSync; db: ReturnType<type
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      name_lower TEXT NOT NULL,
       country TEXT,
       country_code TEXT,
       language TEXT,
@@ -270,7 +269,6 @@ describe('check-streams CLI library', () => {
         const rows = Array.from({ length: 210 }, (_, idx) => ({
           id: `st-${idx}`,
           name: `Station ${idx}`,
-          nameLower: `station ${idx}`,
           country: 'Brazil',
           countryCode: 'BR',
           language: 'portuguese',
