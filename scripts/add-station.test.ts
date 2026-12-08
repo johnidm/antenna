@@ -22,7 +22,6 @@ const FULL_SCHEMA_DDL = `
 CREATE TABLE radio_station (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  name_lower TEXT NOT NULL,
   country TEXT,
   country_code TEXT,
   language TEXT,

@@ -258,7 +258,6 @@ export async function insertNewStation(
   await db.insert(radioStation).values({
     id: draft.id,
     name: draft.name,
-    nameLower: draft.name.toLowerCase(),
     country: draft.country,
     countryCode: draft.countryCode,
     language: draft.language,

@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Menu, MessageSquarePlus, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSidebar } from '@/components/layout/SidebarContext'
+import { SITE_TAGLINE } from '@/config/meta'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 
 const DEBOUNCE_MS = 400
@@ -104,14 +105,21 @@ export function Header() {
             to="/"
             search={{}}
             aria-label="Antenna Home"
-            className="flex items-center gap-1.5 font-mono leading-none sm:gap-2"
+            className="group flex items-center gap-2 leading-none"
           >
-            <img src="/logo/favicon.svg" alt="Antenna logo" className="h-7 w-7 shrink-0" />
-            <span className="hidden text-base font-bold tracking-tight text-fg sm:inline sm:text-lg">
-              ANTENNA
-            </span>
-            <span className="hidden text-base font-normal tracking-tight text-fg-muted sm:inline sm:text-lg">
-              SHOW
+            <img
+              src="/logo/favicon.svg"
+              alt="Antenna logo"
+              className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
+            />
+            <span className="hidden sm:flex sm:flex-col">
+              <span className="flex items-baseline gap-1.5 font-mono text-base leading-none tracking-tight sm:text-lg">
+                <span className="font-bold text-fg">ANTENNA</span>
+                <span className="font-normal text-fg-muted">SHOW</span>
+              </span>
+              <span className="mt-1 font-sans text-[11px] leading-none text-fg-muted transition-colors group-hover:text-fg">
+                {SITE_TAGLINE}
+              </span>
             </span>
           </Link>
         </div>

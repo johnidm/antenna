@@ -19,6 +19,9 @@ let cachedHandle: SqliteHandle | undefined
 let testHandle: SqliteHandle | null = null
 
 function createDrizzleHandle(sqlite: DatabaseSync): SqliteHandle {
+  sqlite.function('unicode_lower', { deterministic: true }, (value) =>
+    typeof value === 'string' ? value.toLowerCase() : value,
+  )
   return {
     sqlite,
     db: drizzle({ client: sqlite }),

@@ -13,7 +13,6 @@ function createInMemoryStationsDb(): DatabaseSync {
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      name_lower TEXT NOT NULL,
       country TEXT,
       country_code TEXT,
       language TEXT,
@@ -28,13 +27,12 @@ function createInMemoryStationsDb(): DatabaseSync {
   sqlite
     .prepare(
       `INSERT INTO radio_station
-        (id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       'st-1',
       'Nova FM',
-      'nova fm',
       'Brazil',
       'BR',
       'portuguese',
@@ -48,13 +46,12 @@ function createInMemoryStationsDb(): DatabaseSync {
   sqlite
     .prepare(
       `INSERT INTO radio_station
-        (id, name, name_lower, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       'st-deleted',
       'Old FM',
-      'old fm',
       'Brazil',
       'BR',
       'portuguese',
@@ -91,7 +88,7 @@ describe('submitStationReportForUi', () => {
 
     expect(
       await submitStationReportForUi(
-        { stationId: 'st-deleted', reason: 'permanently_closed' },
+        { stationId: 'st-deleted', reason: 'incorrect_metadata' },
         { env: {} },
       ),
     ).toEqual({ ok: false, reason: 'not_found', error: 'Station not found' })
@@ -175,7 +172,7 @@ describe('submitStationReportForUi', () => {
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify([{ name: 'report:wrong-logo' }]), {
+        new Response(JSON.stringify([{ name: 'report:incorrect-metadata' }]), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -184,7 +181,7 @@ describe('submitStationReportForUi', () => {
     const result = await submitStationReportForUi(
       {
         stationId: 'st-1',
-        reason: 'wrong_logo',
+        reason: 'incorrect_metadata',
         details: 'Logo is outdated',
       },
       {

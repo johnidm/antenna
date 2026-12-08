@@ -10,8 +10,8 @@ import {
   formatStationReportIssueTitle,
   STATION_REPORT_ID_TOKEN_PREFIX,
   STATION_REPORT_LABEL,
-  STATION_REPORT_REASON_META,
   type StationReportReason,
+  stationReportGithubLabel,
 } from '@/domain/report'
 import { type Station, toSafeHttpUrl } from '@/domain/station'
 
@@ -260,7 +260,7 @@ export async function submitStationReportToGitHub(params: {
   const { config, station, reason, reportedAt, siteUrl, details } = params
   const fetchImpl = params.fetchImpl ?? globalThis.fetch
   const headers = buildGitHubHeaders(config.token)
-  const reasonLabel = STATION_REPORT_REASON_META[reason].githubLabel
+  const reasonLabel = stationReportGithubLabel(reason)
   const stationToken = `${STATION_REPORT_ID_TOKEN_PREFIX}${station.id}`
 
   const existing = await findExistingOpenIssue(
