@@ -53,7 +53,7 @@ describe('ReportStationDialog', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders all 5 canonical reasons and submits a GitHub report with optional details', async () => {
+  it('renders every canonical reason and submits a GitHub report with optional details', async () => {
     const onClose = vi.fn()
     submitStationReportMock.mockResolvedValueOnce({
       ok: true,
@@ -74,9 +74,12 @@ describe('ReportStationDialog', () => {
 
     expect(container.textContent).toContain('Stream unavailable')
     expect(container.textContent).toContain('Incorrect station')
-    expect(container.textContent).toContain('Wrong logo')
     expect(container.textContent).toContain('Incorrect metadata')
-    expect(container.textContent).toContain('Station permanently closed')
+    expect(container.textContent).toContain(
+      'Wrong name, logo, country, language, tags, or homepage link.',
+    )
+    expect(container.textContent).not.toContain('Wrong logo')
+    expect(container.textContent).not.toContain('Station permanently closed')
 
     const textarea = container.querySelector('textarea[name="details"]') as HTMLTextAreaElement
     act(() => {
@@ -112,11 +115,11 @@ describe('ReportStationDialog', () => {
       root.render(<ReportStationDialog station={sampleStation} onClose={onClose} />)
     })
 
-    const wrongLogoRadio = container.querySelector(
-      'input[type="radio"][value="wrong_logo"]',
+    const metadataRadio = container.querySelector(
+      'input[type="radio"][value="incorrect_metadata"]',
     ) as HTMLInputElement
     act(() => {
-      wrongLogoRadio.click()
+      metadataRadio.click()
     })
 
     const form = container.querySelector('form') as HTMLFormElement
@@ -141,7 +144,7 @@ describe('ReportStationDialog', () => {
       root.render(
         <ReportStationDialog
           station={sampleStation}
-          defaultReason="permanently_closed"
+          defaultReason="incorrect_metadata"
           onClose={onClose}
         />,
       )

@@ -6,8 +6,8 @@ import {
   formatStationReportIssueTitle,
   MAX_REPORT_DETAILS_LENGTH,
   STATION_REPORT_LABEL,
-  STATION_REPORT_REASON_META,
   STATION_REPORT_REASONS,
+  stationReportGithubLabel,
   validateStationReportInput,
 } from '@/domain/report'
 
@@ -22,7 +22,7 @@ const sampleStation = {
 }
 
 describe('validateStationReportInput', () => {
-  it('accepts all five canonical report reasons and trims optional details', () => {
+  it('accepts every canonical report reason and trims optional details', () => {
     for (const reason of STATION_REPORT_REASONS) {
       const result = validateStationReportInput({
         stationId: sampleStation.id,
@@ -59,7 +59,7 @@ describe('validateStationReportInput', () => {
       'Invalid report reason',
     )
     expect(() =>
-      validateStationReportInput({ stationId: 'st-1', reason: 'wrong_logo', details: 123 }),
+      validateStationReportInput({ stationId: 'st-1', reason: 'incorrect_metadata', details: 123 }),
     ).toThrow('Invalid report details')
   })
 })
@@ -89,13 +89,13 @@ describe('GitHub station report formatting', () => {
 
   it('formats follow-up comment body', () => {
     const comment = formatStationReportCommentBody({
-      reason: 'wrong_logo',
+      reason: 'incorrect_metadata',
       reportedAt: '2026-12-06T18:05:00.000Z',
       details: 'Logo shows old branding',
     })
 
     expect(comment).toContain('### Additional Community Report')
-    expect(comment).toContain('**Reason:** Wrong logo')
+    expect(comment).toContain('**Reason:** Incorrect metadata')
     expect(comment).toContain('> Logo shows old branding')
   })
 
@@ -103,7 +103,7 @@ describe('GitHub station report formatting', () => {
     const title = formatStationReportIssueTitle(sampleStation.name, sampleStation.countryCode)
     const body = formatStationReportIssueBody({
       station: sampleStation,
-      reason: 'permanently_closed',
+      reason: 'incorrect_station',
       reportedAt: '2026-12-06T18:10:00.000Z',
       siteUrl: 'https://antenna.show',
     })
@@ -111,7 +111,7 @@ describe('GitHub station report formatting', () => {
       repo: 'johnidm/antenna',
       title,
       body,
-      labels: [STATION_REPORT_LABEL, STATION_REPORT_REASON_META.permanently_closed.githubLabel],
+      labels: [STATION_REPORT_LABEL, stationReportGithubLabel('incorrect_station')],
     })
 
     const parsed = new URL(url)
@@ -119,7 +119,7 @@ describe('GitHub station report formatting', () => {
     expect(parsed.pathname).toBe('/johnidm/antenna/issues/new')
     expect(parsed.searchParams.get('title')).toBe('[Station Report] Nova FM | Live (BR)')
     expect(parsed.searchParams.get('labels')).toBe(
-      `${STATION_REPORT_LABEL},${STATION_REPORT_REASON_META.permanently_closed.githubLabel}`,
+      `${STATION_REPORT_LABEL},${stationReportGithubLabel('incorrect_station')}`,
     )
     expect(parsed.searchParams.get('body')).toContain(
       'antenna-station:018edc4f-1234-7000-8000-000000000001',

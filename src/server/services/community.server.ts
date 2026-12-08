@@ -4,7 +4,7 @@ import {
   formatStationReportIssueBody,
   formatStationReportIssueTitle,
   STATION_REPORT_LABEL,
-  STATION_REPORT_REASON_META,
+  stationReportGithubLabel,
   type ValidatedStationReportInput,
 } from '@/domain/report'
 import {
@@ -101,7 +101,7 @@ export async function submitStationReportForUi(
       siteUrl: SITE_URL,
       details: input.details,
     }),
-    labels: [STATION_REPORT_LABEL, STATION_REPORT_REASON_META[input.reason].githubLabel],
+    labels: [STATION_REPORT_LABEL, stationReportGithubLabel(input.reason)],
   })
 }
 
