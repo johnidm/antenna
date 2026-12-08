@@ -20,6 +20,7 @@ import {
 import { useMemo, useState } from 'react'
 import { useSidebar } from '@/components/layout/SidebarContext'
 import { CountryBadge } from '@/components/ui/CountryBadge'
+import { SITE_TAGLINE } from '@/config/meta'
 import type { CountrySummary } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useHistory } from '@/features/history/useHistory'
@@ -608,11 +609,18 @@ export function Sidebar({ countries }: SidebarProps) {
                 to="/"
                 search={{}}
                 onClick={closeMobile}
-                className="flex items-center gap-2 font-mono leading-none"
+                className="group flex items-center gap-2 leading-none"
               >
-                <img src="/logo/favicon.svg" alt="Antenna logo" className="h-6 w-6 shrink-0" />
-                <span className="text-base font-bold tracking-tight text-fg">ANTENNA</span>
-                <span className="text-base font-normal tracking-tight text-fg-muted">SHOW</span>
+                <img src="/logo/favicon.svg" alt="Antenna logo" className="h-7 w-7 shrink-0" />
+                <span className="flex flex-col">
+                  <span className="flex items-baseline gap-1.5 font-mono text-base leading-none tracking-tight">
+                    <span className="font-bold text-fg">ANTENNA</span>
+                    <span className="font-normal text-fg-muted">SHOW</span>
+                  </span>
+                  <span className="mt-1 font-sans text-[11px] leading-none text-fg-muted transition-colors group-hover:text-fg">
+                    {SITE_TAGLINE}
+                  </span>
+                </span>
               </Link>
             </div>
 
