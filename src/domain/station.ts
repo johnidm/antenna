@@ -118,6 +118,26 @@ export function normalizeOptionalText(
   return trimmed.slice(0, maxLength)
 }
 
+/** Title-cases each word of each comma-separated language for display. Stored values stay lowercase. */
+export function formatLanguageLabel(language: string | null | undefined): string | null {
+  if (!language) return null
+  const trimmed = language.trim()
+  if (!trimmed) return null
+  const formatted = trimmed
+    .split(',')
+    .map((part) =>
+      part
+        .trim()
+        .split(/\s+/)
+        .filter((word) => word.length > 0)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' '),
+    )
+    .filter((part) => part.length > 0)
+    .join(', ')
+  return formatted.length > 0 ? formatted : null
+}
+
 function parseStrictOptionalText(
   value: unknown,
   fieldName: string,

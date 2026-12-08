@@ -28,7 +28,7 @@ import {
   type NowPlaying,
   type StreamInfo,
 } from '@/domain/now-playing'
-import { type Station, toSafeHttpUrl } from '@/domain/station'
+import { formatLanguageLabel, type Station, toSafeHttpUrl } from '@/domain/station'
 import { AudioVisualizer, type VisualizerStyle } from '@/features/player/components/AudioVisualizer'
 import type { VisualizerMode } from '@/features/player/hooks/useAudioAnalyser'
 import type { NowPlayingHistoryEntry } from '@/features/player/hooks/useNowPlaying'
@@ -56,13 +56,6 @@ type NowPlayingDeckProps = {
   onPlayRandom: () => void
   onReportStation?: () => void
   onClose: () => void
-}
-
-function formatLanguage(language: string | null): string | null {
-  if (!language) return null
-  const trimmed = language.trim()
-  if (!trimmed) return null
-  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
 }
 
 export function NowPlayingDeck({
@@ -121,7 +114,7 @@ export function NowPlayingDeck({
   const stationCode = station.countryCode?.trim().toUpperCase() ?? null
   const geoMeta = stationCode ? COUNTRY_GEO_META[stationCode] : undefined
   const distanceKm = calculateCountryDistanceKm(userCountryCode, stationCode)
-  const formattedLanguage = formatLanguage(station.language)
+  const formattedLanguage = formatLanguageLabel(station.language)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
 
   const telemetryBadges: string[] = []
