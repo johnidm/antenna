@@ -75,8 +75,6 @@ pnpm dev                             # Vite dev server on http://localhost:3000 
 pnpm db:studio                       # Open Drizzle Studio against STATIONS_DB_PATH or stations.sqlite
 pnpm db:generate                     # Generate SQL migrations into ./drizzle from src/server/schema.server.ts
 pnpm db:migrate                      # Apply generated migrations against STATIONS_DB_PATH or stations.sqlite
-pnpm stations:add                    # Interactively add a new station (preview + confirm) into radio_station (tags as JSON array)
-pnpm streams:check -- --dry-run      # Check active stream_url entries in parallel and soft-delete dead stations (omit --dry-run to write)
 
 # Verification (CI gates)
 pnpm typecheck                       # TypeScript strict type-check (`tsc --noEmit`)
