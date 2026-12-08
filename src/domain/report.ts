@@ -11,9 +11,7 @@ import type { Station } from '@/domain/station'
 export const STATION_REPORT_REASONS = [
   'stream_unavailable',
   'incorrect_station',
-  'wrong_logo',
   'incorrect_metadata',
-  'permanently_closed',
 ] as const
 
 export type StationReportReason = (typeof STATION_REPORT_REASONS)[number]
@@ -21,41 +19,25 @@ export type StationReportReason = (typeof STATION_REPORT_REASONS)[number]
 type StationReportReasonMeta = {
   label: string
   description: string
-  detailsPlaceholder: string
-  githubLabel: string
 }
 
 export const STATION_REPORT_REASON_META: Record<StationReportReason, StationReportReasonMeta> = {
   stream_unavailable: {
     label: 'Stream unavailable',
     description: 'Audio fails to load, drops out, or plays silence.',
-    detailsPlaceholder: 'Optional: mention when it stopped working or an alternative stream URL...',
-    githubLabel: 'report:stream-unavailable',
   },
   incorrect_station: {
     label: 'Incorrect station',
     description: 'Stream plays a different radio station than listed.',
-    detailsPlaceholder: 'Optional: tell us which station is actually playing...',
-    githubLabel: 'report:incorrect-station',
-  },
-  wrong_logo: {
-    label: 'Wrong logo',
-    description: 'Logo is broken, outdated, or belongs to another station.',
-    detailsPlaceholder: 'Optional: share a link to the official logo or describe the issue...',
-    githubLabel: 'report:wrong-logo',
   },
   incorrect_metadata: {
     label: 'Incorrect metadata',
-    description: 'Wrong name, country, language, tags, or homepage link.',
-    detailsPlaceholder: 'Optional: share the correct name, country, language, tags, or website...',
-    githubLabel: 'report:incorrect-metadata',
+    description: 'Wrong name, logo, country, language, tags, or homepage link.',
   },
-  permanently_closed: {
-    label: 'Station permanently closed',
-    description: 'Station has shut down and is no longer broadcasting.',
-    detailsPlaceholder: 'Optional: share any reference or details about the closure...',
-    githubLabel: 'report:permanently-closed',
-  },
+}
+
+export function stationReportGithubLabel(reason: StationReportReason): string {
+  return `report:${reason.replaceAll('_', '-')}`
 }
 
 export const STATION_REPORT_LABEL = 'station-report'

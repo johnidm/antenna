@@ -31,7 +31,6 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
 
   const streamHost = getSafeHttpHost(station.streamUrl)
   const stationMeta = [station.country, streamHost].filter(Boolean).join(' · ')
-  const selectedMeta = reason ? STATION_REPORT_REASON_META[reason] : null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -147,10 +146,7 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
               maxLength={MAX_REPORT_DETAILS_LENGTH}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              placeholder={
-                selectedMeta?.detailsPlaceholder ??
-                'Optional: add any extra details to help verify or fix this station...'
-              }
+              placeholder="Optional: add any extra details to help verify or fix this station..."
               className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted/70 focus:border-fg focus:outline-none sm:text-sm"
             />
           </div>
