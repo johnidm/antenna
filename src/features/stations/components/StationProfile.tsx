@@ -110,18 +110,13 @@ export function StationProfile({
 
       <section className="rounded-md border border-border bg-surface p-5 sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <div className="relative w-fit">
+          <div className="w-fit">
             <StationAvatar
               stationId={station.id}
               stationName={station.name}
               logoUrl={station.logoUrl}
               variant="profile"
             />
-            {isOnline && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-surface">
-                <span className="live-dot h-2.5 w-2.5 rounded-full bg-fg" />
-              </span>
-            )}
           </div>
 
           <div className="min-w-0 flex-1">

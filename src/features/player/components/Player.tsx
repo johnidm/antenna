@@ -347,11 +347,6 @@ export function Player() {
                 logoUrl={currentStation.logoUrl}
                 variant="compact"
               />
-              {isPlaying && (
-                <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center">
-                  <span className="live-dot h-2 w-2 rounded-full bg-fg ring-2 ring-surface" />
-                </span>
-              )}
             </div>
 
             <div className="min-w-0 flex-1">
