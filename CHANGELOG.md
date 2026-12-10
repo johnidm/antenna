@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.20](https://github.com/johnidm/antenna/compare/antenna-v0.1.19...antenna-v0.1.20) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ui:** enlarge touch targets on mobile ([6eb5db6](https://github.com/johnidm/antenna/commit/6eb5db623b5cefd857372347435ee33dc521f559))
+* **ui:** enlarge touch targets on mobile ([d479120](https://github.com/johnidm/antenna/commit/d4791202c300b8e85ab445ecd595392924d64951))
+
 ## [0.1.19](https://github.com/johnidm/antenna/compare/antenna-v0.1.18...antenna-v0.1.19) (2026-12-08)
 
 
