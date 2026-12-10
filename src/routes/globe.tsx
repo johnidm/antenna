@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { SITE_URL } from '@/config/meta'
 import { RadioGlobeView } from '@/features/globe/components/RadioGlobeView'
 import { type GlobeSearch, parseGlobeSearch } from '@/features/globe/search'
 import { useCountries } from '@/hooks/useCountries'
@@ -17,6 +18,7 @@ export const Route = createFileRoute('/globe')({
           'Spin the interactive radio globe to explore live stations by country and region on Antenna.',
       },
     ],
+    links: [{ rel: 'canonical', href: `${SITE_URL}/globe` }],
   }),
   component: GlobePage,
 })

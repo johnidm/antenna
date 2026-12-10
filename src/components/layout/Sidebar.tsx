@@ -75,7 +75,7 @@ export function Sidebar({ countries }: SidebarProps) {
     activeQuery === null
   const isAboutActive = pathname === '/about'
   const isGlobeActive = pathname === '/globe'
-  const isCountriesActive = pathname === '/countries'
+  const isCountriesActive = pathname === '/countries' || pathname.startsWith('/countries/')
   const isFavoritesSelected = pathname === '/' && isFavoritesActive
   const isRecentSelected = pathname === '/' && isRecentActive
   const isYourCountrySelected =

@@ -1,8 +1,17 @@
-import { InvalidCursorError } from '@/domain/pagination'
-import type { CountrySummary, Station, ValidatedFetchStationsInput } from '@/domain/station'
+import { POPULAR_GENRES } from '@/domain/genres'
+import { calculateCountryDistanceKm } from '@/domain/geo'
+import { InvalidCursorError, UI_PAGE_SIZE } from '@/domain/pagination'
+import {
+  type CountrySummary,
+  type GenreCount,
+  MIN_INDEXABLE_COUNTRY_STATIONS,
+  type Station,
+  type ValidatedFetchStationsInput,
+} from '@/domain/station'
 import {
   countStations,
   type GetStationsPaginatedOptions,
+  getCountryGenreBreakdown,
   getCountryNameByCode,
   getRandomStation,
   getRandomStations,
@@ -49,10 +58,78 @@ export type RandomStationResult =
       error: string
     }
 
+export type CountryPageResult =
+  | {
+      ok: true
+      country: CountrySummary
+      stations: Station[]
+      hasMore: boolean
+      lastStationId: string | null
+      topGenres: GenreCount[]
+      nearbyCountries: CountrySummary[]
+    }
+  | {
+      ok: false
+      reason: 'not_found' | 'error'
+      error: string
+    }
+
 const RELATED_STATIONS_LIMIT = 4
+const NEARBY_COUNTRIES_LIMIT = 8
+
+function findNearbyCountries(code: string, countries: CountrySummary[]): CountrySummary[] {
+  return countries
+    .filter((entry) => entry.stationCount >= MIN_INDEXABLE_COUNTRY_STATIONS)
+    .flatMap((entry) => {
+      const km = calculateCountryDistanceKm(code, entry.code)
+      return km === null ? [] : [{ entry, km }]
+    })
+    .sort((a, b) => a.km - b.km)
+    .slice(0, NEARBY_COUNTRIES_LIMIT)
+    .map(({ entry }) => entry)
+}
 
 export async function getStationCount(): Promise<number> {
   return countStations()
+}
+
+export async function getCountryPage(code: string): Promise<CountryPageResult> {
+  try {
+    const countries = await listCountries()
+    const country = countries.find((entry) => entry.code === code)
+    if (!country) {
+      return { ok: false, reason: 'not_found', error: 'Country not found' }
+    }
+
+    const [paginated, topGenres] = await Promise.all([
+      getStationsPaginated({
+        country: country.name,
+        pageSize: UI_PAGE_SIZE,
+        sortBy: 'name',
+        order: 'asc',
+      }),
+      getCountryGenreBreakdown(
+        country.name,
+        POPULAR_GENRES.map((genre) => genre.tag),
+      ).catch((error) => {
+        console.error('[getCountryPage] Failed to load genre breakdown:', error)
+        return [] as GenreCount[]
+      }),
+    ])
+
+    return {
+      ok: true,
+      country,
+      stations: paginated.items,
+      hasMore: paginated.hasMore,
+      lastStationId: paginated.items.at(-1)?.id ?? null,
+      topGenres,
+      nearbyCountries: findNearbyCountries(code, countries),
+    }
+  } catch (error) {
+    console.error('[getCountryPage] Failed to load country:', error)
+    return { ok: false, reason: 'error', error: 'Failed to load country' }
+  }
 }
 
 export async function getCountries(): Promise<CountrySummary[]> {

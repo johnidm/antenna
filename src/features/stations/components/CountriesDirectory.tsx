@@ -1,8 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { Globe, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CountryBadge } from '@/components/ui/CountryBadge'
 import type { CountrySummary } from '@/domain/station'
+import { CountryLink } from '@/features/stations/components/CountryLink'
 
 type SortMode = 'popular' | 'alpha'
 
@@ -129,9 +129,9 @@ export function CountriesDirectory({ countries }: CountriesDirectoryProps) {
         <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCountries.map((country) => (
             <li key={country.name}>
-              <Link
-                to="/"
-                search={{ country: country.name }}
+              <CountryLink
+                name={country.name}
+                code={country.code}
                 title={`${country.name} (${country.stationCount.toLocaleString('en-US')} stations)`}
                 className="group flex items-center gap-3 rounded-lg border border-border bg-surface px-3.5 py-3 transition-all duration-150 hover:border-fg/40 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg"
               >
@@ -142,7 +142,7 @@ export function CountriesDirectory({ countries }: CountriesDirectoryProps) {
                 <span className="shrink-0 font-mono text-xs tabular-nums text-fg-muted">
                   {country.stationCount.toLocaleString('en-US')}
                 </span>
-              </Link>
+              </CountryLink>
             </li>
           ))}
         </ul>

@@ -87,6 +87,22 @@ export type ValidatedStationIdInput = {
   id: string
 }
 
+export type GenreCount = {
+  tag: string
+  stationCount: number
+}
+
+export type ValidatedCountryCodeInput = {
+  code: string
+}
+
+/**
+ * Country pages with fewer than this many stations are treated as thin: they are
+ * served with `noindex` and left out of the sitemap. Shared by the route head and
+ * the sitemap handler so both agree.
+ */
+export const MIN_INDEXABLE_COUNTRY_STATIONS = 5
+
 export type ValidatedFetchRandomStationInput = {
   country?: string
   countryCode?: string
@@ -177,6 +193,20 @@ export function validateFetchStationsInput(raw: unknown): ValidatedFetchStations
   }
 }
 
+export function validateCountryCodeInput(raw: unknown): ValidatedCountryCodeInput {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid country request input')
+  }
+
+  const { code } = raw as Record<string, unknown>
+  const normalized = parseStrictOptionalCountryCode(code)
+  if (normalized === undefined) {
+    throw new Error('Invalid country code')
+  }
+
+  return { code: normalized }
+}
+
 export function validateStationIdInput(raw: unknown): ValidatedStationIdInput {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Invalid station request input')
@@ -248,6 +278,10 @@ export function getSafeHttpHost(url: string | null | undefined): string | null {
 
 export function buildStationShareUrl(stationId: string): string {
   return `${SITE_URL}/stations/${stationId}`
+}
+
+export function buildCountryPageUrl(countryCode: string): string {
+  return `${SITE_URL}/countries/${countryCode.toLowerCase()}`
 }
 
 const OG_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif'])

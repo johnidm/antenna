@@ -1,0 +1,41 @@
+# Antenna
+
+> Antenna is a free, open-source web app for discovering and streaming live radio stations from around the world. It streams 30,000+ live stations from 200+ countries and territories, searchable by name, country, language, and genre. No account or sign-up is required, and it offers a public REST API over its station catalog.
+
+## Key facts
+
+- Free and open source. No account, login, or payment required.
+- 30,000+ live radio stations across 200+ countries and territories.
+- Browse by search, country, genre/tag, or an interactive globe.
+- Favorites and recently played are stored locally in the browser.
+- Built with TanStack Start (React SSR) over a read-only SQLite catalog.
+
+## Pages
+
+- [Station explorer](https://antenna.show/): Search and stream live radio; filter by country, genre, and language.
+- [Countries](https://antenna.show/countries): Browse live radio stations by country.
+- Country pages: one page per country at https://antenna.show/countries/{iso-code}, e.g. https://antenna.show/countries/br for Brazil.
+- [Globe](https://antenna.show/globe): Explore stations on an interactive world globe.
+- [Station profiles](https://antenna.show/stations/): Per-station page with stream and related stations (e.g. https://antenna.show/stations/{id}).
+- [About](https://antenna.show/about): What Antenna is, who built it, and full REST API documentation.
+
+## REST API
+
+A public, unauthenticated HTTP API returning JSON. Base URL: https://antenna.show
+
+- `GET /api/radio/stations` — Cursor-paginated list of stations. Query params: `pageSize` (default 20, max 100), `cursor`, `before`, `q` (name search), `sortBy` (`name` | `country`), `order` (`asc` | `desc`), `country`, `language`, `tag`. Returns `{ data: Station[], pagination: { nextCursor, nextPage, prevPage, hasMore, pageSize } }`.
+- `GET /api/radio/random` — A single random playable station. Query params: `country`, `language`, `tag`. Returns `{ data: Station }`, or HTTP 404 if no match. Never cached.
+
+A `Station` has: `id`, `name`, `country`, `countryCode`, `language`, `streamUrl`, `homepageUrl`, `logoUrl`, `tags` (string array).
+
+Example:
+
+```
+curl "https://antenna.show/api/radio/stations?q=jazz&country=Brazil&pageSize=10"
+```
+
+## Links
+
+- Source code: https://github.com/johnidm/antenna
+- Releases: https://github.com/johnidm/antenna/releases
+- Author: Johni Douglas Marangon (https://www.linkedin.com/in/johnidouglas/)

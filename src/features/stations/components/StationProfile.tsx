@@ -27,6 +27,7 @@ import { useOptionalCommunityDialog } from '@/features/community/CommunityDialog
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
 import { getStreamFailureMessage } from '@/features/player/stream-status-store'
+import { CountryLink } from '@/features/stations/components/CountryLink'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { StationCard } from '@/features/stations/components/StationCard'
 import { useShareStation } from '@/features/stations/useShareStation'
@@ -97,13 +98,13 @@ export function StationProfile({
         {station.country && (
           <>
             <span aria-hidden="true">/</span>
-            <Link
-              to="/"
-              search={{ country: station.country }}
+            <CountryLink
+              name={station.country}
+              code={station.countryCode}
               className="truncate transition-colors hover:text-fg"
             >
               {station.country}
-            </Link>
+            </CountryLink>
           </>
         )}
       </nav>
@@ -307,13 +308,13 @@ export function StationProfile({
             </dt>
             <dd className="mt-1 flex items-center gap-2 text-sm text-fg">
               {station.country ? (
-                <Link
-                  to="/"
-                  search={{ country: station.country }}
+                <CountryLink
+                  name={station.country}
+                  code={station.countryCode}
                   className="underline-offset-4 hover:underline"
                 >
                   {station.country}
-                </Link>
+                </CountryLink>
               ) : (
                 <span className="text-fg-muted">Unknown</span>
               )}
