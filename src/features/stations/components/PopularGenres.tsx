@@ -104,10 +104,10 @@ type PopularGenresProps = {
 }
 
 const arrowButtonClassName =
-  'inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-fg bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:opacity-30 sm:h-[30px] sm:w-[30px]'
+  'inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-fg bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:opacity-30 sm:h-[30px] sm:w-[30px]'
 
 const chipBaseClassName =
-  'inline-flex items-center rounded-lg border px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:py-1.5'
+  'inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-0 sm:py-1.5'
 
 function buildTagSearch(nextTag: string | null, activeCountry: string | null) {
   return {

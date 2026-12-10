@@ -390,7 +390,7 @@ html.dark audio {
 .sidebar-item {
   display: flex;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-items: center;
   gap: 0.875rem;
   border-radius: 0.625rem;

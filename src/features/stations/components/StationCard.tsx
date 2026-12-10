@@ -84,7 +84,7 @@ export function StationCard({ station, onSelect }: StationCardProps) {
                     ? 'Retry stream'
                     : `Play ${station.name}`
               }
-              className={`group/play flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-9 sm:w-9 ${
+              className={`group/play flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-9 sm:w-9 ${
                 isDetectedOffline
                   ? 'border-border bg-surface-2 text-fg hover:border-fg'
                   : 'border-border bg-fg text-bg'
@@ -129,7 +129,7 @@ export function StationCard({ station, onSelect }: StationCardProps) {
               aria-label={`Share ${station.name}`}
               aria-live="polite"
               title={copied ? 'Link copied' : 'Share station'}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-fg-muted shadow-sm transition-all duration-200 hover:scale-105 hover:border-fg hover:text-fg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-8 sm:w-8"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-fg-muted shadow-sm transition-all duration-200 hover:scale-105 hover:border-fg hover:text-fg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-8 sm:w-8"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -151,7 +151,7 @@ export function StationCard({ station, onSelect }: StationCardProps) {
               }
               aria-pressed={favorited}
               title={favorited ? 'Remove from favorites' : 'Add to favorites'}
-              className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-8 sm:w-8 ${
+              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-8 sm:w-8 ${
                 favorited
                   ? 'border-fg/40 bg-surface text-fg'
                   : 'border-border bg-surface text-fg-muted hover:border-fg hover:text-fg'
