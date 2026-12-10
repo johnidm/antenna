@@ -119,13 +119,10 @@ describe('PopularGenres', () => {
     expect(popLink?.getAttribute('href')).toBe('/?tag=pop')
   })
 
-  it('preserves activeCountry when toggling or switching genres and displays country context', () => {
+  it('preserves activeCountry when toggling or switching genres', () => {
     act(() => {
       root.render(<PopularGenres activeTag="rock" activeCountry="Brazil" />)
     })
-
-    expect(container.textContent).toContain('Popular Genres')
-    expect(container.textContent).toContain('Brazil')
 
     const links = Array.from(container.querySelectorAll('ul li a')) as HTMLAnchorElement[]
     const rockLink = links.find((link) => link.textContent?.trim() === 'Rock')

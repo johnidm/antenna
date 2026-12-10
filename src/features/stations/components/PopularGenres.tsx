@@ -104,10 +104,10 @@ type PopularGenresProps = {
 }
 
 const arrowButtonClassName =
-  'inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-fg bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:opacity-30 sm:h-[30px] sm:w-[30px]'
+  'inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-fg bg-fg text-bg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:opacity-30 sm:h-[42px] sm:w-[42px]'
 
 const chipBaseClassName =
-  'inline-flex min-h-11 items-center rounded-lg border px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-0 sm:py-1.5'
+  'inline-flex min-h-11 items-center rounded-lg border px-5 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-0'
 
 function buildTagSearch(nextTag: string | null, activeCountry: string | null) {
   return {
@@ -177,12 +177,6 @@ export function PopularGenres({ activeTag, activeCountry = null }: PopularGenres
 
   return (
     <nav aria-label="Popular genres" className="mb-5 sm:mb-6">
-      <p className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fg-muted">
-        Popular Genres
-        {activeCountry && (
-          <span className="normal-case tracking-normal text-fg-muted/80"> · {activeCountry}</span>
-        )}
-      </p>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -209,9 +203,9 @@ export function PopularGenres({ activeTag, activeCountry = null }: PopularGenres
                   aria-label={`Clear tag filter ${activeTag}`}
                   className={`${chipBaseClassName} border-fg bg-fg`}
                 >
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-xs text-bg">
-                    <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />#{activeTag}
-                    <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-sm text-bg">
+                    <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />#{activeTag}
+                    <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </span>
                 </Link>
               </li>
@@ -234,11 +228,11 @@ export function PopularGenres({ activeTag, activeCountry = null }: PopularGenres
                     }`}
                   >
                     <span
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-xs ${
+                      className={`inline-flex items-center gap-2 whitespace-nowrap font-mono text-sm ${
                         isActive ? 'text-bg' : 'text-fg'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {genre.label}
                     </span>
                   </Link>
