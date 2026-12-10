@@ -801,4 +801,54 @@ describe('Player UI behavior', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     expect(container.querySelector('#now-playing-deck')).not.toBeNull()
   })
+
+  it('closes the player from the close button and reopens it on the next play', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    act(() => {
+      audio.dispatchEvent(new Event('playing'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    })
+    expect(playerApi?.isPlaying).toBe(true)
+    expect(container.querySelector('#now-playing-deck')).not.toBeNull()
+
+    pauseSpy.mockClear()
+    act(() => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Close player"]')?.click()
+    })
+
+    // The mounted element itself must be paused: once detached it would keep streaming
+    expect(pauseSpy.mock.contexts).toContain(audio)
+    expect(container.querySelector('audio')).toBeNull()
+    expect(container.querySelector('section[aria-label="Audio player"]')).toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--player-height')).toBe('0px')
+    expect(playerApi?.isPlaying).toBe(false)
+
+    playSpy.mockClear()
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('section[aria-label="Audio player"]')).not.toBeNull()
+    expect(container.querySelector('#now-playing-deck')).toBeNull()
+  })
 })

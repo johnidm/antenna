@@ -21,6 +21,7 @@ import {
   Volume2,
   VolumeX,
   WifiOff,
+  X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useOptionalSidebar } from '@/components/layout/SidebarContext'
@@ -65,6 +66,7 @@ export function Player() {
     playPrev,
     playNext,
     playRandom,
+    closePlayer,
     loading,
     randomLoading,
     activeCountryFilter,
@@ -335,7 +337,7 @@ export function Player() {
           </div>
         )}
 
-        <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 sm:px-5 sm:py-3.5">
+        <div className="mx-auto grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 sm:px-5 sm:py-3.5">
           {/* Left: Station identity + live ICY track + compact broadcast telemetry */}
           <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
             <div
@@ -451,7 +453,7 @@ export function Player() {
               aria-label={surpriseLabel}
               aria-busy={randomLoading}
               title={`${surpriseLabel} (S)`}
-              className="player-btn hidden h-10 w-10 sm:inline-flex"
+              className="player-btn hidden h-10 w-10 md:inline-flex"
             >
               {randomLoading ? (
                 <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
@@ -486,9 +488,19 @@ export function Player() {
               <span className="inline-flex h-8 items-center">
                 {volumeSlider('mobile', 'h-2 w-24 shrink-0')}
               </span>
+              <button
+                type="button"
+                onClick={closePlayer}
+                aria-label="Close player"
+                title="Close player"
+                className="player-btn player-btn--close h-8 w-8"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
+          {/* Secondary actions stay hidden below xl (available in the deck) so the station name fits */}
           {/* Right: Info toggle + Globe link + Utility actions + Volume + Expand Deck */}
           <div className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1">
             <button
@@ -498,7 +510,7 @@ export function Player() {
               aria-controls="now-playing-deck"
               aria-label={isDeckExpanded ? 'Hide station info' : 'Show station info'}
               title={isDeckExpanded ? 'Hide station info (E)' : 'Station info (E)'}
-              className={`player-btn hidden h-10 w-10 md:inline-flex ${isDeckExpanded ? 'player-btn--active' : ''}`}
+              className={`player-btn hidden h-10 w-10 xl:inline-flex ${isDeckExpanded ? 'player-btn--active' : ''}`}
             >
               <Info className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
@@ -509,7 +521,7 @@ export function Player() {
                 search={{ country: currentStation.country }}
                 aria-label={`Locate ${currentStation.country} on globe`}
                 title={`Locate ${currentStation.country} on Globe`}
-                className="player-btn hidden h-10 w-10 sm:inline-flex"
+                className="player-btn hidden h-10 w-10 xl:inline-flex"
               >
                 <Globe className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>
@@ -522,7 +534,7 @@ export function Player() {
                 rel="noopener noreferrer"
                 aria-label={`Open ${currentStation.name} homepage`}
                 title="Open homepage"
-                className="player-btn hidden h-10 w-10 md:inline-flex"
+                className="player-btn hidden h-10 w-10 xl:inline-flex"
               >
                 <ExternalLink className="h-[18px] w-[18px]" />
               </a>
@@ -535,7 +547,7 @@ export function Player() {
               aria-label={`Share ${currentStation.name}`}
               aria-live="polite"
               title={copied ? 'Link copied' : 'Share station'}
-              className="player-btn hidden h-10 w-10 sm:inline-flex"
+              className="player-btn hidden h-10 w-10 xl:inline-flex"
             >
               {copied ? (
                 <Check className="h-[18px] w-[18px]" />
@@ -570,7 +582,7 @@ export function Player() {
             >
               <VolumeIcon className="h-[18px] w-[18px]" />
             </button>
-            {volumeSlider('desktop', 'hidden h-1 w-20 sm:block lg:w-24')}
+            {volumeSlider('desktop', 'hidden h-1 w-20 md:block xl:w-24')}
 
             <button
               type="button"
@@ -588,6 +600,16 @@ export function Player() {
               ) : (
                 <ChevronUp className="h-[18px] w-[18px]" aria-hidden="true" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={closePlayer}
+              aria-label="Close player"
+              title="Close player"
+              className="player-btn player-btn--close hidden ml-1 h-9 w-9 shrink-0 sm:inline-flex"
+            >
+              <X className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </div>
         </div>

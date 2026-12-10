@@ -90,6 +90,9 @@ type PlayerContextValue = {
   setQueue: (playableStations: Station[], meta: PlayerQueueMeta) => void
   playPrev: () => void
   playNext: () => Promise<void>
+  closePlayer: () => void
+  /** True once the user has dismissed the player; suppresses silent station preselection. */
+  hasClosedPlayer: boolean
   loading: boolean
   randomLoading: boolean
   activeCountryFilter?: string
@@ -114,6 +117,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolumeState] = useState(0.8)
   const [isDeckExpanded, setDeckExpanded] = useState(false)
+  const [hasClosedPlayer, setHasClosedPlayer] = useState(false)
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
@@ -382,6 +386,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [currentIndex, currentStation, loading, queue, queueMeta, requestPlay, resumeAnalyser])
 
+  const closePlayer = useCallback(() => {
+    // Pause before clearing the station: that unmounts <audio>, and a detached element keeps playing.
+    pause()
+    // Invalidate in-flight random/next requests so they cannot reopen the player.
+    playbackIntentRef.current += 1
+    queueGenerationRef.current += 1
+    setLoading(false)
+    lastSrcRef.current = null
+    setDeckExpanded(false)
+    setHasClosedPlayer(true)
+    setCurrentStationState(null)
+  }, [pause])
+
   useEffect(() => {
     setActiveStreamState(currentStation?.id ?? null, status, failureReason)
   }, [currentStation?.id, status, failureReason])
@@ -464,6 +481,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setQueue,
         playPrev,
         playNext,
+        closePlayer,
+        hasClosedPlayer,
         loading,
         randomLoading,
         activeCountryFilter: queueMeta.country,
