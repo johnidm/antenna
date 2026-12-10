@@ -26,3 +26,5 @@ openspec/
 .playwright-mcp/
 
 .pnpm-store/
+
+.iw2-*
