@@ -132,7 +132,7 @@ describe('StationProfile', () => {
 
     // Country and tag discovery links
     const links = Array.from(container.querySelectorAll('a'))
-    expect(links.some((a) => a.getAttribute('href') === '/?country=Brazil')).toBe(true)
+    expect(links.some((a) => a.getAttribute('href') === '/countries/br')).toBe(true)
     expect(links.some((a) => a.getAttribute('href') === '/?tag=jazz')).toBe(true)
     expect(links.some((a) => a.getAttribute('href') === '/?tag=mpb')).toBe(true)
     expect(links.some((a) => a.getAttribute('href') === 'https://nova.example.com/')).toBe(true)

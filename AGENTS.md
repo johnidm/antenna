@@ -33,7 +33,9 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 - `src/routes/index.tsx` — Station explorer (`/`). Uses `validateSearch` (`{ q?, country?, tag?, favorites? }`) and parallel SSR route `loader`.
 - `src/routes/stations/$stationId.tsx` — Station profile page (`/stations/$stationId`) with related playable stations and OG metadata.
 - `src/routes/about.tsx` — About page (`/about`). Uses SSR route `loader` (`fetchAboutData`) + `Cache-Control` headers.
-- `src/routes/countries.tsx` — Countries directory (`/countries`).
+- `src/routes/countries/index.tsx` — Countries directory (`/countries`).
+- `src/routes/countries/$code.tsx` — Programmatic country page (`/countries/br`). Countries below `MIN_INDEXABLE_COUNTRY_STATIONS` are `noindex` and left out of the sitemap.
+- `src/routes/sitemap*[.]xml.ts` — Sitemap index plus pages, countries, and chunked station sitemaps (`src/server/handlers/sitemap.server.ts`).
 - `src/routes/globe.tsx` — Interactive radio globe (`/globe`).
 - `src/routes/api/radio/` — Thin REST adapters (`stations.ts`, `random.ts`, `now-playing.ts`) delegating to `src/server/handlers/*.server.ts`.
 - `src/domain/` — Pure isomorphic domain modules (`station.ts`, `pagination.ts`, `now-playing.ts`, `geo.ts`): `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), `InvalidCursorError`, strict base64 cursor helpers, ICY metadata parsing, and globe geo data.

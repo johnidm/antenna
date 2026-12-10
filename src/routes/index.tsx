@@ -3,7 +3,7 @@ import { Radio } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LINKS } from '@/config/links'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
-import type { Station } from '@/domain/station'
+import type { CountrySummary, Station } from '@/domain/station'
 import { filterFavoriteStations } from '@/features/favorites/storage'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { filterHistoryStations } from '@/features/history/storage'
@@ -11,6 +11,7 @@ import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { PopularGenres } from '@/features/stations/components/PopularGenres'
 import { StationGrid } from '@/features/stations/components/StationGrid'
+import { resolveHomeCanonical } from '@/features/stations/country-page'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
 import { fetchStationCount, fetchStations, fetchUserCountry } from '@/functions/stations.functions'
 import { useCountries } from '@/hooks/useCountries'
@@ -45,6 +46,13 @@ export const Route = createFileRoute('/')({
       stationsResult,
       yourCountry,
     }
+  },
+  // A country-only filter duplicates that country's page, so its canonical points there.
+  // Every other search/view variant consolidates onto the home URL.
+  head: ({ match, matches }) => {
+    const rootData = matches[0]?.loaderData as { countries?: CountrySummary[] } | undefined
+    const href = resolveHomeCanonical(match.search, rootData?.countries ?? [])
+    return { links: [{ rel: 'canonical', href }] }
   },
   component: StationsPage,
 })

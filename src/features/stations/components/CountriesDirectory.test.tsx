@@ -7,11 +7,13 @@ import type { CountrySummary } from '@/domain/station'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     to,
+    params: routeParams,
     search,
     children,
     ...rest
   }: {
     to: string
+    params?: Record<string, string>
     search?: Record<string, unknown>
     children?: ReactNode
     [key: string]: unknown
@@ -23,8 +25,9 @@ vi.mock('@tanstack/react-router', () => ({
       }
     }
     const qs = params.toString()
+    const path = to.replace('$code', routeParams?.code ?? '')
     return (
-      <a href={qs ? `${to}?${qs}` : to} {...rest}>
+      <a href={qs ? `${path}?${qs}` : path} {...rest}>
         {children}
       </a>
     )
@@ -114,7 +117,7 @@ describe('CountriesDirectory', () => {
 
     const linksByCode = Array.from(container.querySelectorAll('ul li a'))
     expect(linksByCode).toHaveLength(1)
-    expect(linksByCode[0]?.getAttribute('href')).toBe('/?country=Brazil')
+    expect(linksByCode[0]?.getAttribute('href')).toBe('/countries/br')
 
     // Filter with no matches -> empty state + clear button
     act(() => {

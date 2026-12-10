@@ -407,6 +407,11 @@ html.dark audio {
     color 0.15s ease;
 }
 
+/* Desktop expanded sidebar: slightly larger item text (mobile drawer keeps base size) */
+#app-sidebar .sidebar-item {
+  font-size: 0.9375rem;
+}
+
 .sidebar-item:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--fg) 35%, transparent);

@@ -16,7 +16,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
-import type { CountrySummary, Order, SortField, Station } from '@/domain/station'
+import type { CountrySummary, GenreCount, Order, SortField, Station } from '@/domain/station'
 import { type DrizzleDb, getDb } from '@/server/db.server'
 import { radioStation } from '@/server/schema.server'
 
@@ -110,6 +110,21 @@ export async function countStations(): Promise<number> {
     .from(radioStation)
     .where(isNull(radioStation.deletedAt))
   return Number(row?.count ?? 0)
+}
+
+export async function getStationIdsPage(options: {
+  limit: number
+  offset: number
+}): Promise<string[]> {
+  const { limit, offset } = options
+  const rows = await getDb()
+    .select({ id: radioStation.id })
+    .from(radioStation)
+    .where(isNull(radioStation.deletedAt))
+    .orderBy(asc(radioStation.id))
+    .limit(limit)
+    .offset(offset)
+  return rows.map((row) => row.id)
 }
 
 export async function getStationById(id: string): Promise<Station | null> {
@@ -220,6 +235,30 @@ export async function getRelatedStations(station: Station, take = 4): Promise<St
     })
     .slice(0, take)
     .map((entry) => entry.candidate)
+}
+
+export async function getCountryGenreBreakdown(
+  country: string,
+  tags: readonly string[],
+  limit = 6,
+): Promise<GenreCount[]> {
+  if (tags.length === 0) return []
+
+  const tagList = sql.join(
+    tags.map((tag) => sql`${tag}`),
+    sql`, `,
+  )
+  // DISTINCT guards against a station repeating a tag inside its JSON array.
+  const rows = getDb().all(sql`
+    SELECT je.value AS tag, COUNT(DISTINCT rs.id) AS station_count
+    FROM ${radioStation} AS rs, json_each(rs.tags) AS je
+    WHERE rs.country = ${country} AND rs.deleted_at IS NULL AND je.value IN (${tagList})
+    GROUP BY je.value
+    ORDER BY station_count DESC, je.value ASC
+    LIMIT ${limit}
+  `) as Array<{ tag: string; station_count: number }>
+
+  return rows.map((row) => ({ tag: row.tag, stationCount: Number(row.station_count) }))
 }
 
 export async function getCountryNameByCode(countryCode: string): Promise<string | null> {

@@ -11,8 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as CountriesRouteImport } from './routes/countries'
 import { Route as GlobeRouteImport } from './routes/globe'
+import { Route as SitemapCountriesDotxmlRouteImport } from './routes/sitemap-countries[.]xml'
+import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
+import { Route as SitemapStationsDotxmlRouteImport } from './routes/sitemap-stations[.]xml'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as CountriesIndexRouteImport } from './routes/countries/index'
+import { Route as CountriesCodeRouteImport } from './routes/countries/$code'
 import { Route as StationsStationIdRouteImport } from './routes/stations/$stationId'
 import { Route as ApiRadioNowPlayingRouteImport } from './routes/api/radio/now-playing'
 import { Route as ApiRadioRandomRouteImport } from './routes/api/radio/random'
@@ -28,14 +33,39 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CountriesRoute = CountriesRouteImport.update({
-  id: '/countries',
-  path: '/countries',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const GlobeRoute = GlobeRouteImport.update({
   id: '/globe',
   path: '/globe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapCountriesDotxmlRoute = SitemapCountriesDotxmlRouteImport.update({
+  id: '/sitemap-countries.xml',
+  path: '/sitemap-countries.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapPagesDotxmlRoute = SitemapPagesDotxmlRouteImport.update({
+  id: '/sitemap-pages.xml',
+  path: '/sitemap-pages.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapStationsDotxmlRoute = SitemapStationsDotxmlRouteImport.update({
+  id: '/sitemap-stations.xml',
+  path: '/sitemap-stations.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesIndexRoute = CountriesIndexRouteImport.update({
+  id: '/countries/',
+  path: '/countries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesCodeRoute = CountriesCodeRouteImport.update({
+  id: '/countries/$code',
+  path: '/countries/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StationsStationIdRoute = StationsStationIdRouteImport.update({
@@ -62,9 +92,14 @@ const ApiRadioStationsRoute = ApiRadioStationsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/countries': typeof CountriesRoute
   '/globe': typeof GlobeRoute
+  '/sitemap-countries.xml': typeof SitemapCountriesDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/countries/$code': typeof CountriesCodeRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/countries/': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
@@ -72,9 +107,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/countries': typeof CountriesRoute
   '/globe': typeof GlobeRoute
+  '/sitemap-countries.xml': typeof SitemapCountriesDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/countries/$code': typeof CountriesCodeRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/countries': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
@@ -83,9 +123,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/countries': typeof CountriesRoute
   '/globe': typeof GlobeRoute
+  '/sitemap-countries.xml': typeof SitemapCountriesDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/countries/$code': typeof CountriesCodeRoute
   '/stations/$stationId': typeof StationsStationIdRoute
+  '/countries/': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
   '/api/radio/stations': typeof ApiRadioStationsRoute
@@ -95,9 +140,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/countries'
     | '/globe'
+    | '/sitemap-countries.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-stations.xml'
+    | '/sitemap.xml'
+    | '/countries/$code'
     | '/stations/$stationId'
+    | '/countries/'
     | '/api/radio/now-playing'
     | '/api/radio/random'
     | '/api/radio/stations'
@@ -105,9 +155,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
-    | '/countries'
     | '/globe'
+    | '/sitemap-countries.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-stations.xml'
+    | '/sitemap.xml'
+    | '/countries/$code'
     | '/stations/$stationId'
+    | '/countries'
     | '/api/radio/now-playing'
     | '/api/radio/random'
     | '/api/radio/stations'
@@ -115,9 +170,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
-    | '/countries'
     | '/globe'
+    | '/sitemap-countries.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-stations.xml'
+    | '/sitemap.xml'
+    | '/countries/$code'
     | '/stations/$stationId'
+    | '/countries/'
     | '/api/radio/now-playing'
     | '/api/radio/random'
     | '/api/radio/stations'
@@ -126,9 +186,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  CountriesRoute: typeof CountriesRoute
   GlobeRoute: typeof GlobeRoute
+  SitemapCountriesDotxmlRoute: typeof SitemapCountriesDotxmlRoute
+  SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
+  SitemapStationsDotxmlRoute: typeof SitemapStationsDotxmlRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  CountriesCodeRoute: typeof CountriesCodeRoute
   StationsStationIdRoute: typeof StationsStationIdRoute
+  CountriesIndexRoute: typeof CountriesIndexRoute
   ApiRadioNowPlayingRoute: typeof ApiRadioNowPlayingRoute
   ApiRadioRandomRoute: typeof ApiRadioRandomRoute
   ApiRadioStationsRoute: typeof ApiRadioStationsRoute
@@ -150,18 +215,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/countries': {
-      id: '/countries'
-      path: '/countries'
-      fullPath: '/countries'
-      preLoaderRoute: typeof CountriesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/globe': {
       id: '/globe'
       path: '/globe'
       fullPath: '/globe'
       preLoaderRoute: typeof GlobeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-countries.xml': {
+      id: '/sitemap-countries.xml'
+      path: '/sitemap-countries.xml'
+      fullPath: '/sitemap-countries.xml'
+      preLoaderRoute: typeof SitemapCountriesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-pages.xml': {
+      id: '/sitemap-pages.xml'
+      path: '/sitemap-pages.xml'
+      fullPath: '/sitemap-pages.xml'
+      preLoaderRoute: typeof SitemapPagesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-stations.xml': {
+      id: '/sitemap-stations.xml'
+      path: '/sitemap-stations.xml'
+      fullPath: '/sitemap-stations.xml'
+      preLoaderRoute: typeof SitemapStationsDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/': {
+      id: '/countries/'
+      path: '/countries'
+      fullPath: '/countries/'
+      preLoaderRoute: typeof CountriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/$code': {
+      id: '/countries/$code'
+      path: '/countries/$code'
+      fullPath: '/countries/$code'
+      preLoaderRoute: typeof CountriesCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stations/$stationId': {
@@ -198,9 +298,14 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  CountriesRoute: CountriesRoute,
   GlobeRoute: GlobeRoute,
+  SitemapCountriesDotxmlRoute: SitemapCountriesDotxmlRoute,
+  SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
+  SitemapStationsDotxmlRoute: SitemapStationsDotxmlRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  CountriesCodeRoute: CountriesCodeRoute,
   StationsStationIdRoute: StationsStationIdRoute,
+  CountriesIndexRoute: CountriesIndexRoute,
   ApiRadioNowPlayingRoute: ApiRadioNowPlayingRoute,
   ApiRadioRandomRoute: ApiRadioRandomRoute,
   ApiRadioStationsRoute: ApiRadioStationsRoute,

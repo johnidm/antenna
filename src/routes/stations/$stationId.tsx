@@ -4,6 +4,7 @@ import { buildStationShareUrl, resolveOgImageUrl, type Station } from '@/domain/
 import { usePlayer } from '@/features/player/PlayerContext'
 import { StationProfile } from '@/features/stations/components/StationProfile'
 import { fetchStationProfile } from '@/functions/stations.functions'
+import { toJsonLd } from '@/lib/json-ld'
 
 export const Route = createFileRoute('/stations/$stationId')({
   headers: () => ({
@@ -58,7 +59,7 @@ export const Route = createFileRoute('/stations/$stationId')({
       scripts: [
         {
           type: 'application/ld+json',
-          children: JSON.stringify({
+          children: toJsonLd({
             '@context': 'https://schema.org',
             '@type': 'RadioStation',
             name: station.name,

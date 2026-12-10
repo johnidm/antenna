@@ -1,7 +1,7 @@
 import { createRootRoute } from '@tanstack/react-router'
 import { RootDocument } from '@/components/layout/RootDocument'
 import { NotFound } from '@/components/ui/NotFound'
-import { DEFAULT_META } from '@/config/meta'
+import { DEFAULT_META, SITE_JSON_LD } from '@/config/meta'
 import type { CountrySummary } from '@/domain/station'
 import { fetchCountries } from '@/functions/stations.functions'
 
@@ -22,6 +22,7 @@ export const Route = createRootRoute({
       { rel: 'apple-touch-icon', sizes: '180x180', href: '/logo/apple-touch-icon.png' },
       { rel: 'manifest', href: '/site.webmanifest' },
     ],
+    scripts: [{ type: 'application/ld+json', children: SITE_JSON_LD }],
   }),
   shellComponent: RootDocument,
   notFoundComponent: NotFound,

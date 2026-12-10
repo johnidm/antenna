@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import {
+  validateCountryCodeInput,
   validateFetchRandomStationInput,
   validateFetchStationsInput,
   validateStationIdInput,
@@ -8,6 +9,7 @@ import {
 import { resolveCountryCodeFromHeaders } from '@/server/request-geo.server'
 import {
   getCountries,
+  getCountryPage,
   getRandomStationForUi,
   getStationCount,
   getStationProfile,
@@ -42,6 +44,12 @@ export const fetchStationProfile = createServerFn({ method: 'GET' })
   .validator(validateStationIdInput)
   .handler(async ({ data }) => {
     return getStationProfile(data.id)
+  })
+
+export const fetchCountryPage = createServerFn({ method: 'GET' })
+  .validator(validateCountryCodeInput)
+  .handler(async ({ data }) => {
+    return getCountryPage(data.code)
   })
 
 export const fetchRandomStation = createServerFn({ method: 'GET' })
