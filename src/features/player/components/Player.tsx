@@ -156,7 +156,7 @@ export function Player() {
   const desktopPlayerLeftOffset = sidebar
     ? sidebar.isDesktopCollapsed
       ? 'lg:left-[72px]'
-      : 'lg:left-60'
+      : 'lg:left-72'
     : ''
 
   const favorited = isFavorite(currentStation.id)
@@ -223,7 +223,7 @@ export function Player() {
   return (
     <div
       ref={dockRef}
-      className={`pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[left] duration-200 ease-out sm:px-4 sm:pb-4 ${desktopPlayerLeftOffset}`}
+      className={`pointer-events-none fixed bottom-0 left-0 right-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-[left] duration-200 ease-out sm:px-6 sm:pb-4 ${desktopPlayerLeftOffset}`}
     >
       <section
         className="player-shell pointer-events-auto relative mx-auto w-full max-w-6xl overflow-hidden rounded-2xl border border-border"

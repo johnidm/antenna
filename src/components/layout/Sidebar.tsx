@@ -569,12 +569,12 @@ export function Sidebar({ countries }: SidebarProps) {
 
   return (
     <>
-      {/* Desktop persistent sidebar (expanded 240px ↔ collapsed mini-rail 72px) */}
+      {/* Desktop persistent sidebar (expanded 288px ↔ collapsed mini-rail 72px) */}
       <aside
         id="app-sidebar"
         data-collapsed={isDesktopCollapsed ? 'true' : 'false'}
         className={`sidebar-scroll sticky top-[var(--header-height)] z-20 hidden h-[calc(100dvh-var(--header-height))] shrink-0 overflow-y-auto border-r border-border bg-bg transition-[width] duration-200 ease-out lg:flex lg:flex-col ${
-          isDesktopCollapsed ? 'w-[72px] px-1.5 py-3 pb-6' : 'w-60 px-3 py-3 pb-6'
+          isDesktopCollapsed ? 'w-[72px] px-1.5 py-3 pb-6' : 'w-72 px-3 py-3 pb-6'
         }`}
       >
         {isDesktopCollapsed ? renderMiniRail() : renderFullNav('desktop')}
