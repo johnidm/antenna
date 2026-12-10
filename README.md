@@ -96,7 +96,7 @@ Returns a paginated list of radio stations.
     {
       "id": "018edc4f-...",
       "name": "Arrow Classic Rock",
-      "country": "The Netherlands",
+      "country": "Netherlands",
       "countryCode": "NL",
       "language": "dutch",
       "streamUrl": "http://...",
@@ -161,7 +161,7 @@ Returns a single randomly selected playable radio station (`streamUrl` is non-nu
   "data": {
     "id": "018edc4f-...",
     "name": "Arrow Classic Rock",
-    "country": "The Netherlands",
+    "country": "Netherlands",
     "countryCode": "NL",
     "language": "dutch",
     "streamUrl": "http://...",
