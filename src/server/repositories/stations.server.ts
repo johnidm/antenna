@@ -309,6 +309,21 @@ export async function listCountries(): Promise<CountrySummary[]> {
   return [...summaries]
 }
 
+function buildSearchClause(queryLower: string): SQL {
+  const clause = or(
+    sql`instr(unicode_lower(${radioStation.name}), ${queryLower}) > 0`,
+    sql`instr(unicode_lower(${radioStation.country}), ${queryLower}) > 0`,
+    sql`instr(unicode_lower(${radioStation.language}), ${queryLower}) > 0`,
+    exists(
+      sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE instr(unicode_lower(value), ${queryLower}) > 0)`,
+    ),
+  )
+  if (clause === undefined) {
+    throw new Error('Search clause is empty')
+  }
+  return clause
+}
+
 function buildCountryLanguageTagClauses(filters: {
   country?: string
   countryCode?: string
@@ -541,8 +556,7 @@ export async function getStationsPaginated(
   const whereClauses: SQL[] = [isNull(radioStation.deletedAt)]
 
   if (query !== undefined && query !== '') {
-    const queryLower = query.toLowerCase()
-    whereClauses.push(sql`instr(unicode_lower(${radioStation.name}), ${queryLower}) > 0`)
+    whereClauses.push(buildSearchClause(query.toLowerCase()))
   }
 
   whereClauses.push(...buildCountryLanguageTagClauses({ country, countryCode, language, tag }))

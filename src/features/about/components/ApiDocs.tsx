@@ -59,7 +59,12 @@ export function ApiDocs() {
                 '—',
                 'Opaque cursor from pagination.prevPage to fetch the previous page',
               ],
-              ['q', 'string', '—', 'Case-insensitive substring search by station name'],
+              [
+                'q',
+                'string',
+                '—',
+                'Case-insensitive substring search by station name, country, language, or tag',
+              ],
               ['sortBy', 'name | country', 'name', 'Field to sort by'],
               ['order', 'asc | desc', 'asc', 'Sort direction'],
               ['country', 'string', '—', 'Filter by exact country name'],
@@ -143,7 +148,7 @@ export function ApiDocs() {
         {`# First page, 10 results sorted by name
 curl "https://antenna.show/api/radio/stations?pageSize=10"
 
-# Search stations by name
+# Search by name, country, language, or tag
 curl "https://antenna.show/api/radio/stations?q=rock"
 
 # Next page using cursor from previous response

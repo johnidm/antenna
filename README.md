@@ -81,7 +81,7 @@ Returns a paginated list of radio stations.
 | `pageSize` | number   | `20`     | Items per page (max `100`) |
 | `cursor`   | string   | —        | Opaque cursor from a previous response's `pagination.nextCursor` |
 | `before`   | string   | —        | Opaque cursor from `pagination.prevPage` to fetch the previous page |
-| `q`        | string   | —        | Case-insensitive substring search by station name |
+| `q`        | string   | —        | Case-insensitive substring search by station name, country, language, or tag |
 | `sortBy`   | `name` \| `country` | `name` | Field to sort by |
 | `order`    | `asc` \| `desc` | `asc` | Sort direction |
 | `country`  | string   | —        | Filter by exact country name |
@@ -129,7 +129,7 @@ Errors return JSON (`{ "error": "..." }`) with HTTP `400` for invalid cursors or
 # First page, 10 results sorted by name
 curl "http://localhost:3000/api/radio/stations?pageSize=10"
 
-# Search stations by name
+# Search by name, country, language, or tag
 curl "http://localhost:3000/api/radio/stations?q=rock"
 
 # Next page using cursor from previous response
