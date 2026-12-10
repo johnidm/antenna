@@ -485,6 +485,103 @@ describe('stations repository (SQLite)', () => {
       expect(filteredRes.items.map((s) => s.id)).toEqual(['id-2'])
     })
 
+    it('matches a query against country, language, and tags, not only the station name', async () => {
+      seedInMemoryDb([
+        makeStation('kp-1', 'Central Broadcast', {
+          country: 'North Korea',
+          countryCode: 'KP',
+          language: 'korean',
+          tags: ['music', 'news'],
+        }),
+        makeStation('kp-2', 'Pyongyang FM', {
+          country: 'North Korea',
+          countryCode: 'KP',
+          language: 'korean',
+          tags: ['music'],
+        }),
+        makeStation('kp-3', 'Voice of Korea', {
+          country: 'North Korea',
+          countryCode: 'KP',
+          language: 'korean',
+          tags: ['news'],
+        }),
+        makeStation('br-1', 'Radio Nacional', {
+          country: 'Brazil',
+          countryCode: 'BR',
+          language: 'portuguese',
+          tags: ['news'],
+        }),
+        makeStation('fr-1', 'Club Night', {
+          country: 'France',
+          countryCode: 'FR',
+          language: 'french',
+          tags: ['smooth jazz'],
+        }),
+      ])
+
+      const byCountry = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'north korea',
+      })
+      expect(byCountry.items.map((s) => s.id)).toEqual(['kp-1', 'kp-2', 'kp-3'])
+
+      const byCountryUpper = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'NORTH KOREA',
+      })
+      expect(byCountryUpper.items.map((s) => s.id)).toEqual(['kp-1', 'kp-2', 'kp-3'])
+
+      const byLanguage = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'PORTUGUESE',
+      })
+      expect(byLanguage.items.map((s) => s.id)).toEqual(['br-1'])
+
+      const byTag = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'smooth',
+      })
+      expect(byTag.items.map((s) => s.id)).toEqual(['fr-1'])
+
+      const withCountryFilter = await getStationsPaginated({
+        pageSize: 10,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'news',
+        country: 'Brazil',
+      })
+      expect(withCountryFilter.items.map((s) => s.id)).toEqual(['br-1'])
+
+      const firstPage = await getStationsPaginated({
+        pageSize: 2,
+        sortBy: 'name',
+        order: 'asc',
+        query: 'north korea',
+      })
+      expect(firstPage.items.map((s) => s.id)).toEqual(['kp-1', 'kp-2'])
+      expect(firstPage.hasMore).toBe(true)
+      expect(firstPage.hasPrev).toBe(false)
+
+      const secondPage = await getStationsPaginated({
+        pageSize: 2,
+        cursorId: 'kp-2',
+        sortBy: 'name',
+        order: 'asc',
+        query: 'north korea',
+      })
+      expect(secondPage.items.map((s) => s.id)).toEqual(['kp-3'])
+      expect(secondPage.hasMore).toBe(false)
+      expect(secondPage.hasPrev).toBe(true)
+    })
+
     it('filters by ISO countryCode across variant country spellings (e.g. TR)', async () => {
       seedInMemoryDb([
         makeStation('tr-1', 'Istanbul FM', { country: 'Türkiye', countryCode: 'TR' }),
