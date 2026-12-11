@@ -115,6 +115,8 @@ function StationsPage() {
   }, [stationsResult, isCurrentSource, paginationState.extraItems])
 
   const isFilteredView = isFavoritesActive || isRecentActive
+  // Recommendations: the server returns a random sample instead of a cursor-ordered page.
+  const isDiscoveryView = !isFilteredView && !q && !country && !tag
 
   const items = useMemo(() => {
     if (isFavoritesActive) return filterFavoriteStations(favorites, q)
@@ -150,10 +152,11 @@ function StationsPage() {
       query: isFilteredView ? undefined : q || undefined,
       country: isFilteredView ? undefined : (country ?? undefined),
       tag: isFilteredView ? undefined : (tag ?? undefined),
-      hasMore,
+      // Random samples have no cursor; continuing from one would play the alphabetical catalog.
+      hasMore: isDiscoveryView ? false : hasMore,
       lastCursorId,
     })
-  }, [items, isFilteredView, q, country, tag, hasMore, lastCursorId, setQueue])
+  }, [items, isFilteredView, isDiscoveryView, q, country, tag, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
     if (preselectedRef.current || hasClosedPlayer) return
@@ -191,7 +194,7 @@ function StationsPage() {
           query: q || undefined,
           country: country ?? undefined,
           ...(tag ? { tag } : {}),
-          cursorId: last.id,
+          ...(isDiscoveryView ? {} : { cursorId: last.id }),
           pageSize: UI_PAGE_SIZE,
         },
       })
@@ -207,10 +210,16 @@ function StationsPage() {
         return
       }
 
+      // Random samples can overlap with stations already on screen.
+      const shownIds = new Set(items.map((station) => station.id))
+      const newItems = isDiscoveryView
+        ? res.items.filter((station) => !shownIds.has(station.id))
+        : res.items
+
       setPaginationState((prev) => ({
         source: stationsResult,
-        extraItems: [...(prev.source === stationsResult ? prev.extraItems : []), ...res.items],
-        extraHasMore: res.hasMore,
+        extraItems: [...(prev.source === stationsResult ? prev.extraItems : []), ...newItems],
+        extraHasMore: res.hasMore && newItems.length > 0,
         loadMoreError: null,
       }))
     } catch {
@@ -260,6 +269,7 @@ function StationsPage() {
         loading={false}
         loadingMore={loadingMore}
         hasMore={hasMore}
+        infiniteScroll={isDiscoveryView}
         error={error}
         onSelectStation={handleSelectStation}
         onRetry={handleRetry}

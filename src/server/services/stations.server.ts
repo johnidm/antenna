@@ -191,7 +191,8 @@ export async function listStationsForUi(
       return {
         ok: true,
         items,
-        hasMore: false,
+        // Every request draws a fresh random sample, so a full page means there is more to show.
+        hasMore: items.length >= pageSize,
         hasPrev: false,
       }
     }

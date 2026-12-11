@@ -312,6 +312,7 @@ describe('Sidebar', () => {
 
   it('refreshes Recommendations when already on default home and invokes Install when clicked', () => {
     installState.canInstall = true
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
     act(() => {
       root.render(
@@ -334,6 +335,8 @@ describe('Sidebar', () => {
       installButton.click()
     })
 
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+    scrollTo.mockRestore()
     expect(invalidateMock).toHaveBeenCalledTimes(1)
     expect(installState.promptInstall).toHaveBeenCalledTimes(1)
   })
