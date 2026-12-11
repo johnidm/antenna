@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.21](https://github.com/johnidm/antenna/compare/antenna-v0.1.20...antenna-v0.1.21) (2026-12-10)
+
+
+### Features
+
+* **search:** match country, language, and tags in station search ([c8a9095](https://github.com/johnidm/antenna/commit/c8a90952561eb701217ad0fc84d8a95e078688d7))
+* **search:** match country, language, and tags in station search ([4c58df9](https://github.com/johnidm/antenna/commit/4c58df9c73925d1fba65e780541d6bad1c913c0c))
+* **seo:** add country pages, sitemaps and AI discovery metadata ([866c8de](https://github.com/johnidm/antenna/commit/866c8def5981cd0953834cb8076db03b33d72aed))
+* **seo:** add country pages, sitemaps and AI discovery metadata ([e2e8dc0](https://github.com/johnidm/antenna/commit/e2e8dc050317fb64d40072cdf46d1b709d0cf65f))
+* **ui:** enlarge genre pills and remove rail label ([d8a4681](https://github.com/johnidm/antenna/commit/d8a4681fe6463905e850ab6e68fac377d313b468))
+* **ui:** enlarge genre pills and remove rail label ([06b28cb](https://github.com/johnidm/antenna/commit/06b28cbe5e7f28ce1de68a37d8e1845752b930e9))
+* **ui:** widen desktop sidebar and adjust player spacing ([8bfb984](https://github.com/johnidm/antenna/commit/8bfb98441b52c926b68a4c8972f000ced0025e55))
+
 ## [0.1.20](https://github.com/johnidm/antenna/compare/antenna-v0.1.19...antenna-v0.1.20) (2026-12-10)
 
 
