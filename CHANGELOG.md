@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.22](https://github.com/johnidm/antenna/compare/antenna-v0.1.21...antenna-v0.1.22) (2026-12-11)
+
+
+### Features
+
+* **stations:** add infinite scroll to recommendations ([0cb3aed](https://github.com/johnidm/antenna/commit/0cb3aed8fd1abbfb6ea9461af9e3a5ea3cc881b3))
+* **stations:** add infinite scroll to recommendations ([cc74eaf](https://github.com/johnidm/antenna/commit/cc74eafea8f2357483a291a76987503aba0d53d0))
+
 ## [0.1.21](https://github.com/johnidm/antenna/compare/antenna-v0.1.20...antenna-v0.1.21) (2026-12-10)
 
 
