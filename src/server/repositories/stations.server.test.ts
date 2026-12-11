@@ -6,6 +6,7 @@ import { closeDb, setDbForTesting } from '@/server/db.server'
 import {
   countStations,
   getCountryNameByCode,
+  getDailyStation,
   getRandomStation,
   getRandomStations,
   getRelatedStations,
@@ -101,6 +102,50 @@ describe('stations repository (SQLite)', () => {
 
   afterEach(() => {
     closeDb()
+  })
+
+  describe('getDailyStation', () => {
+    const complete = (id: string, overrides: Partial<SeedStation> = {}) =>
+      makeStation(id, id, { logoUrl: `https://example.com/${id}.png`, ...overrides })
+
+    it('is stable within a day and changes the next day', async () => {
+      const stations = [complete('st-1'), complete('st-2'), complete('st-3')]
+      seedInMemoryDb(stations)
+      const first = await getDailyStation(20_000)
+      expect(await getDailyStation(20_000)).toEqual(first)
+      const next = await getDailyStation(20_001)
+      expect(next?.id).not.toBe(first?.id)
+
+      // A fresh connection (no cache) reproduces the same pick.
+      closeDb()
+      seedInMemoryDb(stations)
+      expect(await getDailyStation(20_000)).toEqual(first)
+    })
+
+    it('only picks complete stations when any exist', async () => {
+      seedInMemoryDb([
+        complete('st-deleted', { deletedAt: '2026-01-01' }),
+        complete('st-http', { streamUrl: 'http://stream.example.com/x' }),
+        complete('st-no-stream', { streamUrl: null }),
+        complete('st-no-logo', { logoUrl: null }),
+        complete('st-no-country', { country: null }),
+        complete('st-no-tags', { tags: [] }),
+        complete('st-no-genre', { tags: ['orf'] }),
+        complete('st-ok'),
+      ])
+      for (let day = 20_000; day < 20_008; day++) {
+        expect((await getDailyStation(day))?.id).toBe('st-ok')
+      }
+    })
+
+    it('falls back to any playable station, then to null', async () => {
+      seedInMemoryDb([makeStation('st-1', 'Alpha'), makeStation('st-2', 'B', { streamUrl: null })])
+      expect((await getDailyStation(20_000))?.id).toBe('st-1')
+
+      closeDb()
+      seedInMemoryDb([])
+      expect(await getDailyStation(20_000)).toBeNull()
+    })
   })
 
   describe('countStations & listCountries', () => {

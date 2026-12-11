@@ -8,6 +8,7 @@ const {
   getStationsPaginatedMock,
   getStationByIdMock,
   getRelatedStationsMock,
+  getDailyStationMock,
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
   listCountriesMock: vi.fn(),
@@ -16,6 +17,7 @@ const {
   getStationsPaginatedMock: vi.fn(),
   getStationByIdMock: vi.fn(),
   getRelatedStationsMock: vi.fn(),
+  getDailyStationMock: vi.fn(),
 }))
 
 vi.mock('@/server/repositories/stations.server', () => ({
@@ -26,11 +28,13 @@ vi.mock('@/server/repositories/stations.server', () => ({
   getStationsPaginated: getStationsPaginatedMock,
   getStationById: getStationByIdMock,
   getRelatedStations: getRelatedStationsMock,
+  getDailyStation: getDailyStationMock,
 }))
 
 import { InvalidCursorError } from '@/domain/pagination'
 import {
   getCountries,
+  getDailyDiscovery,
   getRandomStationForUi,
   getStationCount,
   getStationProfile,
@@ -47,6 +51,27 @@ describe('stations service', () => {
     getStationsPaginatedMock.mockReset()
     getStationByIdMock.mockReset()
     getRelatedStationsMock.mockReset()
+    getDailyStationMock.mockReset()
+  })
+
+  it('returns the daily station with its expiry at the next UTC midnight', async () => {
+    const now = new Date('2026-12-11T15:30:00Z')
+    getDailyStationMock.mockResolvedValueOnce({ id: 'st-1' })
+    await expect(getDailyDiscovery(now)).resolves.toEqual({
+      station: { id: 'st-1' },
+      expiresAt: '2026-12-12T00:00:00.000Z',
+    })
+    expect(getDailyStationMock).toHaveBeenCalledWith(Date.UTC(2026, 11, 11) / 86_400_000)
+  })
+
+  it('returns no daily station when none exists or the lookup fails', async () => {
+    getDailyStationMock.mockResolvedValueOnce(null)
+    await expect(getDailyDiscovery()).resolves.toBeNull()
+
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getDailyStationMock.mockRejectedValueOnce(new Error('db'))
+    await expect(getDailyDiscovery()).resolves.toBeNull()
+    consoleError.mockRestore()
   })
 
   it('delegates count and countries to repository', async () => {
