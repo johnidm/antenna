@@ -136,6 +136,8 @@ export function Sidebar({ countries }: SidebarProps) {
     closeMobile()
     if (isHomeExact) {
       event.preventDefault()
+      // Otherwise the shorter refreshed list leaves the user at its end, triggering infinite scroll.
+      window.scrollTo({ top: 0, behavior: 'instant' })
       void router.invalidate()
     }
   }

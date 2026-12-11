@@ -1,5 +1,9 @@
+import { useEffect, useEffectEvent, useRef } from 'react'
 import type { Station } from '@/domain/station'
 import { StationCard } from '@/features/stations/components/StationCard'
+
+// Start loading before the end of the list comes into view.
+const INFINITE_SCROLL_ROOT_MARGIN = '600px 0px'
 
 type StationGridProps = {
   items: Station[]
@@ -15,6 +19,8 @@ type StationGridProps = {
   onSelectStation: (station: Station) => void
   onRetry: () => void
   onLoadMore: () => void
+  /** Load more automatically near the end of the list instead of showing a button. */
+  infiniteScroll?: boolean
 }
 
 export function StationGrid({
@@ -31,7 +37,32 @@ export function StationGrid({
   onSelectStation,
   onRetry,
   onLoadMore,
+  infiniteScroll = false,
 }: StationGridProps) {
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const handleLoadMore = useEffectEvent(() => onLoadMore())
+  // Pause on error so a failing request is only repeated when the user retries.
+  const isObserving = infiniteScroll && hasMore && !loadingMore && !error
+
+  useEffect(() => {
+    // Re-observe whenever the list changes: a new observer reports the sentinel's current
+    // visibility, so a batch too short to push it out of range triggers the next one.
+    void items
+    const sentinel = sentinelRef.current
+    if (!isObserving || !sentinel) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        handleLoadMore()
+      },
+      { rootMargin: INFINITE_SCROLL_ROOT_MARGIN },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [isObserving, items])
+
   const emptyMessage = isFavoritesView
     ? submittedQuery
       ? `No favorite stations found for "${submittedQuery}"`
@@ -50,20 +81,26 @@ export function StationGrid({
               ? `No stations found for ${activeCountry}`
               : 'No stations available'
 
+  // After scrolling, the top of the list is off-screen, so surface errors where the user is.
+  const isErrorBelowList = infiniteScroll && items.length > 0
+  const errorPanel = error && !loading && (
+    <div
+      className={`${isErrorBelowList ? 'mt-4' : 'mb-4'} flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between`}
+    >
+      <p className="font-mono text-xs text-fg-muted">{error}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="rounded-sm border border-border px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-fg transition-colors hover:border-fg"
+      >
+        Retry
+      </button>
+    </div>
+  )
+
   return (
     <section>
-      {error && !loading && (
-        <div className="mb-4 flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-mono text-xs text-fg-muted">{error}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-sm border border-border px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-fg transition-colors hover:border-fg"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {!isErrorBelowList && errorPanel}
 
       {loading && items.length === 0 ? (
         <p className="py-12 text-center font-mono text-xs uppercase tracking-widest text-fg-muted">
@@ -81,7 +118,19 @@ export function StationGrid({
         </ul>
       )}
 
-      {hasMore && items.length > 0 && (
+      {isErrorBelowList && errorPanel}
+
+      {infiniteScroll && hasMore && items.length > 0 && (
+        <div
+          ref={sentinelRef}
+          role="status"
+          className="mt-4 flex h-11 items-center justify-center font-mono text-xs uppercase tracking-widest text-fg-muted"
+        >
+          {loadingMore && 'Loading...'}
+        </div>
+      )}
+
+      {!infiniteScroll && hasMore && items.length > 0 && (
         <div className="mt-4 flex justify-center">
           <button
             type="button"

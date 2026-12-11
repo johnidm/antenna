@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react'
+import { act, type ComponentProps, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
@@ -158,5 +158,106 @@ describe('StationGrid favorites view', () => {
     })
 
     expect(container.textContent).toContain('No stations found with tag "techno" in Iceland')
+  })
+})
+
+describe('StationGrid infinite scroll', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let triggerIntersection: ((isIntersecting: boolean) => void) | null
+  const observe = vi.fn()
+
+  beforeEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    triggerIntersection = null
+    observe.mockReset()
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = observe
+        disconnect = vi.fn()
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          triggerIntersection = (isIntersecting) => callback([{ isIntersecting }])
+        }
+      },
+    )
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(() => {
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
+    vi.unstubAllGlobals()
+  })
+
+  const renderGrid = (overrides: Partial<ComponentProps<typeof StationGrid>> = {}) => {
+    const onLoadMore = vi.fn()
+    const onRetry = vi.fn()
+    act(() => {
+      root.render(
+        <StationGrid
+          items={[sampleStation]}
+          activeCountry={null}
+          submittedQuery=""
+          loading={false}
+          loadingMore={false}
+          hasMore={true}
+          error={null}
+          onSelectStation={vi.fn()}
+          onRetry={onRetry}
+          onLoadMore={onLoadMore}
+          infiniteScroll={true}
+          {...overrides}
+        />,
+      )
+    })
+    return { onLoadMore, onRetry }
+  }
+
+  it('loads more when the end of the list comes into range, without a button', () => {
+    const { onLoadMore } = renderGrid()
+
+    expect(container.textContent).not.toContain('See more')
+    act(() => triggerIntersection?.(false))
+    expect(onLoadMore).not.toHaveBeenCalled()
+    act(() => triggerIntersection?.(true))
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-observes when new stations arrive', () => {
+    renderGrid()
+    renderGrid({ items: [sampleStation, { ...sampleStation, id: 'st-2' }] })
+    expect(observe).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not observe while loading, after an error, or when there is nothing more', () => {
+    renderGrid({ loadingMore: true })
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading...')
+    renderGrid({ error: 'Failed to load stations' })
+    renderGrid({ hasMore: false })
+    expect(observe).not.toHaveBeenCalled()
+  })
+
+  it('shows Retry below the list when loading more fails', () => {
+    const { onRetry } = renderGrid({ error: 'Failed to load stations' })
+    const retry = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Retry',
+    )
+    const list = container.querySelector('ul')
+    if (!retry || !list) throw new Error('Expected the list and a Retry button')
+
+    expect(list.compareDocumentPosition(retry)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    act(() => retry.click())
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the See more button when infinite scroll is off', () => {
+    renderGrid({ infiniteScroll: false })
+    expect(container.textContent).toContain('See more')
+    expect(observe).not.toHaveBeenCalled()
   })
 })

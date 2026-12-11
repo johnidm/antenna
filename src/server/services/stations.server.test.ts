@@ -76,6 +76,14 @@ describe('stations service', () => {
     expect(getStationsPaginatedMock).not.toHaveBeenCalled()
   })
 
+  it('reports more discovery stations only when the random sample fills the page', async () => {
+    getRandomStationsMock.mockResolvedValueOnce([{ id: 'st-1' }, { id: 'st-2' }])
+    await expect(listStationsForUi({ pageSize: 2 })).resolves.toMatchObject({ hasMore: true })
+
+    getRandomStationsMock.mockResolvedValueOnce([{ id: 'st-1' }])
+    await expect(listStationsForUi({ pageSize: 2 })).resolves.toMatchObject({ hasMore: false })
+  })
+
   it('uses paginated sorted search when query or country is provided', async () => {
     getStationsPaginatedMock.mockResolvedValue({
       items: [],
