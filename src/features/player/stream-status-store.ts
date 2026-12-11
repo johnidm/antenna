@@ -94,6 +94,15 @@ export function resolveStationStreamStatus(
   return 'idle'
 }
 
+/** True when an HTTPS page cannot load this stream because its URL is plain HTTP. */
+export function isMixedContentStream(streamUrl: string | null): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    /^http:\/\//i.test(streamUrl ?? '')
+  )
+}
+
 export function getStreamFailureMessage(reason: StreamFailureReason | null): string {
   switch (reason) {
     case 'timeout':

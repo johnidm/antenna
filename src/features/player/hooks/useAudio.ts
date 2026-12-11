@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getStreamFailureMessage,
+  isMixedContentStream,
   type StreamFailureReason,
   type StreamStatus,
 } from '@/features/player/stream-status-store'
@@ -51,11 +52,7 @@ type UseAudioReturn = {
 }
 
 function classifyMediaError(el: HTMLAudioElement | null, src: string | null): StreamFailureReason {
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    src?.startsWith('http://')
-  ) {
+  if (isMixedContentStream(src)) {
     return 'mixed_content'
   }
 
@@ -112,14 +109,6 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
     ) {
       return false
     }
-    if (
-      typeof window !== 'undefined' &&
-      window.location.protocol === 'https:' &&
-      failedSrc.startsWith('http://')
-    ) {
-      return false
-    }
-
     corsFallbackPendingRef.current = true
     useCorsAudioRef.current = false
     setNoCorsSrcs((prev) => {
@@ -139,6 +128,17 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
       const el = audioRef.current
       const targetSrc = srcRef.current
       if (!el || !targetSrc) return
+
+      // Browsers force HTTP audio on an HTTPS page to HTTPS, which hangs until the buffering
+      // timeout for HTTP-only servers. The catalog stores HTTPS wherever it works, so fail fast.
+      if (isMixedContentStream(targetSrc)) {
+        clearBufferingTimeout()
+        wantsPlayRef.current = false
+        setStatus('offline')
+        setFailureReason('mixed_content')
+        setError(getStreamFailureMessage('mixed_content'))
+        return
+      }
 
       wantsPlayRef.current = true
       setStatus('buffering')
