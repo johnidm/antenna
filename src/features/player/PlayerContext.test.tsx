@@ -673,4 +673,42 @@ describe('PlayerContext filtered queue navigation', () => {
       })
     }
   })
+
+  it.each(['playRandom', 'playNext'] as const)(
+    'keeps the player closed when a pending %s resolves after closing',
+    async (action) => {
+      const current = makeStation('st-1', 'Alpha')
+      const late = makeStation('st-late', 'Late FM')
+      let resolveFetch: ((value: unknown) => void) | undefined
+      const pendingFetch = () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve
+        })
+      fetchRandomStationMock.mockImplementation(pendingFetch)
+      fetchStationsMock.mockImplementation(pendingFetch)
+
+      act(() => {
+        latestPlayer.setQueue([current], { hasMore: true, lastCursorId: current.id })
+        latestPlayer.setCurrentStation(current)
+      })
+      expect(latestPlayer.hasClosedPlayer).toBe(false)
+
+      let pending: Promise<void> | undefined
+      act(() => {
+        pending = latestPlayer[action]()
+      })
+      act(() => {
+        latestPlayer.closePlayer()
+      })
+      await act(async () => {
+        resolveFetch?.({ ok: true, station: late, items: [late], hasMore: false, hasPrev: true })
+        await pending
+      })
+
+      expect(latestPlayer.currentStation).toBeNull()
+      expect(latestPlayer.hasClosedPlayer).toBe(true)
+      expect(latestPlayer.loading).toBe(false)
+      expect(latestPlayer.randomLoading).toBe(false)
+    },
+  )
 })

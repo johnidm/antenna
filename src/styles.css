@@ -328,6 +328,18 @@ html.dark audio {
   .player-btn--primary:active:not(:disabled) {
     transform: scale(0.96);
   }
+
+  .player-btn--close {
+    color: var(--fg);
+    background: color-mix(in oklab, var(--fg) 10%, transparent);
+    border: 1px solid color-mix(in oklab, var(--fg) 30%, transparent);
+  }
+
+  .player-btn--close:hover:not(:disabled) {
+    color: var(--bg);
+    background: var(--fg);
+    border-color: var(--fg);
+  }
 }
 
 /* ---------- Live pulsing dot ---------- */

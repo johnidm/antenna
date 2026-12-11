@@ -68,7 +68,7 @@ function StationsPage() {
   const { totalStations, stationsResult } = Route.useLoaderData()
   const countries = useCountries()
   const router = useRouter()
-  const { currentStation, setCurrentStation, playOrPause, setQueue } = usePlayer()
+  const { currentStation, setCurrentStation, hasClosedPlayer, playOrPause, setQueue } = usePlayer()
   const { favorites } = useFavorites()
   const { history } = useHistory()
 
@@ -156,7 +156,7 @@ function StationsPage() {
   }, [items, isFilteredView, q, country, tag, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
-    if (preselectedRef.current) return
+    if (preselectedRef.current || hasClosedPlayer) return
     if (currentStation) {
       preselectedRef.current = true
       return
@@ -166,7 +166,7 @@ function StationsPage() {
       setCurrentStation(pick)
       preselectedRef.current = true
     }
-  }, [items, currentStation, setCurrentStation])
+  }, [items, currentStation, hasClosedPlayer, setCurrentStation])
 
   const handleSelectStation = (station: Station) => {
     playOrPause(station)
