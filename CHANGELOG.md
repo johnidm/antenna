@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.24](https://github.com/johnidm/antenna/compare/antenna-v0.1.23...antenna-v0.1.24) (2026-12-11)
+
+
+### Bug Fixes
+
+* use HTTPS streams where available and report blocked ones immediately ([b2c4076](https://github.com/johnidm/antenna/commit/b2c407680b9c71b066c7ec8e08d822e558aa44e2))
+
 ## [0.1.23](https://github.com/johnidm/antenna/compare/antenna-v0.1.22...antenna-v0.1.23) (2026-12-11)
 
 
