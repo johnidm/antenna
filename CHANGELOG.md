@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.23](https://github.com/johnidm/antenna/compare/antenna-v0.1.22...antenna-v0.1.23) (2026-12-11)
+
+
+### Features
+
+* **stations:** add Daily Discovery banner to home page ([8916292](https://github.com/johnidm/antenna/commit/8916292717674c2551852986e1424d9daf660922))
+
 ## [0.1.22](https://github.com/johnidm/antenna/compare/antenna-v0.1.21...antenna-v0.1.22) (2026-12-11)
 
 
