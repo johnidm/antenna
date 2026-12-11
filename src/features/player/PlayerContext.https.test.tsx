@@ -63,6 +63,7 @@ describe('PlayerContext on an HTTPS page', () => {
     window.localStorage.clear()
     resetStreamStatusStore()
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   })
 
   it('reports an HTTP-only stream as blocked immediately, without trying to play it', async () => {
@@ -84,6 +85,19 @@ describe('PlayerContext on an HTTPS page', () => {
     expect(latest.currentStation?.streamUrl).toBe(httpsStation.streamUrl)
     expect(latest.status).toBe('buffering')
     expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('plays an HTTP-only stream through the proxy when one is configured', async () => {
+    vi.stubEnv('VITE_STREAM_PROXY_URL', 'https://stream.antenna.test')
+
+    await act(async () => latest.playStation(httpStation))
+
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect((playSpy.mock.contexts[0] as HTMLAudioElement).src).toBe(
+      'https://stream.antenna.test/api/radio/stream?stationId=st-1',
+    )
+    expect(latest.status).toBe('buffering')
+    expect(fetchStationProfileMock).not.toHaveBeenCalled()
   })
 
   it('plays HTTPS streams without refetching the station', async () => {

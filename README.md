@@ -42,6 +42,31 @@ The app will be available at `http://localhost:3000`.
 
 ---
 
+## Stream proxy (optional)
+
+Browsers won't play `http://` streams on an HTTPS site. The stream proxy plays HTTP-only stations through `GET /api/radio/stream?stationId=...`. It is off by default and runs from the same Docker image on an always-on server.
+
+1. Point a DNS record such as `stream.antenna.show` at the server, and open ports 80 and 443.
+2. Start the proxy on the server. Caddy gets the HTTPS certificate:
+
+   ```bash
+   STREAM_DOMAIN=stream.antenna.show docker compose -f compose.proxy.yml up -d --build
+   ```
+
+3. Set `VITE_STREAM_PROXY_URL=https://stream.antenna.show` in the website's build environment (Netlify) and redeploy. Without it, the player doesn't use the proxy.
+
+| Server variable | Default | Description |
+|---|---|---|
+| `STREAM_PROXY_ENABLED` | off | `true` turns the endpoint on (already set in `compose.proxy.yml`) |
+| `STREAM_PROXY_ALLOWED_ORIGINS` | `https://antenna.show` | Comma-separated sites that may use the proxy |
+| `STREAM_PROXY_MAX_STREAMS` | `100` | Maximum simultaneous streams |
+| `STREAM_PROXY_MAX_PER_IP` | `3` | Maximum simultaneous streams per visitor |
+
+Deploy the server again after catalog updates. Playlist streams (`.m3u8`, `.pls`, `.m3u`) aren't proxied.
+
+Keep the app container unreachable except through Caddy, because the per-visitor limit trusts its `X-Forwarded-For` header. Behind a CDN, configure Caddy's `trusted_proxies`.
+
+---
 
 ## Releasing
 

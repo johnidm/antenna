@@ -1,0 +1,8 @@
+{$STREAM_DOMAIN} {
+	# Expose only the proxy, so search engines don't find a second copy of the site.
+	handle /api/radio/stream {
+		# Don't set `flush_interval -1`: it keeps station connections open after listeners leave.
+		reverse_proxy app:3000
+	}
+	respond 404
+}

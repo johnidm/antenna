@@ -16,6 +16,7 @@ import { useAudioAnalyser, type VisualizerMode } from '@/features/player/hooks/u
 import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { type NowPlayingHistoryEntry, useNowPlaying } from '@/features/player/hooks/useNowPlaying'
 import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
+import { getPlaybackUrl } from '@/features/player/playback-url'
 import {
   isMixedContentStream,
   isStationMarkedOffline,
@@ -130,7 +131,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const lastSrcRef = useRef<string | null>(null)
   const { offlineStationIds } = useStreamStatusSnapshot()
 
-  const src = currentStation?.streamUrl ?? null
+  const src = currentStation ? getPlaybackUrl(currentStation) : null
 
   const {
     audioRef,
@@ -221,7 +222,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       requestPlay(station)
 
       // Saved favorites/history may hold an HTTP URL the catalog has since moved to HTTPS.
-      if (!isMixedContentStream(station.streamUrl)) return
+      if (!isMixedContentStream(getPlaybackUrl(station))) return
       fetchStationProfile({ data: { id: station.id } })
         .then((res) => {
           if (intent !== playbackIntentRef.current || !res.ok) return

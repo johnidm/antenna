@@ -1,0 +1,31 @@
+# HTTPS proxy for HTTP-only stations. See "Stream proxy" in README.md.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      STREAM_PROXY_ENABLED: "true"
+      STREAM_PROXY_ALLOWED_ORIGINS: ${STREAM_PROXY_ALLOWED_ORIGINS:-https://antenna.show}
+      STREAM_PROXY_MAX_STREAMS: ${STREAM_PROXY_MAX_STREAMS:-100}
+      STREAM_PROXY_MAX_PER_IP: ${STREAM_PROXY_MAX_PER_IP:-3}
+    # No published port: per-visitor limits trust the X-Forwarded-For header that Caddy sets.
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      STREAM_DOMAIN: ${STREAM_DOMAIN:?Set STREAM_DOMAIN, e.g. stream.antenna.show}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
