@@ -9,11 +9,18 @@ import { useFavorites } from '@/features/favorites/useFavorites'
 import { filterHistoryStations } from '@/features/history/storage'
 import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/PlayerContext'
+import { DailyDiscoveryBanner } from '@/features/stations/components/DailyDiscoveryBanner'
 import { PopularGenres } from '@/features/stations/components/PopularGenres'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { resolveHomeCanonical } from '@/features/stations/country-page'
 import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
-import { fetchStationCount, fetchStations, fetchUserCountry } from '@/functions/stations.functions'
+import { useDailyDiscovery } from '@/features/stations/useDailyDiscovery'
+import {
+  fetchDailyDiscovery,
+  fetchStationCount,
+  fetchStations,
+  fetchUserCountry,
+} from '@/functions/stations.functions'
 import { useCountries } from '@/hooks/useCountries'
 
 const EMPTY_STATIONS: Station[] = []
@@ -28,7 +35,7 @@ export const Route = createFileRoute('/')({
     tag: search.tag,
   }),
   loader: async ({ deps }) => {
-    const [totalStations, stationsResult, yourCountry] = await Promise.all([
+    const [totalStations, stationsResult, yourCountry, dailyDiscovery] = await Promise.all([
       fetchStationCount().catch(() => null),
       fetchStations({
         data: {
@@ -39,12 +46,14 @@ export const Route = createFileRoute('/')({
         },
       }),
       fetchUserCountry().catch(() => null),
+      fetchDailyDiscovery().catch(() => null),
     ])
 
     return {
       totalStations,
       stationsResult,
       yourCountry,
+      dailyDiscovery,
     }
   },
   // A country-only filter duplicates that country's page, so its canonical points there.
@@ -65,7 +74,8 @@ function StationsPage() {
     favorites: isFavoritesActive = false,
     recent: isRecentActive = false,
   } = Route.useSearch()
-  const { totalStations, stationsResult } = Route.useLoaderData()
+  const { totalStations, stationsResult, dailyDiscovery } = Route.useLoaderData()
+  const daily = useDailyDiscovery(dailyDiscovery)
   const countries = useCountries()
   const router = useRouter()
   const { currentStation, setCurrentStation, hasClosedPlayer, playOrPause, setQueue } = usePlayer()
@@ -258,6 +268,10 @@ function StationsPage() {
   return (
     <main>
       {showPopularGenres && <PopularGenres activeTag={tag} activeCountry={country} />}
+
+      {isDiscoveryView && daily && (
+        <DailyDiscoveryBanner station={daily.station} onSelect={handleSelectStation} />
+      )}
 
       <StationGrid
         items={items}

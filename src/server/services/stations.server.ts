@@ -1,3 +1,4 @@
+import { type DailyDiscovery, getNextUtcMidnight, getUtcDayNumber } from '@/domain/daily-discovery'
 import { POPULAR_GENRES } from '@/domain/genres'
 import { calculateCountryDistanceKm } from '@/domain/geo'
 import { InvalidCursorError, UI_PAGE_SIZE } from '@/domain/pagination'
@@ -13,6 +14,7 @@ import {
   type GetStationsPaginatedOptions,
   getCountryGenreBreakdown,
   getCountryNameByCode,
+  getDailyStation,
   getRandomStation,
   getRandomStations,
   getRelatedStations,
@@ -91,6 +93,16 @@ function findNearbyCountries(code: string, countries: CountrySummary[]): Country
 
 export async function getStationCount(): Promise<number> {
   return countStations()
+}
+
+export async function getDailyDiscovery(now: Date = new Date()): Promise<DailyDiscovery | null> {
+  try {
+    const station = await getDailyStation(getUtcDayNumber(now))
+    return station ? { station, expiresAt: getNextUtcMidnight(now).toISOString() } : null
+  } catch (error) {
+    console.error('[getDailyDiscovery] Failed to load daily station:', error)
+    return null
+  }
 }
 
 export async function getCountryPage(code: string): Promise<CountryPageResult> {

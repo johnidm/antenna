@@ -9,12 +9,15 @@ import {
   inArray,
   isNotNull,
   isNull,
+  like,
   lt,
   ne,
   or,
   type SQL,
   sql,
 } from 'drizzle-orm'
+import { pickDailyIndex } from '@/domain/daily-discovery'
+import { POPULAR_GENRES } from '@/domain/genres'
 import { API_DEFAULT_PAGE_SIZE, InvalidCursorError } from '@/domain/pagination'
 import type { CountrySummary, GenreCount, Order, SortField, Station } from '@/domain/station'
 import { type DrizzleDb, getDb } from '@/server/db.server'
@@ -450,6 +453,54 @@ export async function getRandomStation(
 
   const picked = excludeId ? (rows.find((row) => row.id !== excludeId) ?? null) : (rows[0] ?? null)
   return picked ? mapRowToStation(picked) : null
+}
+
+async function pickStationForDay(
+  dayNumber: number,
+  where: SQL | undefined,
+): Promise<Station | null> {
+  const db = getDb()
+  const [total] = await db.select({ count: count() }).from(radioStation).where(where)
+  const candidateCount = Number(total?.count ?? 0)
+  if (candidateCount === 0) return null
+
+  const [row] = await db
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(where)
+    .orderBy(asc(radioStation.id))
+    .limit(1)
+    .offset(pickDailyIndex(dayNumber, candidateCount))
+  return row ? mapRowToStation(row) : null
+}
+
+const dailyStationCache = new WeakMap<DrizzleDb, { dayNumber: number; station: Station | null }>()
+
+export async function getDailyStation(dayNumber: number): Promise<Station | null> {
+  const db = getDb()
+  const cached = dailyStationCache.get(db)
+  if (cached?.dayNumber === dayNumber) return cached.station
+
+  const playable = and(isNull(radioStation.deletedAt), isNotNull(radioStation.streamUrl))
+  const genreList = sql.join(
+    POPULAR_GENRES.map((genre) => sql`${genre.tag}`),
+    sql`, `,
+  )
+  // Prefer stations that can fill the whole banner and load over HTTPS.
+  const complete = and(
+    playable,
+    like(radioStation.streamUrl, 'https://%'),
+    like(radioStation.logoUrl, 'https://%'),
+    isNotNull(radioStation.country),
+    ne(radioStation.country, ''),
+    // Tags are free-form (networks, cities...), so require a recognizable genre.
+    exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value IN (${genreList}))`),
+  )
+  const station =
+    (await pickStationForDay(dayNumber, complete)) ?? (await pickStationForDay(dayNumber, playable))
+
+  dailyStationCache.set(db, { dayNumber, station })
+  return station
 }
 
 function buildKeysetCondition(

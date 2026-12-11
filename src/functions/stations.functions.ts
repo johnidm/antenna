@@ -10,6 +10,7 @@ import { resolveCountryCodeFromHeaders } from '@/server/request-geo.server'
 import {
   getCountries,
   getCountryPage,
+  getDailyDiscovery,
   getRandomStationForUi,
   getStationCount,
   getStationProfile,
@@ -32,6 +33,10 @@ export const fetchCountries = createServerFn({ method: 'GET' }).handler(async ()
 export const fetchUserCountry = createServerFn({ method: 'GET' }).handler(async () => {
   const countryCode = resolveCountryCodeFromHeaders(getRequest().headers)
   return resolveUserCountry(countryCode)
+})
+
+export const fetchDailyDiscovery = createServerFn({ method: 'GET' }).handler(async () => {
+  return getDailyDiscovery()
 })
 
 export const fetchStations = createServerFn({ method: 'GET' })
