@@ -17,12 +17,17 @@ import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { type NowPlayingHistoryEntry, useNowPlaying } from '@/features/player/hooks/useNowPlaying'
 import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
 import {
+  isMixedContentStream,
   isStationMarkedOffline,
   type StreamFailureReason,
   type StreamStatus,
   setActiveStreamState,
 } from '@/features/player/stream-status-store'
-import { fetchRandomStation, fetchStations } from '@/functions/stations.functions'
+import {
+  fetchRandomStation,
+  fetchStationProfile,
+  fetchStations,
+} from '@/functions/stations.functions'
 
 const MAX_CONTINUATION_PAGES = 3
 
@@ -211,9 +216,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (station: Station) => {
       if (!station.streamUrl) return
       resumeAnalyser()
-      playbackIntentRef.current += 1
+      const intent = ++playbackIntentRef.current
       setCurrentStationState(station)
       requestPlay(station)
+
+      // Saved favorites/history may hold an HTTP URL the catalog has since moved to HTTPS.
+      if (!isMixedContentStream(station.streamUrl)) return
+      fetchStationProfile({ data: { id: station.id } })
+        .then((res) => {
+          if (intent !== playbackIntentRef.current || !res.ok) return
+          const fresh = res.station
+          if (!fresh?.streamUrl || isMixedContentStream(fresh.streamUrl)) return
+          setCurrentStationState(fresh)
+          requestPlay(fresh)
+        })
+        .catch((error: unknown) => {
+          console.error('[PlayerProvider.playStation] Failed to refresh station:', error)
+        })
     },
     [requestPlay, resumeAnalyser],
   )
