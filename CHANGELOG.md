@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.29](https://github.com/johnidm/antenna/compare/antenna-v0.1.28...antenna-v0.1.29) (2026-12-12)
+
+
+### Bug Fixes
+
+* **player:** keep the stream snapshot hook private ([3b26ead](https://github.com/johnidm/antenna/commit/3b26eadd08ac753910c2e9e721fb036e0227acec))
+
 ## [0.1.28](https://github.com/johnidm/antenna/compare/antenna-v0.1.27...antenna-v0.1.28) (2026-12-12)
 
 
