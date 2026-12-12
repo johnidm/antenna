@@ -11,7 +11,7 @@ import {
   subscribeStreamStatus,
 } from '@/features/player/stream-status-store'
 
-export function useStreamStatusSnapshot(): StreamStatusSnapshot {
+function useStreamStatusSnapshot(): StreamStatusSnapshot {
   return useSyncExternalStore(
     subscribeStreamStatus,
     getStreamStatusSnapshot,
