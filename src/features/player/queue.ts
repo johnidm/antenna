@@ -3,7 +3,7 @@ import type { FetchStationsInput, Station } from '@/domain/station'
 import type { StationPage } from '@/features/stations/station-list'
 
 /** How many further pages Next will ask for before it stops and waits for another press. */
-export const MAX_CONTINUATION_PAGES = 3
+const MAX_CONTINUATION_PAGES = 3
 
 export type QueueFilters = Pick<FetchStationsInput, 'query' | 'country' | 'countryCode' | 'tag'>
 
@@ -16,7 +16,7 @@ export type QueueSource = {
   randomSample?: boolean
 }
 
-export type QueueSnapshot = {
+type QueueSnapshot = {
   items: readonly Station[]
   filters: QueueFilters
   hasMore: boolean
