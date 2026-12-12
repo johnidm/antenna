@@ -94,10 +94,16 @@ export type ValidatedFetchStationsInput = {
   tag?: string
 }
 
+/** What a caller sends; the validator still checks it at runtime and fills `pageSize`. */
+export type FetchStationsInput = Partial<ValidatedFetchStationsInput>
+
 export type ValidatedStationKeyInput = {
   /** A station slug, or a legacy station id. */
   key: string
 }
+
+/** What a caller sends; the validator still checks it at runtime. */
+export type StationKeyInput = ValidatedStationKeyInput
 
 export type GenreCount = {
   tag: string
@@ -107,6 +113,9 @@ export type GenreCount = {
 export type ValidatedCountryCodeInput = {
   code: string
 }
+
+/** What a caller sends; the validator still checks it at runtime. */
+export type CountryCodeInput = ValidatedCountryCodeInput
 
 /**
  * Country pages with fewer than this many stations are treated as thin: they are
@@ -121,6 +130,9 @@ export type ValidatedFetchRandomStationInput = {
   tag?: string
   excludeId?: string
 }
+
+/** What a caller sends; the validator still checks it at runtime. */
+export type FetchRandomStationInput = ValidatedFetchRandomStationInput
 
 export function parseSortField(raw: string | null | undefined): SortField {
   if (raw && (SORT_FIELDS as readonly string[]).includes(raw)) {

@@ -20,6 +20,9 @@ export type ValidatedStationSubmissionInput = {
   logoUrl?: string
 }
 
+/** What a caller sends; the validator still checks it at runtime. */
+export type StationSubmissionInput = ValidatedStationSubmissionInput
+
 function parseRequiredText(value: unknown, fieldName: string, maxLength: number): string {
   if (typeof value !== 'string') {
     throw new Error(`Invalid ${fieldName}`)
