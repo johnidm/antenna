@@ -6,10 +6,10 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import type { NowPlaying, StreamInfo } from '@/domain/now-playing'
-import { UI_PAGE_SIZE } from '@/domain/pagination'
-import type { Station } from '@/domain/station'
+import type { FetchStationsInput, Station } from '@/domain/station'
 import { recordStationPlayed } from '@/features/history/store'
 import { useAudio } from '@/features/player/hooks/useAudio'
 import { useAudioAnalyser, type VisualizerMode } from '@/features/player/hooks/useAudioAnalyser'
@@ -25,6 +25,7 @@ import {
   syncPlayback,
 } from '@/features/player/playback-session'
 import { findPreviousInTrail } from '@/features/player/playback-trail'
+import { createQueue, type QueueSource } from '@/features/player/queue'
 import { stationPlayback } from '@/features/player/station-playback'
 import {
   isMixedContentStream,
@@ -32,13 +33,12 @@ import {
   type StreamStatus,
   setActiveStreamState,
 } from '@/features/player/stream-status-store'
+import type { StationPage } from '@/features/stations/station-list'
 import {
   fetchRandomStation,
   fetchStationProfile,
   fetchStations,
 } from '@/functions/stations.functions'
-
-const MAX_CONTINUATION_PAGES = 3
 
 const INTERACTIVE_CONTROL_SELECTOR =
   'button, [role="button"], [role="slider"], input, select, textarea, label, summary, [contenteditable="true"]'
@@ -47,24 +47,10 @@ function isInteractiveControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(INTERACTIVE_CONTROL_SELECTOR) !== null
 }
 
-function findNextPlayableIndex(
-  queue: Station[],
-  fromIndex: number,
-  offlineIds: ReadonlySet<string>,
-): number {
-  for (let i = fromIndex + 1; i < queue.length; i++) {
-    if (!offlineIds.has(queue[i].id)) return i
-  }
-  return -1
-}
-
-export type PlayerQueueMeta = {
-  query?: string
-  country?: string
-  countryCode?: string
-  tag?: string
-  hasMore: boolean
-  lastCursorId?: string
+async function fetchQueuePage(input: FetchStationsInput): Promise<StationPage> {
+  const res = await fetchStations({ data: input })
+  if (!res.ok) return { ok: false, error: res.error }
+  return { ok: true, items: res.items, hasMore: res.hasMore }
 }
 
 type PlayerContextValue = {
@@ -97,7 +83,7 @@ type PlayerContextValue = {
   setVolume: (volume: number) => void
   toggleMute: () => void
   playRandom: (filters?: { country?: string; countryCode?: string; tag?: string }) => Promise<void>
-  setQueue: (playableStations: Station[], meta: PlayerQueueMeta) => void
+  adoptQueue: (source: QueueSource) => void
   playPrev: () => void
   playNext: () => Promise<void>
   closePlayer: () => void
@@ -113,16 +99,16 @@ type PlayerContextValue = {
 
 const PlayerContext = createContext<PlayerContextValue | null>(null)
 
-const EMPTY_META: PlayerQueueMeta = {
-  hasMore: false,
-}
-
 export function PlayerProvider({ children }: { children: ReactNode }) {
+  const queueRef = useRef<ReturnType<typeof createQueue> | null>(null)
+  if (!queueRef.current) {
+    queueRef.current = createQueue({ fetchPage: fetchQueuePage })
+  }
+  const queue = queueRef.current
+  const queueSnapshot = useSyncExternalStore(queue.subscribe, queue.getSnapshot, queue.getSnapshot)
+
   const [currentStation, setCurrentStationState] = useState<Station | null>(null)
   const [playRequestId, setPlayRequestId] = useState(0)
-  const [queue, setQueueState] = useState<Station[]>([])
-  const [queueMeta, setQueueMeta] = useState<PlayerQueueMeta>(EMPTY_META)
-  const [loading, setLoading] = useState(false)
   const [randomLoading, setRandomLoading] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolumeState] = useState(0.8)
@@ -131,7 +117,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [hasRestoredSession, setHasRestoredSession] = useState(false)
   const playback = usePlaybackSessionSnapshot()
   const trail = playback.trail
-  const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
   const handledPlayRequestIdRef = useRef(0)
@@ -199,20 +184,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const currentIndex = currentStation
-    ? queue.findIndex((station) => station.id === currentStation.id)
-    : -1
-
-  const nextIndex = currentStation
-    ? findNextPlayableIndex(queue, currentIndex, playback.offlineStationIds)
-    : -1
-
   const prevTrailIndex = currentStation
     ? findPreviousInTrail(trail, currentStation.id, isOffline)
     : -1
 
   const atStart = prevTrailIndex === -1
-  const atEnd = !currentStation || (nextIndex === -1 && !queueMeta.hasMore)
+  const atEnd = !currentStation || !queue.hasNext(currentStation.id, isOffline)
+  const { loading } = queueSnapshot
 
   const requestPlay = useCallback((station: Station) => {
     restoredSessionRef.current = false
@@ -273,9 +251,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (randomLoadingRef.current) return
       resumeAnalyser()
 
-      const country = filters !== undefined ? filters.country : queueMeta.country
-      const countryCode = filters !== undefined ? filters.countryCode : queueMeta.countryCode
-      const tag = filters !== undefined ? filters.tag : queueMeta.tag
+      const activeFilters = queue.getSnapshot().filters
+      const country = filters !== undefined ? filters.country : activeFilters.country
+      const countryCode = filters !== undefined ? filters.countryCode : activeFilters.countryCode
+      const tag = filters !== undefined ? filters.tag : activeFilters.tag
       const excludeId = currentStation?.id
 
       const intent = ++playbackIntentRef.current
@@ -311,22 +290,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setRandomLoading(false)
       }
     },
-    [
-      currentStation?.id,
-      queueMeta.country,
-      queueMeta.countryCode,
-      queueMeta.tag,
-      requestPlay,
-      resumeAnalyser,
-    ],
+    [currentStation?.id, queue, requestPlay, resumeAnalyser],
   )
 
-  const setQueue = useCallback((playableStations: Station[], meta: PlayerQueueMeta) => {
-    queueGenerationRef.current += 1
-    setLoading(false)
-    setQueueState(playableStations.filter((station) => Boolean(station.streamUrl)))
-    setQueueMeta(meta)
-  }, [])
+  const adoptQueue = useCallback(
+    (source: QueueSource) => {
+      queue.adopt(source)
+    },
+    [queue],
+  )
 
   const playPrev = useCallback(() => {
     const previous = trail[prevTrailIndex]
@@ -337,100 +309,38 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [loading, trail, prevTrailIndex, playStation])
 
   const playNext = useCallback(async () => {
-    if (!currentStation || loading) return
+    if (!currentStation || queue.getSnapshot().loading) return
     resumeAnalyser()
 
-    const startFrom = currentIndex === -1 ? 0 : currentIndex + 1
-    for (let i = startFrom; i < queue.length; i++) {
-      const candidate = queue[i]
-      if (candidate && !isStationOffline(candidate.id)) {
-        playbackIntentRef.current += 1
-        setCurrentStationState(candidate)
-        requestPlay(candidate)
-        return
-      }
+    const ready = queue.inHand(currentStation.id, isStationOffline)
+    if (ready) {
+      playbackIntentRef.current += 1
+      setCurrentStationState(ready)
+      requestPlay(ready)
+      return
     }
 
-    if (!queueMeta.hasMore || !queueMeta.lastCursorId) return
+    if (!queue.getSnapshot().hasMore) return
 
-    const generation = queueGenerationRef.current
     const intent = ++playbackIntentRef.current
-    setLoading(true)
-    try {
-      let cursorId: string | undefined = queueMeta.lastCursorId
-      let hasMore: boolean = queueMeta.hasMore
-      const existingIds = new Set(queue.map((station) => station.id))
-      const appendedPlayable: Station[] = []
-
-      for (let attempt = 0; attempt < MAX_CONTINUATION_PAGES && hasMore && cursorId; attempt++) {
-        const res = await fetchStations({
-          data: {
-            query: queueMeta.query,
-            country: queueMeta.country,
-            ...(queueMeta.countryCode ? { countryCode: queueMeta.countryCode } : {}),
-            ...(queueMeta.tag ? { tag: queueMeta.tag } : {}),
-            cursorId,
-            pageSize: UI_PAGE_SIZE,
-          },
-        })
-
-        // A newer pick or a replaced queue makes this page stale.
-        if (generation !== queueGenerationRef.current || intent !== playbackIntentRef.current)
-          return
-
-        if (!res.ok) {
-          console.error('[PlayerProvider.playNext] Failed to load next page:', res.error)
-          return
-        }
-
-        const lastRaw = res.items[res.items.length - 1]
-        cursorId = lastRaw?.id
-        hasMore = res.hasMore && Boolean(cursorId)
-
-        for (const item of res.items) {
-          if (item.streamUrl && !existingIds.has(item.id) && !isStationOffline(item.id)) {
-            existingIds.add(item.id)
-            appendedPlayable.push(item)
-          }
-        }
-
-        if (appendedPlayable.length > 0) break
-      }
-
-      setQueueMeta((prev) => ({
-        ...prev,
-        hasMore,
-        lastCursorId: cursorId,
-      }))
-
-      if (appendedPlayable.length > 0) {
-        setQueueState((prev) => [...prev, ...appendedPlayable])
-        setCurrentStationState(appendedPlayable[0])
-        requestPlay(appendedPlayable[0])
-      }
-    } catch (error) {
-      if (generation !== queueGenerationRef.current) return
-      console.error('[PlayerProvider.playNext] Unexpected error loading next page:', error)
-    } finally {
-      if (generation === queueGenerationRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [currentIndex, currentStation, loading, queue, queueMeta, requestPlay, resumeAnalyser])
+    const step = await queue.continue(isStationOffline, () => intent !== playbackIntentRef.current)
+    if (intent !== playbackIntentRef.current || step.kind !== 'play') return
+    setCurrentStationState(step.station)
+    requestPlay(step.station)
+  }, [currentStation, queue, requestPlay, resumeAnalyser])
 
   const closePlayer = useCallback(() => {
     // Pause before clearing the station: that unmounts <audio>, and a detached element keeps playing.
     pause()
     // Invalidate in-flight random/next requests so they cannot reopen the player.
     playbackIntentRef.current += 1
-    queueGenerationRef.current += 1
-    setLoading(false)
+    queue.invalidate()
     lastSrcRef.current = null
     restoredSessionRef.current = false
     setDeckExpanded(false)
     setHasClosedPlayer(true)
     setCurrentStationState(null)
-  }, [pause])
+  }, [pause, queue])
 
   // Bring back the station from before a page reload, resuming it if it was playing.
   // Runs once after hydration so SSR markup is unaffected; it overrides any silent preselect.
@@ -551,15 +461,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setVolume,
         toggleMute,
         playRandom,
-        setQueue,
+        adoptQueue,
         playPrev,
         playNext,
         closePlayer,
         hasClosedPlayer,
         loading,
         randomLoading,
-        activeCountryFilter: queueMeta.country,
-        activeTagFilter: queueMeta.tag,
+        activeCountryFilter: queueSnapshot.filters.country,
+        activeTagFilter: queueSnapshot.filters.tag,
         atStart,
         atEnd,
       }}

@@ -7,6 +7,7 @@ import type { CountrySummary, Station } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
 import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/PlayerContext'
+import type { QueueSource } from '@/features/player/queue'
 import {
   parseStationsSearch,
   type StationsSearch,
@@ -81,7 +82,8 @@ function StationsPage() {
   const daily = useDailyDiscovery(dailyDiscovery)
   const countries = useCountries()
   const router = useRouter()
-  const { currentStation, setCurrentStation, hasClosedPlayer, playOrPause, setQueue } = usePlayer()
+  const { currentStation, setCurrentStation, hasClosedPlayer, playOrPause, adoptQueue } =
+    usePlayer()
   const { favorites } = useFavorites()
   const { history } = useHistory()
 
@@ -107,18 +109,6 @@ function StationsPage() {
   const isDiscoveryView = view.kind === 'recommendations'
 
   const { items, hasMore, error } = listed
-  const lastCursorId = items.at(-1)?.id
-
-  useEffect(() => {
-    setQueue(items, {
-      query: isFilteredView ? undefined : q || undefined,
-      country: isFilteredView ? undefined : (country ?? undefined),
-      tag: isFilteredView ? undefined : (tag ?? undefined),
-      // Random samples have no cursor; continuing from one would play the alphabetical catalog.
-      hasMore: isDiscoveryView ? false : hasMore,
-      lastCursorId,
-    })
-  }, [items, isFilteredView, isDiscoveryView, q, country, tag, hasMore, lastCursorId, setQueue])
 
   useEffect(() => {
     if (preselectedRef.current || hasClosedPlayer) return
@@ -134,7 +124,18 @@ function StationsPage() {
   }, [items, currentStation, hasClosedPlayer, setCurrentStation])
 
   const handleSelectStation = (station: Station) => {
-    playOrPause(station)
+    const source: QueueSource = {
+      items,
+      filters: isFilteredView
+        ? undefined
+        : { query: q || undefined, country: country ?? undefined, tag: tag ?? undefined },
+      hasMore,
+      // Random samples have no cursor; continuing from one would play the alphabetical catalog.
+      randomSample: isDiscoveryView,
+    }
+    playOrPause(station, () => {
+      adoptQueue(source)
+    })
   }
 
   const loadMore = () => {
