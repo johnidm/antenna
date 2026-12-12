@@ -1,0 +1,38 @@
+# Antenna
+
+Discovering and listening to live radio stations.
+
+## Language
+
+### Listening
+
+**Station**:
+A live radio stream in the catalog that a listener can find and play.
+_Avoid_: Radio, channel
+
+**Playback session**:
+Everything about what the listener is hearing now: the current **Station**, its stream status, the **Queue**, the **Trail** and the **Offline stations**.
+_Avoid_: Player state
+
+**Restore record**:
+What is saved of a **Playback session** so that it survives a page reload.
+_Avoid_: Playback session
+
+**Station list**:
+**Stations** from one source, in a fixed order, that may be able to load more. Search results, filter results, recommendations, Favorites and **Recently Played** are all station lists.
+_Avoid_: Results, feed
+
+**Queue**:
+The **Station list** the listener played from, which Next follows. Browsing elsewhere does not change it.
+_Avoid_: Playlist
+
+**Trail**:
+The **Stations** played in this tab, in order, which Previous steps back through.
+_Avoid_: History
+
+**Recently Played**:
+The list of played **Stations** that the listener can browse.
+_Avoid_: Trail
+
+**Offline station**:
+A **Station** whose stream failed during this visit and has not played successfully since.

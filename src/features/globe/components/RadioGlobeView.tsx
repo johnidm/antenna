@@ -7,13 +7,13 @@ import {
   type GlobeRegionId,
   getGlobeRegion,
 } from '@/domain/geo'
-import { UI_PAGE_SIZE } from '@/domain/pagination'
-import type { CountrySummary, Station } from '@/domain/station'
+import type { CountrySummary } from '@/domain/station'
 import { type GlobeCameraTarget, GlobeCanvas } from '@/features/globe/components/GlobeCanvas'
 import { GlobeInspector } from '@/features/globe/components/GlobeInspector'
 import { RegionBar } from '@/features/globe/components/RegionBar'
 import { usePlayer } from '@/features/player/PlayerContext'
-import { fetchStations } from '@/functions/stations.functions'
+import { createStationList } from '@/features/stations/station-list'
+import { fetchStationPage, useStationList } from '@/features/stations/useStationList'
 import { useUserCountry } from '@/hooks/useUserCountry'
 
 const STATION_SEARCH_DEBOUNCE_MS = 280
@@ -163,13 +163,7 @@ export function RadioGlobeView({
   const stationQuery = queryState.code === selectedCode ? queryState.value : ''
   const debouncedQuery = debouncedState.code === selectedCode ? debouncedState.value : ''
 
-  const [stations, setStations] = useState<Station[]>([])
-  const [hasMore, setHasMore] = useState(false)
-  const [loadingStations, setLoadingStations] = useState(false)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
-  const requestIdRef = useRef(0)
 
   const handleStationQueryChange = useCallback(
     (value: string) => {
@@ -196,54 +190,27 @@ export function RadioGlobeView({
     return () => clearTimeout(timer)
   }, [selectedCode, stationQuery])
 
-  // Fetch stations whenever selectedCountry or debouncedQuery changes
-  useEffect(() => {
+  // A new country, search or retry starts a new list
+  const list = useMemo(() => {
     void reloadToken
-    if (!selectedCountry) {
-      requestIdRef.current += 1
-      setStations([])
-      setHasMore(false)
-      setLoadingStations(false)
-      setLoadingMore(false)
-      setError(null)
-      return
-    }
-
-    const reqId = ++requestIdRef.current
-    setLoadingStations(true)
-    setLoadingMore(false)
-    setError(null)
-    setStations([])
-    setHasMore(false)
-
-    void fetchStations({
-      data: {
+    if (!selectedCountry) return null
+    return createStationList({
+      filters: {
         ...(selectedCountry.useCountryCodeQuery
           ? { countryCode: selectedCountry.code }
           : { country: selectedCountry.primaryDbCountry }),
         ...(debouncedQuery ? { query: debouncedQuery } : {}),
-        pageSize: UI_PAGE_SIZE,
       },
+      fetchPage: fetchStationPage,
     })
-      .then((res) => {
-        if (reqId !== requestIdRef.current) return
-        if (!res.ok) {
-          setError(res.error)
-          return
-        }
-        setStations(res.items)
-        setHasMore(res.hasMore)
-      })
-      .catch(() => {
-        if (reqId !== requestIdRef.current) return
-        setError('Failed to load stations')
-      })
-      .finally(() => {
-        if (reqId === requestIdRef.current) {
-          setLoadingStations(false)
-        }
-      })
   }, [selectedCountry, debouncedQuery, reloadToken])
+  const {
+    items: stations,
+    hasMore,
+    loading: loadingStations,
+    loadingMore,
+    error,
+  } = useStationList(list)
 
   // Sync loaded country stations into PlayerContext queue so Next/Prev work cleanly
   const lastCursorId = stations[stations.length - 1]?.id
@@ -337,42 +304,6 @@ export function RadioGlobeView({
     )
   }, [selectedCountry, activeRegion, regionCountries, playRandom])
 
-  const handleLoadMore = useCallback(async () => {
-    if (!selectedCountry || loadingMore || !hasMore) return
-    const last = stations[stations.length - 1]
-    if (!last) return
-
-    const reqId = ++requestIdRef.current
-    setLoadingMore(true)
-    setError(null)
-    try {
-      const res = await fetchStations({
-        data: {
-          ...(selectedCountry.useCountryCodeQuery
-            ? { countryCode: selectedCountry.code }
-            : { country: selectedCountry.primaryDbCountry }),
-          ...(debouncedQuery ? { query: debouncedQuery } : {}),
-          cursorId: last.id,
-          pageSize: UI_PAGE_SIZE,
-        },
-      })
-      if (reqId !== requestIdRef.current) return
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
-      setStations((prev) => [...prev, ...res.items])
-      setHasMore(res.hasMore)
-    } catch {
-      if (reqId !== requestIdRef.current) return
-      setError('Failed to load stations')
-    } finally {
-      if (reqId === requestIdRef.current) {
-        setLoadingMore(false)
-      }
-    }
-  }, [selectedCountry, loadingMore, hasMore, stations, debouncedQuery])
-
   const handleRetry = useCallback(() => {
     setReloadToken((prev) => prev + 1)
   }, [])
@@ -427,7 +358,7 @@ export function RadioGlobeView({
         onSelectStation={playOrPause}
         onTuneRandom={handleTuneRandom}
         onLoadMore={() => {
-          void handleLoadMore()
+          void list?.loadMore()
         }}
         onRetry={handleRetry}
       />

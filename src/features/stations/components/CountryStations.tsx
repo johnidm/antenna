@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo } from 'react'
 import { CountryBadge } from '@/components/ui/CountryBadge'
-import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { CountrySummary, Station } from '@/domain/station'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { CountryLink } from '@/features/stations/components/CountryLink'
@@ -11,7 +10,8 @@ import {
   type CountryPageData,
   getGenreLabel,
 } from '@/features/stations/country-page'
-import { fetchStations } from '@/functions/stations.functions'
+import { createStationList } from '@/features/stations/station-list'
+import { fetchStationPage, useStationList } from '@/features/stations/useStationList'
 
 type CountryStationsProps = CountryPageData & {
   hasMore: boolean
@@ -30,32 +30,18 @@ export function CountryStations({
   hasMore: initialHasMore,
 }: CountryStationsProps) {
   const { playOrPause, setQueue } = usePlayer()
-  const [items, setItems] = useState<Station[]>(stations)
-  const [hasMore, setHasMore] = useState(initialHasMore)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const loadMore = async () => {
-    const last = items.at(-1)
-    if (loadingMore || !hasMore || !last) return
-
-    setLoadingMore(true)
-    setError(null)
-    try {
-      const res = await fetchStations({
-        data: { country: country.name, cursorId: last.id, pageSize: UI_PAGE_SIZE },
-      })
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
-      setItems((previous) => [...previous, ...res.items])
-      setHasMore(res.hasMore)
-    } catch {
-      setError('Failed to load stations')
-    } finally {
-      setLoadingMore(false)
-    }
+  const list = useMemo(
+    () =>
+      createStationList({
+        filters: { country: country.name },
+        seed: { ok: true, items: stations, hasMore: initialHasMore },
+        fetchPage: fetchStationPage,
+      }),
+    [country.name, stations, initialHasMore],
+  )
+  const { items, hasMore, loadingMore, error } = useStationList(list)
+  const loadMore = () => {
+    void list.loadMore()
   }
 
   const handleSelectStation = (station: Station) => {
@@ -113,12 +99,8 @@ export function CountryStations({
         hasMore={hasMore}
         error={error}
         onSelectStation={handleSelectStation}
-        onRetry={() => {
-          void loadMore()
-        }}
-        onLoadMore={() => {
-          void loadMore()
-        }}
+        onRetry={loadMore}
+        onLoadMore={loadMore}
       />
 
       {nearbyCountries.length > 0 && (
