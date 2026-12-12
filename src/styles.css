@@ -35,6 +35,18 @@ html.dark {
   --accent: #fafafa;
 }
 
+/* Theme button glyphs follow the class set before paint, so an explicit
+   choice does not flash the system icon during hydration. */
+.theme-control-icon {
+  display: none;
+}
+
+html[data-theme="light"] .theme-control-icon--light,
+html[data-theme="dark"] .theme-control-icon--dark,
+html:not([data-theme]) .theme-control-icon--auto {
+  display: block;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

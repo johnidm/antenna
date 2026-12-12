@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Menu, MessageSquarePlus, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSidebar } from '@/components/layout/SidebarContext'
+import { ThemeControl } from '@/components/layout/ThemeControl'
 import { SITE_TAGLINE } from '@/config/meta'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 
@@ -180,6 +181,8 @@ export function Header() {
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="hidden whitespace-nowrap md:inline">Submit a Station</span>
           </button>
+
+          <ThemeControl />
         </div>
       </div>
     </header>
