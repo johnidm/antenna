@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.25](https://github.com/johnidm/antenna/compare/antenna-v0.1.24...antenna-v0.1.25) (2026-12-12)
+
+
+### Features
+
+* **theme:** add a header control for light, dark, and system ([c1a59fe](https://github.com/johnidm/antenna/commit/c1a59fe53092d8ab246a802a6a5430e08baa28b0))
+* **theme:** add a header control for light, dark, and system ([c9f8dae](https://github.com/johnidm/antenna/commit/c9f8dae6ac0e8a0378f635a2337555e17ca7df70))
+
 ## [0.1.24](https://github.com/johnidm/antenna/compare/antenna-v0.1.23...antenna-v0.1.24) (2026-12-11)
 
 
