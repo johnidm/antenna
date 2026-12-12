@@ -17,6 +17,11 @@ import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { type NowPlayingHistoryEntry, useNowPlaying } from '@/features/player/hooks/useNowPlaying'
 import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
 import {
+  clearPlaybackSession,
+  readPlaybackSession,
+  writePlaybackSession,
+} from '@/features/player/playback-session'
+import {
   isMixedContentStream,
   isStationMarkedOffline,
   type StreamFailureReason,
@@ -30,6 +35,13 @@ import {
 } from '@/functions/stations.functions'
 
 const MAX_CONTINUATION_PAGES = 3
+
+const INTERACTIVE_CONTROL_SELECTOR =
+  'button, [role="button"], [role="slider"], input, select, textarea, label, summary, [contenteditable="true"]'
+
+function isInteractiveControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(INTERACTIVE_CONTROL_SELECTOR) !== null
+}
 
 function findPrevPlayableIndex(
   queue: Station[],
@@ -123,11 +135,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [volume, setVolumeState] = useState(0.8)
   const [isDeckExpanded, setDeckExpanded] = useState(false)
   const [hasClosedPlayer, setHasClosedPlayer] = useState(false)
+  const [hasRestoredSession, setHasRestoredSession] = useState(false)
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
   const handledPlayRequestIdRef = useRef(0)
   const lastSrcRef = useRef<string | null>(null)
+  /** True from a reload restore until the user explicitly plays or closes something. */
+  const restoredSessionRef = useRef(false)
   const { offlineStationIds } = useStreamStatusSnapshot()
 
   const src = currentStation?.streamUrl ?? null
@@ -141,6 +156,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     failureReason,
     isPlaying,
     isBuffering,
+    autoplayBlocked,
     error,
     play: rawPlay,
     retry: rawRetry,
@@ -204,11 +220,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const atEnd = !currentStation || (nextIndex === -1 && !queueMeta.hasMore)
 
   const requestPlay = useCallback((station: Station) => {
+    restoredSessionRef.current = false
     recordStationPlayed(station)
     setPlayRequestId((prev) => prev + 1)
   }, [])
 
   const setCurrentStation = useCallback((station: Station | null) => {
+    // A silent preselect must not replace the station restored from before a reload: route
+    // components can hydrate after the provider's restore effect, with a stale empty player.
+    if (station && restoredSessionRef.current) return
     setCurrentStationState(station)
   }, [])
 
@@ -413,10 +433,54 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     queueGenerationRef.current += 1
     setLoading(false)
     lastSrcRef.current = null
+    restoredSessionRef.current = false
     setDeckExpanded(false)
     setHasClosedPlayer(true)
     setCurrentStationState(null)
   }, [pause])
+
+  // Bring back the station from before a page reload, resuming it if it was playing.
+  // Runs once after hydration so SSR markup is unaffected; it overrides any silent preselect.
+  useEffect(() => {
+    const session = readPlaybackSession()
+    if (session) {
+      restoredSessionRef.current = true
+      playbackIntentRef.current += 1
+      setCurrentStationState(session.station)
+      if (session.playing) {
+        setPlayRequestId((prev) => prev + 1)
+      }
+    }
+    setHasRestoredSession(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hasRestoredSession) return
+    if (!currentStation) {
+      clearPlaybackSession()
+      return
+    }
+    writePlaybackSession({
+      station: currentStation,
+      // A blocked autoplay still means "the user wants this playing": keep it for the next reload.
+      playing: status === 'online' || status === 'buffering' || autoplayBlocked,
+    })
+  }, [hasRestoredSession, currentStation, status, autoplayBlocked])
+
+  // When the browser blocks autoplay (e.g. after a reload), resume on the user's first click
+  // anywhere on the page. Clicks on controls are left alone: they start or toggle playback
+  // themselves, and resuming first would make a Play button immediately pause again.
+  useEffect(() => {
+    if (!autoplayBlocked || typeof document === 'undefined') return
+    const handleClick = (event: MouseEvent) => {
+      if (isInteractiveControl(event.target)) return
+      play()
+    }
+    document.addEventListener('click', handleClick, true)
+    return () => {
+      document.removeEventListener('click', handleClick, true)
+    }
+  }, [autoplayBlocked, play])
 
   useEffect(() => {
     setActiveStreamState(currentStation?.id ?? null, status, failureReason)

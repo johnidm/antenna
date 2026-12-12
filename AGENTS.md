@@ -54,7 +54,7 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 - `src/features/stations/` — Discovery UI (`CountriesDirectory`, `PopularGenres`, `DailyDiscoveryBanner`, `StationGrid`, `StationCard`, `StationAvatar`, `StationProfile`), URL search parser (`search.ts`), `useShareStation.ts`, and `useDailyDiscovery.ts`.
 - `src/features/favorites/` & `src/features/history/` — Browser `localStorage`-persisted station stores (`storage.ts`, `store.ts`, `useFavorites.ts` / `useHistory.ts`).
 - `src/features/globe/` — Interactive globe UI (`components/`), canvas renderer (`renderer.ts`), URL search parser (`search.ts`), and world topology loader (`topology.ts`).
-- `src/features/player/` — Audio player (`PlayerContext.tsx`, `stream-status-store.ts`, `hooks/`, `components/`). Cards start playback via `playOrPause`; `setCurrentStation` is silent (e.g. home preselect).
+- `src/features/player/` — Audio player (`PlayerContext.tsx`, `stream-status-store.ts`, `playback-session.ts` (per-tab `sessionStorage` record that restores/resumes the station after a reload), `hooks/`, `components/`). Cards start playback via `playOrPause`; `setCurrentStation` is silent (e.g. home preselect).
 - `src/features/pwa/` — Service worker registration (`register-service-worker.ts`) and install prompt hook (`useInstallPrompt.ts`).
 - `src/features/about/components/` — About page sections (`AboutHero`, `StationCountCard`, `AboutBio`, `BuyMeCoffeeCard`, `ConnectSection`, `InspirationSection`, `ApiDocs`, `AboutFooter`).
 - `src/components/layout/` — App shell (`RootDocument` with DEV-gated Devtools, router-backed `Header`, collapsible `Sidebar` + `SidebarContext`).

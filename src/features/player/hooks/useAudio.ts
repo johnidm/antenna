@@ -35,6 +35,8 @@ type UseAudioReturn = {
   failureReason: StreamFailureReason | null
   isPlaying: boolean
   isBuffering: boolean
+  /** True when the browser refused to start playback without a user gesture (autoplay policy). */
+  autoplayBlocked: boolean
   error: string | null
   play: () => void
   retry: () => void
@@ -80,6 +82,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
   const [status, setStatus] = useState<StreamStatus>('idle')
   const [failureReason, setFailureReason] = useState<StreamFailureReason | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
 
   const clearBufferingTimeout = useCallback(() => {
     if (timeoutRef.current !== null) {
@@ -141,6 +144,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
       }
 
       wantsPlayRef.current = true
+      setAutoplayBlocked(false)
       setStatus('buffering')
       setFailureReason(null)
       setError(null)
@@ -160,6 +164,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
         if (e instanceof Error && e.name === 'NotAllowedError') {
           clearBufferingTimeout()
           wantsPlayRef.current = false
+          setAutoplayBlocked(true)
           setStatus('idle')
           setFailureReason(null)
           setError(null)
@@ -198,6 +203,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
     if (el) {
       el.pause()
     }
+    setAutoplayBlocked(false)
     setStatus('idle')
   }, [clearBufferingTimeout])
 
@@ -221,6 +227,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
     hasPlayedCurrentSrcRef.current = false
     corsFallbackPendingRef.current = false
     clearBufferingTimeout()
+    setAutoplayBlocked(false)
     setStatus('idle')
     setFailureReason(null)
     setError(null)
@@ -302,6 +309,7 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
     failureReason,
     isPlaying: status === 'online',
     isBuffering: status === 'buffering',
+    autoplayBlocked,
     error,
     play,
     retry,
