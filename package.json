@@ -23,6 +23,10 @@
     "db:backfill-slugs": "node scripts/backfill-station-slugs.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.120",
+    "@ai-sdk/google": "4.0.139",
+    "@ai-sdk/openai": "4.0.134",
+    "@ai-sdk/openai-compatible": "3.0.105",
     "@cublya/world-atlas": "3.0.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-devtools": "0.10.15",
@@ -30,6 +34,7 @@
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/react-start": "1.170.1",
     "@tanstack/router-plugin": "1.170.1",
+    "ai": "7.1.5",
     "boring-avatars": "2.0.4",
     "d3-geo": "3.1.2",
     "drizzle-orm": "1.0.0-rc.6",
@@ -38,7 +43,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
-    "topojson-client": "3.1.0"
+    "topojson-client": "3.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

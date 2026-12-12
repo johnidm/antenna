@@ -4,9 +4,11 @@ import { ModalDialog } from '@/components/ui/ModalDialog'
 import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/SearchableSelect'
 import { POPULAR_GENRES } from '@/domain/genres'
 import { toSafeHttpUrl } from '@/domain/station'
+import type { StationExtraction } from '@/domain/station-extraction'
 import { MAX_STATION_NAME_LENGTH, MAX_STATION_URL_LENGTH } from '@/domain/station-submission'
 import { FormError } from '@/features/community/components/FormError'
 import { GitHubIssueResultView } from '@/features/community/components/GitHubIssueResultView'
+import { StationExtractor } from '@/features/community/components/StationExtractor'
 import { SubmissionActions } from '@/features/community/components/SubmissionActions'
 import { useSubmission } from '@/features/community/useSubmission'
 import { submitNewStation } from '@/functions/community.functions'
@@ -55,6 +57,24 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
   )
 
   const canSubmit = Boolean(name.trim() && streamUrl.trim() && country.trim() && genres.length > 0)
+
+  const missingFields = [
+    !name.trim() && 'station name',
+    !streamUrl.trim() && 'streaming URL',
+    !country.trim() && 'country',
+    genres.length === 0 && 'genre',
+  ].filter((field) => typeof field === 'string')
+
+  // Only what was found replaces a value; everything else is left as typed.
+  const applyExtraction = (station: StationExtraction) => {
+    if (station.name) setName(station.name)
+    if (station.streamUrl) setStreamUrl(station.streamUrl)
+    if (station.country) setCountry(station.country)
+    if (station.genres) setGenres(station.genres)
+    if (station.homepageUrl) setHomepageUrl(station.homepageUrl)
+    if (station.logoUrl) setLogoUrl(station.logoUrl)
+    clearError()
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -122,6 +142,8 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
         />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          <StationExtractor missingFields={missingFields} onExtracted={applyExtraction} />
+
           <div>
             <label htmlFor={nameId} className={labelClassName}>
               Station name

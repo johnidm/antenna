@@ -3,13 +3,17 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { submitNewStationMock } = vi.hoisted(() => ({
+const { submitNewStationMock, availabilityMock, extractMock } = vi.hoisted(() => ({
   submitNewStationMock: vi.fn(),
+  availabilityMock: vi.fn(),
+  extractMock: vi.fn(),
 }))
 
 vi.mock('@/functions/community.functions', () => ({
   submitStationReport: vi.fn(),
   submitNewStation: submitNewStationMock,
+  getStationExtractionAvailability: availabilityMock,
+  extractStationDetails: extractMock,
 }))
 
 vi.mock('@/hooks/useCountries', () => ({
@@ -89,6 +93,8 @@ describe('SubmitStationDialog', () => {
   beforeEach(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
     submitNewStationMock.mockReset()
+    extractMock.mockReset()
+    availabilityMock.mockReset().mockResolvedValue({ available: false })
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -238,5 +244,69 @@ describe('SubmitStationDialog', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  async function renderWithAi(): Promise<void> {
+    availabilityMock.mockResolvedValue({ available: true })
+    await act(async () => {
+      root.render(<SubmitStationDialog onClose={vi.fn()} />)
+    })
+  }
+
+  async function extract(content: string): Promise<void> {
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+    act(() => {
+      setter?.call(textarea, content)
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const button = [...container.querySelectorAll('button')].find(
+      (item) => item.textContent === 'Fill form',
+    ) as HTMLButtonElement
+    await act(async () => {
+      button.click()
+    })
+  }
+
+  const field = (name: string) =>
+    container.querySelector(`input[name="${name}"]`) as HTMLInputElement
+
+  it('hides the AI section when no model is configured', async () => {
+    await act(async () => {
+      root.render(<SubmitStationDialog onClose={vi.fn()} />)
+    })
+    expect(container.querySelector('textarea')).toBeNull()
+  })
+
+  it('fills the found fields, keeps typed values and does not submit', async () => {
+    extractMock.mockResolvedValue({
+      ok: true,
+      station: { name: 'Radio Aurora', country: 'Brazil', genres: ['Jazz'] },
+      unreadableUrls: ['https://down.example.com/'],
+    })
+    await renderWithAi()
+    expect(container.querySelector('textarea')?.maxLength).toBe(1000)
+    act(() => {
+      setInputValue(field('homepageUrl'), 'https://typed.example.com')
+    })
+
+    await extract('Radio Aurora')
+
+    expect(extractMock).toHaveBeenCalledWith({ data: { content: 'Radio Aurora' } })
+    expect(field('name').value).toBe('Radio Aurora')
+    expect(field('homepageUrl').value).toBe('https://typed.example.com')
+    expect(container.querySelector('button[aria-label="Remove Jazz"]')).not.toBeNull()
+    expect(container.textContent).toContain('Still needed: streaming URL.')
+    expect(container.textContent).toContain('Could not open: https://down.example.com/')
+    expect(submitNewStationMock).not.toHaveBeenCalled()
+  })
+
+  it('shows an extraction error and leaves the form alone', async () => {
+    extractMock.mockResolvedValue({ ok: false, error: 'No luck' })
+    await renderWithAi()
+    await extract('Radio Aurora')
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('No luck')
+    expect(field('name').value).toBe('')
   })
 })

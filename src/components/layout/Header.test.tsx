@@ -30,6 +30,7 @@ vi.mock('@/functions/community.functions', () => ({
   submitStationReport: vi.fn(),
   submitNewStation: vi.fn(),
   submitSuggestion: vi.fn(),
+  getStationExtractionAvailability: vi.fn().mockResolvedValue({ available: false }),
 }))
 
 import { Header } from '@/components/layout/Header'

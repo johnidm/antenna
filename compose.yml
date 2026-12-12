@@ -6,6 +6,13 @@ services:
     container_name: antenna_app
     environment:
       NODE_ENV: production
+      # Optional AI-filled station submissions; see .env.example
+      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_GENERATIVE_AI_API_KEY: ${GOOGLE_GENERATIVE_AI_API_KEY:-}
     ports:
       - "${PORT:-3000}:3000"
     restart: unless-stopped
