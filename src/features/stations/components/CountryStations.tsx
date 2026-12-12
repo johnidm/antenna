@@ -29,7 +29,7 @@ export function CountryStations({
   nearbyCountries,
   hasMore: initialHasMore,
 }: CountryStationsProps) {
-  const { playOrPause, setQueue } = usePlayer()
+  const { playOrPause, adoptQueue } = usePlayer()
   const list = useMemo(
     () =>
       createStationList({
@@ -46,7 +46,7 @@ export function CountryStations({
 
   const handleSelectStation = (station: Station) => {
     playOrPause(station, () => {
-      setQueue(items, { country: country.name, hasMore, lastCursorId: items.at(-1)?.id })
+      adoptQueue({ items, filters: { country: country.name }, hasMore })
     })
   }
 

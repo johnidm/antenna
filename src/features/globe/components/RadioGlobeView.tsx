@@ -50,7 +50,7 @@ export function RadioGlobeView({
     playOrPause,
     playRandom,
     randomLoading,
-    setQueue,
+    adoptQueue,
   } = usePlayer()
 
   const catalog = useMemo(() => buildGlobeCatalog(countries), [countries])
@@ -212,19 +212,24 @@ export function RadioGlobeView({
     error,
   } = useStationList(list)
 
-  // Sync loaded country stations into PlayerContext queue so Next/Prev work cleanly
-  const lastCursorId = stations[stations.length - 1]?.id
-  useEffect(() => {
-    if (!selectedCountry || stations.length === 0) return
-    setQueue(stations, {
-      ...(selectedCountry.useCountryCodeQuery
-        ? { countryCode: selectedCountry.code }
-        : { country: selectedCountry.primaryDbCountry }),
-      query: debouncedQuery || undefined,
-      hasMore,
-      lastCursorId,
-    })
-  }, [selectedCountry, stations, debouncedQuery, hasMore, lastCursorId, setQueue])
+  const handleSelectStation = useCallback(
+    (station: (typeof stations)[number]) => {
+      playOrPause(station, () => {
+        if (!selectedCountry) return
+        adoptQueue({
+          items: stations,
+          filters: {
+            ...(selectedCountry.useCountryCodeQuery
+              ? { countryCode: selectedCountry.code }
+              : { country: selectedCountry.primaryDbCountry }),
+            query: debouncedQuery || undefined,
+          },
+          hasMore,
+        })
+      })
+    },
+    [adoptQueue, debouncedQuery, hasMore, playOrPause, selectedCountry, stations],
+  )
 
   const handleSelectCountry = useCallback(
     (country: GlobeCountry) => {
@@ -355,7 +360,7 @@ export function RadioGlobeView({
         onSelectCountry={handleSelectCountry}
         onClearCountry={handleClearCountry}
         onResetRegion={() => handleSelectRegion('all')}
-        onSelectStation={playOrPause}
+        onSelectStation={handleSelectStation}
         onTuneRandom={handleTuneRandom}
         onLoadMore={() => {
           void list?.loadMore()

@@ -331,10 +331,10 @@ describe('Player UI behavior', () => {
     })
 
     act(() => {
-      playerApi?.setQueue([sampleStation], {
-        country: 'Brazil',
+      playerApi?.adoptQueue({
+        items: [sampleStation],
+        filters: { country: 'Brazil' },
         hasMore: false,
-        lastCursorId: sampleStation.id,
       })
       playerApi?.setCurrentStation(sampleStation)
     })
@@ -404,9 +404,9 @@ describe('Player UI behavior', () => {
     })
 
     act(() => {
-      playerApi?.setQueue([sampleStation, secondStation], {
+      playerApi?.adoptQueue({
+        items: [sampleStation, secondStation],
         hasMore: false,
-        lastCursorId: secondStation.id,
       })
       playerApi?.playStation(sampleStation)
     })

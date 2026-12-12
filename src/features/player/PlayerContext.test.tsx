@@ -113,7 +113,7 @@ describe('PlayerContext filtered queue navigation', () => {
     })
 
     act(() => {
-      latestPlayer.setQueue([s1, s2], { hasMore: true, lastCursorId: s2.id })
+      latestPlayer.adoptQueue({ items: [s1, s2], hasMore: true })
     })
 
     act(() => {
@@ -155,7 +155,7 @@ describe('PlayerContext filtered queue navigation', () => {
       })
     }
     act(() => {
-      latestPlayer.setQueue([makeStation('st-9', 'Other')], { hasMore: false })
+      latestPlayer.adoptQueue({ items: [makeStation('st-9', 'Other')], hasMore: false })
     })
 
     act(() => {
@@ -187,11 +187,10 @@ describe('PlayerContext filtered queue navigation', () => {
     const s3 = makeStation('st-3', 'Gamma')
 
     act(() => {
-      latestPlayer.setQueue([s1, offline, s2, s3], {
-        query: 'rock',
-        country: 'Brazil',
+      latestPlayer.adoptQueue({
+        items: [s1, offline, s2, s3],
+        filters: { query: 'rock', country: 'Brazil' },
         hasMore: false,
-        lastCursorId: s3.id,
       })
       latestPlayer.setCurrentStation(s1)
     })
@@ -241,11 +240,10 @@ describe('PlayerContext filtered queue navigation', () => {
     })
 
     act(() => {
-      latestPlayer.setQueue([s1, s2], {
-        query: 'jazz',
-        country: 'Japan',
+      latestPlayer.adoptQueue({
+        items: [s1, s2],
+        filters: { query: 'jazz', country: 'Japan' },
         hasMore: true,
-        lastCursorId: s2.id,
       })
       latestPlayer.setCurrentStation(s2)
     })
@@ -277,10 +275,10 @@ describe('PlayerContext filtered queue navigation', () => {
     fetchStationsMock.mockRejectedValue(new Error('network error'))
 
     act(() => {
-      latestPlayer.setQueue([s1], {
-        query: 'rock',
+      latestPlayer.adoptQueue({
+        items: [s1],
+        filters: { query: 'rock' },
         hasMore: true,
-        lastCursorId: s1.id,
       })
       latestPlayer.setCurrentStation(s1)
     })
@@ -301,7 +299,7 @@ describe('PlayerContext filtered queue navigation', () => {
     const s1 = makeStation('st-1', 'Alpha')
 
     act(() => {
-      latestPlayer.setQueue([s1], { hasMore: false, lastCursorId: s1.id })
+      latestPlayer.adoptQueue({ items: [s1], hasMore: false })
       latestPlayer.setCurrentStation(s1)
     })
     expect(latestPlayer.playRequestId).toBe(0)
@@ -332,11 +330,10 @@ describe('PlayerContext filtered queue navigation', () => {
     )
 
     act(() => {
-      latestPlayer.setQueue([brazilEnd], {
-        query: undefined,
-        country: 'Brazil',
+      latestPlayer.adoptQueue({
+        items: [brazilEnd],
+        filters: { country: 'Brazil' },
         hasMore: true,
-        lastCursorId: brazilEnd.id,
       })
       latestPlayer.setCurrentStation(brazilEnd)
     })
@@ -349,10 +346,10 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(latestPlayer.loading).toBe(true)
 
     act(() => {
-      latestPlayer.setQueue([japanStart], {
-        country: 'Japan',
+      latestPlayer.adoptQueue({
+        items: [japanStart],
+        filters: { country: 'Japan' },
         hasMore: false,
-        lastCursorId: japanStart.id,
       })
       latestPlayer.setCurrentStation(japanStart)
     })
@@ -403,7 +400,7 @@ describe('PlayerContext filtered queue navigation', () => {
     )
 
     act(() => {
-      latestPlayer.setQueue([s1], { hasMore: true, lastCursorId: s1.id })
+      latestPlayer.adoptQueue({ items: [s1], hasMore: true })
     })
     act(() => {
       latestPlayer.playStation(s1)
@@ -440,11 +437,10 @@ describe('PlayerContext filtered queue navigation', () => {
     })
 
     act(() => {
-      latestPlayer.setQueue([current], {
-        country: 'Brazil',
-        tag: 'jazz',
+      latestPlayer.adoptQueue({
+        items: [current],
+        filters: { country: 'Brazil', tag: 'jazz' },
         hasMore: false,
-        lastCursorId: current.id,
       })
       latestPlayer.setCurrentStation(current)
     })
@@ -544,9 +540,9 @@ describe('PlayerContext filtered queue navigation', () => {
       container.querySelector('audio')?.dispatchEvent(new Event('error'))
     })
     act(() => {
-      latestPlayer.setQueue([s1, dead, s3], {
+      latestPlayer.adoptQueue({
+        items: [s1, dead, s3],
         hasMore: false,
-        lastCursorId: s3.id,
       })
       latestPlayer.playStation(s1)
     })
@@ -581,9 +577,9 @@ describe('PlayerContext filtered queue navigation', () => {
       container.querySelector('audio')?.dispatchEvent(new Event('error'))
     })
     act(() => {
-      latestPlayer.setQueue([s1, deadLocal], {
+      latestPlayer.adoptQueue({
+        items: [s1, deadLocal],
         hasMore: true,
-        lastCursorId: deadLocal.id,
       })
       latestPlayer.setCurrentStation(s1)
     })
@@ -796,7 +792,7 @@ describe('PlayerContext filtered queue navigation', () => {
       fetchStationsMock.mockImplementation(pendingFetch)
 
       act(() => {
-        latestPlayer.setQueue([current], { hasMore: true, lastCursorId: current.id })
+        latestPlayer.adoptQueue({ items: [current], hasMore: true })
         latestPlayer.setCurrentStation(current)
       })
       expect(latestPlayer.hasClosedPlayer).toBe(false)
