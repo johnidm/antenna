@@ -16,8 +16,10 @@ import { DailyDiscoveryBanner } from '@/features/stations/components/DailyDiscov
 import { PopularGenres } from '@/features/stations/components/PopularGenres'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { resolveHomeCanonical } from '@/features/stations/country-page'
+import { createLocalStationList } from '@/features/stations/local-station-list'
 import { createStationList } from '@/features/stations/station-list'
 import { useDailyDiscovery } from '@/features/stations/useDailyDiscovery'
+import { useFrozenStationList } from '@/features/stations/useFrozenStationList'
 import { fetchStationPage, useStationList } from '@/features/stations/useStationList'
 import {
   fetchDailyDiscovery,
@@ -85,20 +87,11 @@ function StationsPage() {
 
   const preselectedRef = useRef(false)
 
-  // Freeze the Recently Played order for as long as the view stays open, so playing a
-  // station that's already in the list doesn't bump it to the top mid-browse. The order
-  // is re-captured only when the view is (re-)entered.
-  const historyRef = useRef(history)
-  historyRef.current = history
-  const recentOrderRef = useRef<string[] | null>(null)
-  useEffect(() => {
-    recentOrderRef.current = isRecentActive
-      ? historyRef.current.map((entry) => entry.station.id)
-      : null
-  }, [isRecentActive])
-
-  // The loader's page seeds the list; a new loader result starts a new one.
-  const list = useMemo(
+  const recentStations = useMemo(() => history.map((entry) => entry.station), [history])
+  const recentList = useFrozenStationList(isRecentActive, recentStations)
+  const favoritesList = useMemo(() => createLocalStationList(favorites), [favorites])
+  // The loader's page seeds the catalog; a new loader result starts a new one.
+  const catalog = useMemo(
     () =>
       createStationList({
         filters: { query: q || undefined, country: country ?? undefined, tag: tag ?? undefined },
@@ -107,33 +100,14 @@ function StationsPage() {
       }),
     [stationsResult, q, country, tag],
   )
+  const list = isFavoritesActive ? favoritesList : isRecentActive ? recentList : catalog
   const listed = useStationList(list)
 
   const isFilteredView = isFavoritesActive || isRecentActive
   const isDiscoveryView = view.kind === 'recommendations'
 
-  const items = useMemo(() => {
-    if (isFavoritesActive) return favorites
-    if (isRecentActive) {
-      const played = history.map((entry) => entry.station)
-      const order = recentOrderRef.current
-      if (!order) return played
-
-      const orderIndex = new Map(order.map((id, index) => [id, index]))
-      return played.sort((a, b) => {
-        const indexA = orderIndex.get(a.id)
-        const indexB = orderIndex.get(b.id)
-        if (indexA === undefined && indexB === undefined) return 0
-        if (indexA === undefined) return -1
-        if (indexB === undefined) return 1
-        return indexA - indexB
-      })
-    }
-    return listed.items
-  }, [isFavoritesActive, isRecentActive, favorites, history, listed.items])
-  const hasMore = !isFilteredView && listed.hasMore
-  const error = isFilteredView ? null : listed.error
-  const lastCursorId = isFilteredView ? undefined : items[items.length - 1]?.id
+  const { items, hasMore, error } = listed
+  const lastCursorId = items.at(-1)?.id
 
   useEffect(() => {
     setQueue(items, {
