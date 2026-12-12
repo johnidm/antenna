@@ -255,7 +255,8 @@ function StationsPage() {
     void router.invalidate()
   }
 
-  const showPopularGenres = !isFavoritesActive && !isRecentActive && !q
+  // Favorites and Recently Played carry no tag, so the chips there jump into the catalog genre.
+  const showPopularGenres = !q
 
   const pageTitle = isFavoritesActive
     ? 'Favorites'
