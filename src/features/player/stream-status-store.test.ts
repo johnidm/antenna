@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   getStreamFailureMessage,
   getStreamStatusSnapshot,
-  isStationMarkedOffline,
   resetStreamStatusStore,
   resolveStationStreamStatus,
   setActiveStreamState,
@@ -14,30 +13,27 @@ describe('streamStatusStore', () => {
     resetStreamStatusStore()
   })
 
-  it('tracks active station status and remembers offline stations across station switches', () => {
+  it('tracks the active station status', () => {
     setActiveStreamState('st-1', 'buffering')
     expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true)).toBe('buffering')
-    expect(isStationMarkedOffline('st-1')).toBe(false)
 
     setActiveStreamState('st-1', 'offline', 'timeout')
     expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true)).toBe('offline')
     expect(getStreamStatusSnapshot().activeFailureReason).toBe('timeout')
-    expect(isStationMarkedOffline('st-1')).toBe(true)
 
-    // Switching to another station keeps st-1 remembered as offline in this session
     setActiveStreamState('st-2', 'online')
     expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-2', true)).toBe('online')
-    expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true)).toBe('offline')
-    expect(isStationMarkedOffline('st-1')).toBe(true)
+    expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true)).toBe('idle')
+    expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true, true)).toBe(
+      'offline',
+    )
   })
 
-  it('clears a station from offline memory when it later comes back online', () => {
+  it('clears the failure reason when the active station comes back online', () => {
     setActiveStreamState('st-1', 'offline', 'error')
-    expect(isStationMarkedOffline('st-1')).toBe(true)
-
     setActiveStreamState('st-1', 'online')
-    expect(isStationMarkedOffline('st-1')).toBe(false)
     expect(getStreamStatusSnapshot().activeFailureReason).toBeNull()
+    expect(resolveStationStreamStatus(getStreamStatusSnapshot(), 'st-1', true)).toBe('online')
   })
 
   it('always resolves stations without a streamUrl as offline', () => {

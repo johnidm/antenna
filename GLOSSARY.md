@@ -19,7 +19,7 @@ Everything about what the listener is hearing now: the current **Station**, its 
 _Avoid_: Player state
 
 **Restore record**:
-What is saved of a **Playback session** so that it survives a page reload.
+What is saved of a **Playback session** so that it survives a page reload: the current **Station**, whether it was playing, the **Trail**, and the **Offline stations**.
 _Avoid_: Playback session
 
 **Station list**:

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Station } from '@/domain/station'
+import { usePlaybackSessionSnapshot } from '@/features/player/hooks/usePlaybackSession'
 import { type StationPlayback, stationPlayback } from '@/features/player/station-playback'
 import {
   getStreamStatusServerSnapshot,
@@ -10,7 +11,7 @@ import {
   subscribeStreamStatus,
 } from '@/features/player/stream-status-store'
 
-export function useStreamStatusSnapshot(): StreamStatusSnapshot {
+function useStreamStatusSnapshot(): StreamStatusSnapshot {
   return useSyncExternalStore(
     subscribeStreamStatus,
     getStreamStatusSnapshot,
@@ -23,9 +24,15 @@ export function useStationPlayback(station: Pick<Station, 'id' | 'streamUrl'>): 
   failureReason: StreamFailureReason | null
 } {
   const snapshot = useStreamStatusSnapshot()
+  const session = usePlaybackSessionSnapshot()
   const playback = stationPlayback(
     station,
-    resolveStationStreamStatus(snapshot, station.id, Boolean(station.streamUrl)),
+    resolveStationStreamStatus(
+      snapshot,
+      station.id,
+      Boolean(station.streamUrl),
+      session.offlineStationIds.has(station.id),
+    ),
   )
   const failureReason =
     snapshot.activeStationId === station.id && playback.state === 'offline'

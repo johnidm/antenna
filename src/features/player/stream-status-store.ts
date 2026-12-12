@@ -6,14 +6,12 @@ export type StreamStatusSnapshot = {
   activeStationId: string | null
   activeStatus: StreamStatus
   activeFailureReason: StreamFailureReason | null
-  offlineStationIds: ReadonlySet<string>
 }
 
 const INITIAL_SNAPSHOT: StreamStatusSnapshot = Object.freeze({
   activeStationId: null,
   activeStatus: 'idle',
   activeFailureReason: null,
-  offlineStationIds: new Set<string>(),
 })
 
 let snapshot: StreamStatusSnapshot = INITIAL_SNAPSHOT
@@ -46,26 +44,11 @@ export function setActiveStreamState(
   failureReason: StreamFailureReason | null = null,
 ): void {
   const normalizedReason = status === 'offline' ? failureReason : null
-  const currentOffline = snapshot.offlineStationIds
-  let nextOffline = currentOffline
-
-  if (stationId) {
-    if (status === 'offline' && !currentOffline.has(stationId)) {
-      const updated = new Set(currentOffline)
-      updated.add(stationId)
-      nextOffline = updated
-    } else if (status === 'online' && currentOffline.has(stationId)) {
-      const updated = new Set(currentOffline)
-      updated.delete(stationId)
-      nextOffline = updated
-    }
-  }
 
   if (
     snapshot.activeStationId === stationId &&
     snapshot.activeStatus === status &&
-    snapshot.activeFailureReason === normalizedReason &&
-    nextOffline === currentOffline
+    snapshot.activeFailureReason === normalizedReason
   ) {
     return
   }
@@ -74,23 +57,19 @@ export function setActiveStreamState(
     activeStationId: stationId,
     activeStatus: status,
     activeFailureReason: normalizedReason,
-    offlineStationIds: nextOffline,
   }
   emit()
-}
-
-export function isStationMarkedOffline(stationId: string): boolean {
-  return snapshot.offlineStationIds.has(stationId)
 }
 
 export function resolveStationStreamStatus(
   current: StreamStatusSnapshot,
   stationId: string,
   hasStreamUrl: boolean,
+  rememberedOffline = false,
 ): StreamStatus {
   if (!hasStreamUrl) return 'offline'
   if (current.activeStationId === stationId) return current.activeStatus
-  if (current.offlineStationIds.has(stationId)) return 'offline'
+  if (rememberedOffline) return 'offline'
   return 'idle'
 }
 
