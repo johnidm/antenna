@@ -130,7 +130,8 @@ export function createQueue({ fetchPage }: CreateQueueOptions) {
 
       try {
         let pageCursor: string | undefined = cursorId
-        let pageHasMore = hasMore
+        // `hasMore` is narrowed to `true` above; keep a boolean so later pages can end the queue.
+        let pageHasMore = Boolean(hasMore)
         const existingIds = new Set(items.map((station) => station.id))
         const appended: Station[] = []
 
