@@ -359,6 +359,32 @@ describe('Player UI behavior', () => {
     expect(playSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('announces the play button as Pause while the stream is still connecting', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    let playerApi: ReturnType<typeof usePlayer> | undefined
+
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerController
+            onReady={(api) => {
+              playerApi = api
+            }}
+          />
+          <Player />
+        </PlayerProvider>,
+      )
+    })
+    act(() => {
+      playerApi?.playStation(sampleStation)
+    })
+
+    expect(playerApi?.status).toBe('buffering')
+    expect(container.querySelector('.player-btn--primary')?.getAttribute('aria-label')).toBe(
+      'Pause',
+    )
+  })
+
   it('shows offline fallback bar with Retry, Next station, and Website actions on stream error', async () => {
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})

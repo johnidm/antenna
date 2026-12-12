@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Check, Heart, Loader2, Pause, Play, RotateCw, Share2 } from 'lucide-react'
+import { Check, Heart, Share2 } from 'lucide-react'
 import type { Station } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
-import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
+import { useStationPlayback } from '@/features/player/hooks/useStreamStatus'
+import { StationActionIcon } from '@/features/stations/components/StationActionIcon'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
 
@@ -14,21 +15,17 @@ type StationCardProps = {
 export function StationCard({ station, onSelect }: StationCardProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
   const { copied, share } = useShareStation()
-  const isPlayable = Boolean(station.streamUrl)
-  const { status } = useStationStreamStatus(station.id, isPlayable)
-  const isOnline = isPlayable && status === 'online'
-  const isBuffering = isPlayable && status === 'buffering'
-  const isDetectedOffline = isPlayable && status === 'offline'
-  const isActivePlayback = isOnline || isBuffering
+  const { state, action } = useStationPlayback(station)
+  const actionLabel = `${action === 'pause' ? 'Pause' : action === 'retry' ? 'Retry' : 'Play'} ${station.name}`
   const favorited = isFavorite(station.id)
   const meta = [station.country, station.tags.slice(0, 2).join(', ')].filter(Boolean).join(' — ')
 
   return (
     <li
       className={`group relative flex flex-col rounded-lg border bg-surface shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-fg/40 hover:bg-surface-2 hover:shadow-md has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-fg has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-bg ${
-        isOnline
+        state === 'playing'
           ? 'border-fg/60'
-          : isDetectedOffline
+          : state === 'offline'
             ? 'border-border opacity-80 hover:opacity-100'
             : 'border-border'
       }`}
@@ -62,60 +59,27 @@ export function StationCard({ station, onSelect }: StationCardProps) {
         )}
 
         <div className="relative z-20 mt-2 flex items-center justify-between gap-2">
-          {isPlayable ? (
+          {state !== 'unavailable' ? (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation()
                 onSelect(station)
               }}
-              aria-label={
-                isActivePlayback
-                  ? `Pause ${station.name}`
-                  : isDetectedOffline
-                    ? `Retry ${station.name}`
-                    : `Play ${station.name}`
-              }
-              aria-pressed={isActivePlayback}
-              title={
-                isActivePlayback
-                  ? `Pause ${station.name}`
-                  : isDetectedOffline
-                    ? 'Retry stream'
-                    : `Play ${station.name}`
-              }
+              aria-label={actionLabel}
+              aria-pressed={action === 'pause'}
+              title={action === 'retry' ? 'Retry stream' : actionLabel}
               className={`group/play flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2 sm:h-9 sm:w-9 ${
-                isDetectedOffline
+                state === 'offline'
                   ? 'border-border bg-surface-2 text-fg hover:border-fg'
                   : 'border-border bg-fg text-bg'
               }`}
             >
-              {isBuffering ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : isOnline ? (
-                <>
-                  <span
-                    className="player-eq group-hover/play:hidden group-focus-visible/play:hidden"
-                    aria-hidden="true"
-                  >
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                  <Pause
-                    className="hidden h-3.5 w-3.5 fill-current group-hover/play:block group-focus-visible/play:block"
-                    aria-hidden="true"
-                  />
-                </>
-              ) : isDetectedOffline ? (
-                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Play className="h-3.5 w-3.5 translate-x-[1px] fill-current" aria-hidden="true" />
-              )}
+              <StationActionIcon state={state} />
             </button>
           ) : (
             <span className="inline-flex items-center rounded-full border border-border bg-surface-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-fg-muted">
-              Offline
+              Unavailable
             </span>
           )}
 

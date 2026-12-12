@@ -27,6 +27,7 @@ import {
   readPlaybackTrail,
   writePlaybackTrail,
 } from '@/features/player/playback-trail'
+import { stationPlayback } from '@/features/player/station-playback'
 import {
   isMixedContentStream,
   isStationMarkedOffline,
@@ -256,14 +257,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const playOrPause = useCallback(
     (station: Station, beforePlay?: () => void) => {
-      if (currentStation?.id === station.id && (isPlaying || isBuffering)) {
+      if (
+        currentStation?.id === station.id &&
+        stationPlayback(station, status).action === 'pause'
+      ) {
         pause()
         return
       }
       beforePlay?.()
       playStation(station)
     },
-    [currentStation, isPlaying, isBuffering, pause, playStation],
+    [currentStation, status, pause, playStation],
   )
 
   const playRandom = useCallback(

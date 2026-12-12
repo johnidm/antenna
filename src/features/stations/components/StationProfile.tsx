@@ -25,7 +25,7 @@ import {
 import { getSafeHttpHost, type Station, toSafeHttpUrl } from '@/domain/station'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { useFavorites } from '@/features/favorites/useFavorites'
-import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
+import { useStationPlayback } from '@/features/player/hooks/useStreamStatus'
 import { getStreamFailureMessage } from '@/features/player/stream-status-store'
 import { CountryLink } from '@/features/stations/components/CountryLink'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
@@ -60,13 +60,12 @@ export function StationProfile({
   const { copied, share } = useShareStation()
   const communityDialog = useOptionalCommunityDialog()
 
-  const isPlayable = Boolean(station.streamUrl)
-  const { status, failureReason } = useStationStreamStatus(station.id, isPlayable)
-  const isOnline = isPlayable && status === 'online'
-  const isBuffering = isPlayable && status === 'buffering'
-  const isDetectedOffline = isPlayable && status === 'offline'
-  const isActive =
-    isOnline || (currentStationId === station.id && isPlayable && status !== 'offline')
+  const { state, action, failureReason } = useStationPlayback(station)
+  const isPlayable = state !== 'unavailable'
+  const isOnline = state === 'playing'
+  const isBuffering = state === 'connecting'
+  const isDetectedOffline = state === 'offline'
+  const isActive = isOnline || (currentStationId === station.id && isPlayable && !isDetectedOffline)
   const favorited = isFavorite(station.id)
   const safeHomepageUrl = toSafeHttpUrl(station.homepageUrl)
   const streamHost = getSafeHttpHost(station.streamUrl)
@@ -138,7 +137,7 @@ export function StationProfile({
               ) : !isPlayable || isDetectedOffline ? (
                 <>
                   <WifiOff className="h-3 w-3" aria-hidden="true" />
-                  Offline
+                  {isPlayable ? 'Offline' : 'Unavailable'}
                 </>
               ) : (
                 <>
@@ -169,7 +168,7 @@ export function StationProfile({
                 type="button"
                 onClick={() => onPlayStation(station)}
                 disabled={!isPlayable}
-                aria-pressed={isOnline || isBuffering}
+                aria-pressed={action === 'pause'}
                 className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:h-10"
               >
                 {!isPlayable ? (
@@ -186,6 +185,7 @@ export function StationProfile({
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     Connecting...
+                    <span className="sr-only">, pause</span>
                   </>
                 ) : isDetectedOffline ? (
                   <>

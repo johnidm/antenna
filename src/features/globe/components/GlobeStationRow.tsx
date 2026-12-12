@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Heart, Loader2, Pause, Play, RotateCw } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import type { Station } from '@/domain/station'
 import { useFavorites } from '@/features/favorites/useFavorites'
-import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
+import { useStationPlayback } from '@/features/player/hooks/useStreamStatus'
+import { StationActionIcon } from '@/features/stations/components/StationActionIcon'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 type GlobeStationRowProps = {
@@ -12,12 +13,8 @@ type GlobeStationRowProps = {
 
 export function GlobeStationRow({ station, onSelect }: GlobeStationRowProps) {
   const { isFavorite, toggleFavorite } = useFavorites()
-  const isPlayable = Boolean(station.streamUrl)
-  const { status } = useStationStreamStatus(station.id, isPlayable)
-  const isOnline = isPlayable && status === 'online'
-  const isBuffering = isPlayable && status === 'buffering'
-  const isDetectedOffline = isPlayable && status === 'offline'
-  const isActivePlayback = isOnline || isBuffering
+  const { state, action } = useStationPlayback(station)
+  const actionLabel = `${action === 'pause' ? 'Pause' : action === 'retry' ? 'Retry' : 'Play'} ${station.name}`
   const favorited = isFavorite(station.id)
 
   const metaParts: string[] = []
@@ -35,58 +32,25 @@ export function GlobeStationRow({ station, onSelect }: GlobeStationRowProps) {
   return (
     <li
       className={`group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2 ${
-        isOnline ? 'bg-surface-2/80' : ''
-      } ${isDetectedOffline ? 'opacity-75 hover:opacity-100' : ''}`}
+        state === 'playing' ? 'bg-surface-2/80' : ''
+      } ${state === 'offline' ? 'opacity-75 hover:opacity-100' : ''}`}
     >
-      {isPlayable ? (
+      {state !== 'unavailable' ? (
         <button
           type="button"
           onClick={() => onSelect(station)}
-          aria-label={
-            isActivePlayback
-              ? `Pause ${station.name}`
-              : isDetectedOffline
-                ? `Retry ${station.name}`
-                : `Play ${station.name}`
-          }
-          aria-pressed={isActivePlayback}
-          title={
-            isActivePlayback
-              ? `Pause ${station.name}`
-              : isDetectedOffline
-                ? 'Retry stream'
-                : `Play ${station.name}`
-          }
+          aria-label={actionLabel}
+          aria-pressed={action === 'pause'}
+          title={action === 'retry' ? 'Retry stream' : actionLabel}
           className={`group/play flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 ${
-            isOnline
+            state === 'playing'
               ? 'border-fg bg-fg text-bg'
-              : isDetectedOffline
+              : state === 'offline'
                 ? 'border-border bg-surface text-fg-muted hover:border-fg hover:text-fg'
                 : 'border-border bg-surface text-fg hover:border-fg hover:bg-fg hover:text-bg'
           }`}
         >
-          {isBuffering ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : isOnline ? (
-            <>
-              <span
-                className="player-eq group-hover/play:hidden group-focus-visible/play:hidden"
-                aria-hidden="true"
-              >
-                <span />
-                <span />
-                <span />
-              </span>
-              <Pause
-                className="hidden h-3.5 w-3.5 fill-current group-hover/play:block group-focus-visible/play:block"
-                aria-hidden="true"
-              />
-            </>
-          ) : isDetectedOffline ? (
-            <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Play className="h-3.5 w-3.5 translate-x-[1px] fill-current" aria-hidden="true" />
-          )}
+          <StationActionIcon state={state} />
         </button>
       ) : (
         <span

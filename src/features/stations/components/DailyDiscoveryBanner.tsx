@@ -3,7 +3,7 @@ import { Loader2, Pause, Play, RotateCw, Sparkles } from 'lucide-react'
 import { CountryBadge } from '@/components/ui/CountryBadge'
 import { POPULAR_GENRES } from '@/domain/genres'
 import type { Station } from '@/domain/station'
-import { useStationStreamStatus } from '@/features/player/hooks/useStreamStatus'
+import { useStationPlayback } from '@/features/player/hooks/useStreamStatus'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 
 const MAX_GENRES = 2
@@ -22,16 +22,15 @@ type DailyDiscoveryBannerProps = {
 }
 
 export function DailyDiscoveryBanner({ station, onSelect }: DailyDiscoveryBannerProps) {
-  const { status } = useStationStreamStatus(station.id, Boolean(station.streamUrl))
-  const isBuffering = status === 'buffering'
-  const isActivePlayback = isBuffering || status === 'online'
-  const isDetectedOffline = status === 'offline'
+  const { state, action } = useStationPlayback(station)
+  const isBuffering = state === 'connecting'
+  const isDetectedOffline = state === 'offline'
   const genres = getGenreLabels(station.tags)
 
-  const actionLabel = isActivePlayback ? 'Pause' : isDetectedOffline ? 'Try again' : 'Listen now'
+  const actionLabel = action === 'pause' ? 'Pause' : action === 'retry' ? 'Try again' : 'Listen now'
   const ActionIcon = isBuffering
     ? Loader2
-    : isActivePlayback
+    : action === 'pause'
       ? Pause
       : isDetectedOffline
         ? RotateCw
