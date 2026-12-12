@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.27](https://github.com/johnidm/antenna/compare/antenna-v0.1.26...antenna-v0.1.27) (2026-12-12)
+
+
+### Features
+
+* human-readable station slugs and resume playback after reload ([0447fe2](https://github.com/johnidm/antenna/commit/0447fe239cde33f40ce1ab94f75e52b4f41a6d0c))
+* **player:** resume the playing station after a page reload ([96c8de5](https://github.com/johnidm/antenna/commit/96c8de526739b7606d91195a12f3c46eab3cc38e))
+
+
+### Bug Fixes
+
+* **player:** keep playing across reloads when autoplay is blocked ([5aec498](https://github.com/johnidm/antenna/commit/5aec49864742113d263b0559ecc1149538692fd1))
+
 ## [0.1.26](https://github.com/johnidm/antenna/compare/antenna-v0.1.25...antenna-v0.1.26) (2026-12-12)
 
 
