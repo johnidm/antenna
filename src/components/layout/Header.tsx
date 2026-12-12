@@ -5,6 +5,7 @@ import { useSidebar } from '@/components/layout/SidebarContext'
 import { ThemeControl } from '@/components/layout/ThemeControl'
 import { SITE_TAGLINE } from '@/config/meta'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
+import { searchAfterTyping, toBrowseView } from '@/features/stations/browse-view'
 
 const DEBOUNCE_MS = 400
 
@@ -48,27 +49,8 @@ export function Header() {
       void navigate({
         to: '/',
         search: (prev) => {
-          if (trimmed) {
-            return { q: trimmed }
-          }
-
-          const prevFavorites = pathname === '/' && prev.favorites === true ? true : undefined
-          const prevRecent =
-            pathname === '/' && !prevFavorites && prev.recent === true ? true : undefined
-          const prevCountry =
-            pathname === '/' && !prevFavorites && !prevRecent && typeof prev.country === 'string'
-              ? prev.country
-              : undefined
-          const prevTag =
-            pathname === '/' && !prevFavorites && !prevRecent && typeof prev.tag === 'string'
-              ? prev.tag
-              : undefined
-          return {
-            ...(prevFavorites ? { favorites: true as const } : {}),
-            ...(prevRecent ? { recent: true as const } : {}),
-            ...(prevCountry ? { country: prevCountry } : {}),
-            ...(prevTag ? { tag: prevTag } : {}),
-          }
+          // Views belong to Home: a search from another page starts from nothing.
+          return searchAfterTyping(toBrowseView(pathname === '/' ? prev : {}), trimmed)
         },
         replace,
       })

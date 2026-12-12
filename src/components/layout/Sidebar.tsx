@@ -26,7 +26,11 @@ import { useFavorites } from '@/features/favorites/useFavorites'
 import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { useInstallPrompt } from '@/features/pwa/useInstallPrompt'
-import { parseStationsSearch } from '@/features/stations/search'
+import {
+  toBrowseView,
+  toggleCountrySearch,
+  toggleViewSearch,
+} from '@/features/stations/browse-view'
 import { useUserCountry } from '@/hooks/useUserCountry'
 
 const INITIAL_COUNTRIES_COUNT = 7
@@ -47,53 +51,33 @@ export function Sidebar({ countries }: SidebarProps) {
   const [isCountriesExpanded, setIsCountriesExpanded] = useState(false)
   const [countryFilter, setCountryFilter] = useState('')
 
-  const { pathname, activeCountry, activeTag, activeQuery, isFavoritesActive, isRecentActive } =
-    useRouterState({
-      select: (state) => {
-        const currentPathname = state.location.pathname
-        const parsed =
-          currentPathname === '/'
-            ? parseStationsSearch(state.location.search as Record<string, unknown>)
-            : {}
-        return {
-          pathname: currentPathname,
-          activeCountry: parsed.country ?? null,
-          activeTag: parsed.tag ?? null,
-          activeQuery: parsed.q ?? null,
-          isFavoritesActive: parsed.favorites === true,
-          isRecentActive: parsed.recent === true,
-        }
-      },
-    })
+  const { pathname, search } = useRouterState({
+    select: (state) => ({
+      pathname: state.location.pathname,
+      search: state.location.search as Record<string, unknown>,
+    }),
+  })
+  // Null away from Home, where no browse view is on screen.
+  const view = useMemo(() => (pathname === '/' ? toBrowseView(search) : null), [pathname, search])
+  const activeCountry = view?.kind === 'filtered' ? (view.country ?? null) : null
+  const activeTag = view?.kind === 'filtered' ? (view.tag ?? null) : null
 
-  const isHomeExact =
-    pathname === '/' &&
-    !isFavoritesActive &&
-    !isRecentActive &&
-    activeCountry === null &&
-    activeTag === null &&
-    activeQuery === null
+  const isHomeExact = view?.kind === 'recommendations'
   const isAboutActive = pathname === '/about'
   const isGlobeActive = pathname === '/globe'
   const isCountriesActive = pathname === '/countries' || pathname.startsWith('/countries/')
-  const isFavoritesSelected = pathname === '/' && isFavoritesActive
-  const isRecentSelected = pathname === '/' && isRecentActive
-  const isYourCountrySelected =
-    pathname === '/' &&
-    !isFavoritesActive &&
-    !isRecentActive &&
-    yourCountry !== null &&
-    activeCountry === yourCountry
+  const isFavoritesSelected = view?.kind === 'favorites'
+  const isRecentSelected = view?.kind === 'recent'
+  const isYourCountrySelected = yourCountry !== null && activeCountry === yourCountry
 
   const yourCountryCode = useMemo(() => {
     if (!yourCountry) return null
     return countries.find((c) => c.name === yourCountry)?.code ?? null
   }, [countries, yourCountry])
 
-  const surpriseScope =
-    pathname === '/' && !isFavoritesActive && !isRecentActive
-      ? [activeCountry, activeTag ? `#${activeTag}` : null].filter(Boolean).join(' · ')
-      : ''
+  const surpriseScope = [activeCountry, activeTag ? `#${activeTag}` : null]
+    .filter(Boolean)
+    .join(' · ')
   const surpriseTitle = surpriseScope ? `Surprise me (${surpriseScope})` : 'Surprise me'
 
   const visibleCountries = useMemo(() => {
@@ -121,12 +105,8 @@ export function Sidebar({ countries }: SidebarProps) {
 
   const handleSurpriseMe = () => {
     closeMobile()
-    if (pathname === '/') {
-      const isFilteredView = isFavoritesActive || isRecentActive
-      void playRandom({
-        country: isFilteredView ? undefined : (activeCountry ?? undefined),
-        tag: isFilteredView ? undefined : (activeTag ?? undefined),
-      })
+    if (view) {
+      void playRandom({ country: activeCountry ?? undefined, tag: activeTag ?? undefined })
       return
     }
     void playRandom()
@@ -259,7 +239,7 @@ export function Sidebar({ countries }: SidebarProps) {
 
         <Link
           to="/"
-          search={isFavoritesSelected ? {} : { favorites: true }}
+          search={toggleViewSearch(view, 'favorites')}
           onClick={closeMobile}
           aria-current={isFavoritesSelected ? 'page' : undefined}
           className={`sidebar-item ${isFavoritesSelected ? 'sidebar-item--active' : ''}`}
@@ -280,7 +260,7 @@ export function Sidebar({ countries }: SidebarProps) {
 
         <Link
           to="/"
-          search={isRecentSelected ? {} : { recent: true }}
+          search={toggleViewSearch(view, 'recent')}
           onClick={closeMobile}
           aria-current={isRecentSelected ? 'page' : undefined}
           className={`sidebar-item ${isRecentSelected ? 'sidebar-item--active' : ''}`}
@@ -301,7 +281,7 @@ export function Sidebar({ countries }: SidebarProps) {
         {yourCountry && (
           <Link
             to="/"
-            search={isYourCountrySelected ? {} : { country: yourCountry }}
+            search={toggleCountrySearch(view, yourCountry)}
             onClick={closeMobile}
             aria-current={isYourCountrySelected ? 'page' : undefined}
             title={`My Country — ${yourCountry}`}
@@ -379,16 +359,12 @@ export function Sidebar({ countries }: SidebarProps) {
           </p>
         ) : (
           visibleCountries.map((country) => {
-            const isSelected =
-              pathname === '/' &&
-              !isFavoritesActive &&
-              !isRecentActive &&
-              activeCountry === country.name
+            const isSelected = activeCountry === country.name
             return (
               <Link
                 key={country.name}
                 to="/"
-                search={isSelected ? {} : { country: country.name }}
+                search={toggleCountrySearch(view, country.name)}
                 onClick={closeMobile}
                 aria-current={isSelected ? 'page' : undefined}
                 title={`${country.name} (${country.stationCount.toLocaleString('en-US')})`}
@@ -505,7 +481,7 @@ export function Sidebar({ countries }: SidebarProps) {
 
       <Link
         to="/"
-        search={isFavoritesSelected ? {} : { favorites: true }}
+        search={toggleViewSearch(view, 'favorites')}
         aria-current={isFavoritesSelected ? 'page' : undefined}
         title="Favorites"
         className={`sidebar-mini-item ${isFavoritesSelected ? 'sidebar-item--active' : ''}`}
@@ -521,7 +497,7 @@ export function Sidebar({ countries }: SidebarProps) {
 
       <Link
         to="/"
-        search={isRecentSelected ? {} : { recent: true }}
+        search={toggleViewSearch(view, 'recent')}
         aria-current={isRecentSelected ? 'page' : undefined}
         title="Recently Played"
         className={`sidebar-mini-item ${isRecentSelected ? 'sidebar-item--active' : ''}`}
@@ -537,7 +513,7 @@ export function Sidebar({ countries }: SidebarProps) {
       {yourCountry && (
         <Link
           to="/"
-          search={isYourCountrySelected ? {} : { country: yourCountry }}
+          search={toggleCountrySearch(view, yourCountry)}
           aria-current={isYourCountrySelected ? 'page' : undefined}
           title={`My Country — ${yourCountry}`}
           className={`sidebar-mini-item ${isYourCountrySelected ? 'sidebar-item--active' : ''}`}

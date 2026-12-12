@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
 import {
   FAVORITES_STORAGE_KEY,
-  filterFavoriteStations,
   parseStoredFavorites,
   readFavoritesFromStorage,
   writeFavoritesToStorage,
@@ -101,22 +100,5 @@ describe('favorites storage helpers', () => {
     expect(writeFavoritesToStorage([stationA], throwingStorage)).toBe(false)
     expect(readFavoritesFromStorage(null)).toEqual([])
     expect(writeFavoritesToStorage([stationA], null)).toBe(false)
-  })
-})
-
-describe('filterFavoriteStations', () => {
-  const favorites = [stationA, stationB]
-
-  it('returns the original array reference when query is empty or whitespace', () => {
-    expect(filterFavoriteStations(favorites, '')).toBe(favorites)
-    expect(filterFavoriteStations(favorites, '   ')).toBe(favorites)
-  })
-
-  it('matches case-insensitively across name, country, and tags', () => {
-    expect(filterFavoriteStations(favorites, 'nova')).toEqual([stationA])
-    expect(filterFavoriteStations(favorites, 'FRANCE')).toEqual([stationB])
-    expect(filterFavoriteStations(favorites, 'MPB')).toEqual([stationA])
-    expect(filterFavoriteStations(favorites, 'eclec')).toEqual([stationB])
-    expect(filterFavoriteStations(favorites, 'classical')).toEqual([])
   })
 })

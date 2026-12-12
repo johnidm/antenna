@@ -64,13 +64,9 @@ export function StationGrid({
   }, [isObserving, items])
 
   const emptyMessage = isFavoritesView
-    ? submittedQuery
-      ? `No favorite stations found for "${submittedQuery}"`
-      : 'No favorite stations yet — tap the heart in the player to save one'
+    ? 'No favorite stations yet — tap the heart in the player to save one'
     : isRecentView
-      ? submittedQuery
-        ? `No recently played stations found for "${submittedQuery}"`
-        : 'No recently played stations yet — play a station to see it here'
+      ? 'No recently played stations yet — play a station to see it here'
       : submittedQuery
         ? `No stations found for "${submittedQuery}"`
         : activeTag && activeCountry

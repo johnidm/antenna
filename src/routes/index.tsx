@@ -4,16 +4,18 @@ import { useEffect, useMemo, useRef } from 'react'
 import { LINKS } from '@/config/links'
 import { UI_PAGE_SIZE } from '@/domain/pagination'
 import type { CountrySummary, Station } from '@/domain/station'
-import { filterFavoriteStations } from '@/features/favorites/storage'
 import { useFavorites } from '@/features/favorites/useFavorites'
-import { filterHistoryStations } from '@/features/history/storage'
 import { useHistory } from '@/features/history/useHistory'
 import { usePlayer } from '@/features/player/PlayerContext'
+import {
+  parseStationsSearch,
+  type StationsSearch,
+  toBrowseView,
+} from '@/features/stations/browse-view'
 import { DailyDiscoveryBanner } from '@/features/stations/components/DailyDiscoveryBanner'
 import { PopularGenres } from '@/features/stations/components/PopularGenres'
 import { StationGrid } from '@/features/stations/components/StationGrid'
 import { resolveHomeCanonical } from '@/features/stations/country-page'
-import { parseStationsSearch, type StationsSearch } from '@/features/stations/search'
 import { createStationList } from '@/features/stations/station-list'
 import { useDailyDiscovery } from '@/features/stations/useDailyDiscovery'
 import { fetchStationPage, useStationList } from '@/features/stations/useStationList'
@@ -67,13 +69,12 @@ export const Route = createFileRoute('/')({
 })
 
 function StationsPage() {
-  const {
-    q = '',
-    country = null,
-    tag = null,
-    favorites: isFavoritesActive = false,
-    recent: isRecentActive = false,
-  } = Route.useSearch()
+  const view = toBrowseView(Route.useSearch())
+  const q = view.kind === 'search' ? view.query : ''
+  const country = view.kind === 'filtered' ? (view.country ?? null) : null
+  const tag = view.kind === 'filtered' ? (view.tag ?? null) : null
+  const isFavoritesActive = view.kind === 'favorites'
+  const isRecentActive = view.kind === 'recent'
   const { totalStations, stationsResult, dailyDiscovery } = Route.useLoaderData()
   const daily = useDailyDiscovery(dailyDiscovery)
   const countries = useCountries()
@@ -109,17 +110,17 @@ function StationsPage() {
   const listed = useStationList(list)
 
   const isFilteredView = isFavoritesActive || isRecentActive
-  const isDiscoveryView = !isFilteredView && list.randomSample
+  const isDiscoveryView = view.kind === 'recommendations'
 
   const items = useMemo(() => {
-    if (isFavoritesActive) return filterFavoriteStations(favorites, q)
+    if (isFavoritesActive) return favorites
     if (isRecentActive) {
-      const filtered = filterHistoryStations(history, q)
+      const played = history.map((entry) => entry.station)
       const order = recentOrderRef.current
-      if (!order) return filtered
+      if (!order) return played
 
       const orderIndex = new Map(order.map((id, index) => [id, index]))
-      return [...filtered].sort((a, b) => {
+      return played.sort((a, b) => {
         const indexA = orderIndex.get(a.id)
         const indexB = orderIndex.get(b.id)
         if (indexA === undefined && indexB === undefined) return 0
@@ -129,7 +130,7 @@ function StationsPage() {
       })
     }
     return listed.items
-  }, [isFavoritesActive, isRecentActive, favorites, history, q, listed.items])
+  }, [isFavoritesActive, isRecentActive, favorites, history, listed.items])
   const hasMore = !isFilteredView && listed.hasMore
   const error = isFilteredView ? null : listed.error
   const lastCursorId = isFilteredView ? undefined : items[items.length - 1]?.id

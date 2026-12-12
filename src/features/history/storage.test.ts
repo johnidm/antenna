@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Station } from '@/domain/station'
 import {
-  filterHistoryStations,
   HISTORY_STORAGE_KEY,
   type HistoryEntry,
   MAX_HISTORY_ITEMS,
@@ -125,22 +124,5 @@ describe('history storage helpers', () => {
     expect(writeHistoryToStorage([entryA], throwingStorage)).toBe(false)
     expect(readHistoryFromStorage(null)).toEqual([])
     expect(writeHistoryToStorage([entryA], null)).toBe(false)
-  })
-})
-
-describe('filterHistoryStations', () => {
-  const history = [entryA, entryB]
-
-  it('returns stations unfiltered when query is empty or whitespace', () => {
-    expect(filterHistoryStations(history, '')).toEqual([stationA, stationB])
-    expect(filterHistoryStations(history, '   ')).toEqual([stationA, stationB])
-  })
-
-  it('matches case-insensitively across name, country, and tags', () => {
-    expect(filterHistoryStations(history, 'nova')).toEqual([stationA])
-    expect(filterHistoryStations(history, 'FRANCE')).toEqual([stationB])
-    expect(filterHistoryStations(history, 'MPB')).toEqual([stationA])
-    expect(filterHistoryStations(history, 'eclec')).toEqual([stationB])
-    expect(filterHistoryStations(history, 'classical')).toEqual([])
   })
 })
