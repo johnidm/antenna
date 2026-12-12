@@ -79,20 +79,22 @@ function matchCountry(
   return match?.name ?? (name || undefined)
 }
 
+/** Lowercase genre names, spelled like the catalog's tag when it is a popular one. */
 function matchGenres(genres: readonly string[]): string[] {
-  const matched = new Map<string, string>()
+  const matched = new Set<string>()
   for (const genre of genres) {
     // Commas would split one genre into two in the submitted list.
     const cleaned = sanitizeSingleLineText(genre.replaceAll(',', ' '), MAX_GENRE_LENGTH)
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
     if (!cleaned) continue
     const key = normalizeName(cleaned)
     const popular = POPULAR_GENRES.find(
       (item) => normalizeName(item.label) === key || item.tag === key,
     )
-    const label = popular?.label ?? cleaned
-    matched.set(normalizeName(label), label)
+    matched.add(popular?.tag ?? cleaned)
   }
-  return [...matched.values()].slice(0, MAX_EXTRACTED_GENRES)
+  return [...matched].slice(0, MAX_EXTRACTED_GENRES)
 }
 
 /**

@@ -78,9 +78,11 @@ describe('normalizeStationExtraction', () => {
     expect(normalize({ country: 'Atlantis' }).country).toBe('Atlantis')
   })
 
-  it('maps genres to popular labels, removes duplicates and keeps five', () => {
-    expect(normalize({ genres: ['jazz', 'Jazz', 'hiphop', 'MPB, Samba', 'a', 'b', 'c'] })).toEqual({
-      genres: ['Jazz', 'Hip-Hop', 'MPB  Samba', 'a', 'b'],
-    })
+  it('lowercases genres, uses catalog tags, removes duplicates and keeps five', () => {
+    expect(normalize({ genres: ['jazz', 'Jazz', 'Hip-Hop', 'MPB, Samba', 'A', 'b', 'c'] })).toEqual(
+      {
+        genres: ['jazz', 'hiphop', 'mpb samba', 'a', 'b'],
+      },
+    )
   })
 })

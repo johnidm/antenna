@@ -144,9 +144,9 @@ describe('SubmitStationDialog', () => {
     selectMultipleGenres(container, ['Jazz', 'Indie', 'MPB'])
 
     // Each selected genre renders as a separate removable tag
-    expect(container.querySelector('button[aria-label="Remove Jazz"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Remove Indie"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Remove MPB"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Remove jazz"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Remove indie"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Remove mpb"]')).not.toBeNull()
 
     const form = container.querySelector('form') as HTMLFormElement
     await act(async () => {
@@ -158,7 +158,7 @@ describe('SubmitStationDialog', () => {
         name: 'Rádio Aurora',
         streamUrl: 'https://stream.example.com/aurora',
         country: 'Brazil',
-        genre: 'Jazz, Indie, MPB',
+        genre: 'jazz, indie, mpb',
         homepageUrl: 'https://aurora.example.com',
         logoUrl: 'https://aurora.example.com/logo.png',
       },
@@ -214,7 +214,7 @@ describe('SubmitStationDialog', () => {
         name: 'Bad URL Station',
         streamUrl: 'https://stream.example.com/live',
         country: 'France',
-        genre: 'Rock',
+        genre: 'rock',
       },
     })
     expect(container.textContent).toContain('Continue on GitHub')
@@ -281,7 +281,7 @@ describe('SubmitStationDialog', () => {
   it('fills the found fields, keeps typed values and does not submit', async () => {
     extractMock.mockResolvedValue({
       ok: true,
-      station: { name: 'Radio Aurora', country: 'Brazil', genres: ['Jazz'] },
+      station: { name: 'Radio Aurora', country: 'Brazil', genres: ['jazz'] },
       unreadableUrls: ['https://down.example.com/'],
     })
     await renderWithAi()
@@ -295,8 +295,8 @@ describe('SubmitStationDialog', () => {
     expect(extractMock).toHaveBeenCalledWith({ data: { content: 'Radio Aurora' } })
     expect(field('name').value).toBe('Radio Aurora')
     expect(field('homepageUrl').value).toBe('https://typed.example.com')
-    expect(container.querySelector('button[aria-label="Remove Jazz"]')).not.toBeNull()
-    expect(container.textContent).toContain('Still needed: streaming URL.')
+    expect(container.querySelector('button[aria-label="Remove jazz"]')).not.toBeNull()
+    expect(container.textContent).toContain('Form filled. Check everything before submitting.')
     expect(container.textContent).toContain('Could not open: https://down.example.com/')
     expect(submitNewStationMock).not.toHaveBeenCalled()
   })
@@ -308,5 +308,32 @@ describe('SubmitStationDialog', () => {
 
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('No luck')
     expect(field('name').value).toBe('')
+  })
+
+  it('submits with only station name, country and genre', async () => {
+    submitNewStationMock.mockResolvedValueOnce({
+      ok: true,
+      mode: 'github',
+      issueNumber: 92,
+      issueUrl: 'https://github.com/johnidm/antenna/issues/92',
+    })
+    act(() => {
+      root.render(<SubmitStationDialog onClose={vi.fn()} />)
+    })
+
+    act(() => {
+      setInputValue(field('name'), 'Radio Minimal')
+    })
+    selectSingleOption(container, 0, 'Search countries...', 'France')
+    selectMultipleGenres(container, ['Rock'])
+    await act(async () => {
+      container
+        .querySelector('form')
+        ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+
+    expect(submitNewStationMock).toHaveBeenCalledWith({
+      data: { name: 'Radio Minimal', country: 'France', genre: 'rock' },
+    })
   })
 })

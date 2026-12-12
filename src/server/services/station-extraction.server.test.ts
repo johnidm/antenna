@@ -53,7 +53,7 @@ describe('extractStationForUi', () => {
         name: 'Radio Aurora',
         streamUrl: 'https://aurora.example.com/live',
         country: 'Brazil',
-        genres: ['Jazz'],
+        genres: ['jazz'],
       },
       unreadableUrls: ['https://aurora.example.com/live'],
     })

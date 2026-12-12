@@ -39,9 +39,9 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
   const genreOptions = useMemo<SearchableSelectOption[]>(
     () =>
       POPULAR_GENRES.map((item) => ({
-        value: item.label,
-        label: item.label,
-        keywords: item.tag,
+        value: item.tag,
+        label: item.tag,
+        keywords: item.label,
       })),
     [],
   )
@@ -56,11 +56,10 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
     'Could not submit the station right now. Please try again.',
   )
 
-  const canSubmit = Boolean(name.trim() && streamUrl.trim() && country.trim() && genres.length > 0)
+  const canSubmit = Boolean(name.trim() && country.trim() && genres.length > 0)
 
   const missingFields = [
     !name.trim() && 'station name',
-    !streamUrl.trim() && 'streaming URL',
     !country.trim() && 'country',
     genres.length === 0 && 'genre',
   ].filter((field) => typeof field === 'string')
@@ -80,8 +79,9 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
     event.preventDefault()
     if (!canSubmit || submitting) return
 
-    const safeStreamUrl = toSafeHttpUrl(streamUrl)
-    if (!safeStreamUrl) {
+    const trimmedStreamUrl = streamUrl.trim()
+    const safeStreamUrl = toSafeHttpUrl(trimmedStreamUrl)
+    if (trimmedStreamUrl && !safeStreamUrl) {
       showError('Streaming URL must be a valid http:// or https:// URL.')
       return
     }
@@ -102,7 +102,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
       submitNewStation({
         data: {
           name: name.trim(),
-          streamUrl: safeStreamUrl,
+          ...(safeStreamUrl ? { streamUrl: safeStreamUrl } : {}),
           country: country.trim(),
           genre: genres.join(', '),
           ...(trimmedHomepage ? { homepageUrl: trimmedHomepage } : {}),
@@ -166,13 +166,12 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
 
           <div>
             <label htmlFor={streamUrlId} className={labelClassName}>
-              Streaming URL
+              Streaming URL (optional)
             </label>
             <input
               id={streamUrlId}
               name="streamUrl"
               type="url"
-              required
               maxLength={MAX_STATION_URL_LENGTH}
               value={streamUrl}
               onChange={(e) => {
@@ -217,7 +216,8 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
               value={genres}
               options={genreOptions}
               onChange={(nextGenres) => {
-                setGenres(nextGenres)
+                // Genres are lowercase, including ones typed by hand.
+                setGenres([...new Set(nextGenres.map((genre) => genre.toLowerCase()))])
                 clearError()
               }}
               placeholder="Select genres"
