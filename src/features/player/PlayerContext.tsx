@@ -22,6 +22,12 @@ import {
   writePlaybackSession,
 } from '@/features/player/playback-session'
 import {
+  appendToTrail,
+  findPreviousInTrail,
+  readPlaybackTrail,
+  writePlaybackTrail,
+} from '@/features/player/playback-trail'
+import {
   isMixedContentStream,
   isStationMarkedOffline,
   type StreamFailureReason,
@@ -41,17 +47,6 @@ const INTERACTIVE_CONTROL_SELECTOR =
 
 function isInteractiveControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(INTERACTIVE_CONTROL_SELECTOR) !== null
-}
-
-function findPrevPlayableIndex(
-  queue: Station[],
-  fromIndex: number,
-  offlineIds: ReadonlySet<string>,
-): number {
-  for (let i = fromIndex - 1; i >= 0; i--) {
-    if (!offlineIds.has(queue[i].id)) return i
-  }
-  return -1
 }
 
 function findNextPlayableIndex(
@@ -136,6 +131,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isDeckExpanded, setDeckExpanded] = useState(false)
   const [hasClosedPlayer, setHasClosedPlayer] = useState(false)
   const [hasRestoredSession, setHasRestoredSession] = useState(false)
+  const [trail, setTrail] = useState<Station[]>([])
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
@@ -208,20 +204,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     ? queue.findIndex((station) => station.id === currentStation.id)
     : -1
 
-  const prevIndex =
-    currentStation && currentIndex > 0
-      ? findPrevPlayableIndex(queue, currentIndex, offlineStationIds)
-      : -1
   const nextIndex = currentStation
     ? findNextPlayableIndex(queue, currentIndex, offlineStationIds)
     : -1
 
-  const atStart = !currentStation || prevIndex === -1
+  const prevTrailIndex = currentStation
+    ? findPreviousInTrail(trail, currentStation.id, (id) => offlineStationIds.has(id))
+    : -1
+
+  const atStart = prevTrailIndex === -1
   const atEnd = !currentStation || (nextIndex === -1 && !queueMeta.hasMore)
 
   const requestPlay = useCallback((station: Station) => {
     restoredSessionRef.current = false
     recordStationPlayed(station)
+    setTrail((prev) => appendToTrail(prev, station))
     setPlayRequestId((prev) => prev + 1)
   }, [])
 
@@ -330,18 +327,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const playPrev = useCallback(() => {
-    if (loading || currentIndex <= 0) return
-    resumeAnalyser()
-    for (let i = currentIndex - 1; i >= 0; i--) {
-      const candidate = queue[i]
-      if (candidate && !isStationMarkedOffline(candidate.id)) {
-        playbackIntentRef.current += 1
-        setCurrentStationState(candidate)
-        requestPlay(candidate)
-        return
-      }
-    }
-  }, [currentIndex, loading, queue, requestPlay, resumeAnalyser])
+    const previous = trail[prevTrailIndex]
+    if (loading || !previous) return
+    // Drop everything after the target so the next Previous keeps going further back.
+    setTrail(trail.slice(0, prevTrailIndex + 1))
+    playStation(previous)
+  }, [loading, trail, prevTrailIndex, playStation])
 
   const playNext = useCallback(async () => {
     if (!currentStation || loading) return
@@ -451,8 +442,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayRequestId((prev) => prev + 1)
       }
     }
+    setTrail(readPlaybackTrail())
     setHasRestoredSession(true)
   }, [])
+
+  useEffect(() => {
+    if (hasRestoredSession) writePlaybackTrail(trail)
+  }, [hasRestoredSession, trail])
 
   useEffect(() => {
     if (!hasRestoredSession) return
