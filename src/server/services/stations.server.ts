@@ -10,8 +10,6 @@ import {
   type ValidatedFetchStationsInput,
 } from '@/domain/station'
 import {
-  countStations,
-  type GetStationsPaginatedOptions,
   getCountryGenreBreakdown,
   getCountryNameByCode,
   getDailyStation,
@@ -22,7 +20,6 @@ import {
   getStationBySlug,
   getStationsPaginated,
   listCountries,
-  type PaginatedStationsResult,
   type RandomStationFilters,
 } from '@/server/repositories/stations.server'
 
@@ -92,10 +89,6 @@ function findNearbyCountries(code: string, countries: CountrySummary[]): Country
     .map(({ entry }) => entry)
 }
 
-export async function getStationCount(): Promise<number> {
-  return countStations()
-}
-
 export async function getDailyDiscovery(now: Date = new Date()): Promise<DailyDiscovery | null> {
   try {
     const station = await getDailyStation(getUtcDayNumber(now))
@@ -143,10 +136,6 @@ export async function getCountryPage(code: string): Promise<CountryPageResult> {
     console.error('[getCountryPage] Failed to load country:', error)
     return { ok: false, reason: 'error', error: 'Failed to load country' }
   }
-}
-
-export async function getCountries(): Promise<CountrySummary[]> {
-  return listCountries()
 }
 
 export async function resolveUserCountry(countryCode: string | null): Promise<string | null> {
@@ -244,18 +233,6 @@ export async function listStationsForUi(
       error: 'Failed to load stations',
     }
   }
-}
-
-export async function listStationsForApi(
-  options: GetStationsPaginatedOptions,
-): Promise<PaginatedStationsResult> {
-  return getStationsPaginated(options)
-}
-
-export async function getRandomStationForApi(
-  filters?: RandomStationFilters,
-): Promise<Station | null> {
-  return getRandomStation(filters)
 }
 
 export async function getRandomStationForUi(

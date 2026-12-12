@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getRandomStationForApiMock, listStationsForApiMock } = vi.hoisted(() => ({
-  getRandomStationForApiMock: vi.fn(),
-  listStationsForApiMock: vi.fn(),
+const { getRandomStationMock, getStationsPaginatedMock } = vi.hoisted(() => ({
+  getRandomStationMock: vi.fn(),
+  getStationsPaginatedMock: vi.fn(),
 }))
 
-vi.mock('@/server/services/stations.server', () => ({
-  getRandomStationForApi: getRandomStationForApiMock,
-  listStationsForApi: listStationsForApiMock,
+vi.mock('@/server/repositories/stations.server', () => ({
+  getRandomStation: getRandomStationMock,
+  getStationsPaginated: getStationsPaginatedMock,
 }))
 
 import { encodeCursor, InvalidCursorError } from '@/domain/pagination'
@@ -34,13 +34,13 @@ function makeStation(id: string, name: string): Station {
 
 describe('GET /api/radio/stations handler', () => {
   beforeEach(() => {
-    listStationsForApiMock.mockReset()
+    getStationsPaginatedMock.mockReset()
   })
 
   it('uses defaults, returns canonical prevPage/nextPage shape, and sets cache + CORS headers', async () => {
     const first = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000001', 'Alpha FM')
     const second = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000002', 'Beta FM')
-    listStationsForApiMock.mockResolvedValue({
+    getStationsPaginatedMock.mockResolvedValue({
       items: [first, second],
       hasMore: true,
       hasPrev: false,
@@ -64,7 +64,7 @@ describe('GET /api/radio/stations handler', () => {
       },
     })
     expect('previousPage' in body.pagination).toBe(false)
-    expect(listStationsForApiMock).toHaveBeenCalledWith({
+    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
       pageSize: 20,
       cursorId: undefined,
       beforeId: undefined,
@@ -79,7 +79,7 @@ describe('GET /api/radio/stations handler', () => {
 
   it('forwards q text search and filters, clamps pageSize, and preserves q in page URLs', async () => {
     const station = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000010', 'Rock FM')
-    listStationsForApiMock.mockResolvedValue({
+    getStationsPaginatedMock.mockResolvedValue({
       items: [station],
       hasMore: true,
       hasPrev: true,
@@ -93,7 +93,7 @@ describe('GET /api/radio/stations handler', () => {
     )
 
     expect(res.status).toBe(200)
-    expect(listStationsForApiMock).toHaveBeenCalledWith({
+    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
       pageSize: 100,
       cursorId: '01950f4b-7c1d-7a2e-8b3f-000000000009',
       beforeId: undefined,
@@ -122,7 +122,7 @@ describe('GET /api/radio/stations handler', () => {
     )
     expect(badCursorRes.status).toBe(400)
     expect(await badCursorRes.json()).toEqual({ error: 'Invalid cursor' })
-    expect(listStationsForApiMock).not.toHaveBeenCalled()
+    expect(getStationsPaginatedMock).not.toHaveBeenCalled()
 
     const badBeforeRes = await handleGetStationsRequest(
       new URL('https://antenna.show/api/radio/stations?before=%%%bad%%%'),
@@ -132,7 +132,7 @@ describe('GET /api/radio/stations handler', () => {
   })
 
   it('returns 400 when repository rejects missing cursor with InvalidCursorError', async () => {
-    listStationsForApiMock.mockRejectedValue(new InvalidCursorError())
+    getStationsPaginatedMock.mockRejectedValue(new InvalidCursorError())
     const cursor = encodeCursor('01950f4b-7c1d-7a2e-8b3f-000000000999')
 
     const res = await handleGetStationsRequest(
@@ -145,7 +145,7 @@ describe('GET /api/radio/stations handler', () => {
 
   it('returns sanitized 500 JSON error when database fails unexpectedly', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    listStationsForApiMock.mockRejectedValue(new Error('secret database connection string'))
+    getStationsPaginatedMock.mockRejectedValue(new Error('secret database connection string'))
 
     const res = await handleGetStationsRequest(new URL('https://antenna.show/api/radio/stations'))
 
@@ -158,12 +158,12 @@ describe('GET /api/radio/stations handler', () => {
 
 describe('GET /api/radio/random handler', () => {
   beforeEach(() => {
-    getRandomStationForApiMock.mockReset()
+    getRandomStationMock.mockReset()
   })
 
   it('returns a single random station wrapped in { data } with CORS and no-store headers', async () => {
     const station = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000042', 'Surprise FM')
-    getRandomStationForApiMock.mockResolvedValue(station)
+    getRandomStationMock.mockResolvedValue(station)
 
     const res = await handleGetRandomStationRequest(
       new URL('https://antenna.show/api/radio/random'),
@@ -173,7 +173,7 @@ describe('GET /api/radio/random handler', () => {
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(await res.json()).toEqual({ data: station })
-    expect(getRandomStationForApiMock).toHaveBeenCalledWith({
+    expect(getRandomStationMock).toHaveBeenCalledWith({
       country: undefined,
       language: undefined,
       tag: undefined,
@@ -182,7 +182,7 @@ describe('GET /api/radio/random handler', () => {
 
   it('normalizes and forwards optional country, language, and tag filters and ignores blank values', async () => {
     const station = makeStation('01950f4b-7c1d-7a2e-8b3f-000000000043', 'Jazz FM')
-    getRandomStationForApiMock.mockResolvedValue(station)
+    getRandomStationMock.mockResolvedValue(station)
 
     const res = await handleGetRandomStationRequest(
       new URL(
@@ -191,7 +191,7 @@ describe('GET /api/radio/random handler', () => {
     )
 
     expect(res.status).toBe(200)
-    expect(getRandomStationForApiMock).toHaveBeenCalledWith({
+    expect(getRandomStationMock).toHaveBeenCalledWith({
       country: 'Brazil',
       language: undefined,
       tag: 'jazz',
@@ -199,7 +199,7 @@ describe('GET /api/radio/random handler', () => {
   })
 
   it('returns 404 JSON with CORS and no-store headers when no station matches', async () => {
-    getRandomStationForApiMock.mockResolvedValue(null)
+    getRandomStationMock.mockResolvedValue(null)
 
     const res = await handleGetRandomStationRequest(
       new URL('https://antenna.show/api/radio/random?country=Atlantis'),
@@ -211,9 +211,9 @@ describe('GET /api/radio/random handler', () => {
     expect(await res.json()).toEqual({ error: 'No matching station found' })
   })
 
-  it('returns sanitized 500 JSON with CORS headers when service fails unexpectedly', async () => {
+  it('returns sanitized 500 JSON with CORS headers when the catalog fails unexpectedly', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    getRandomStationForApiMock.mockRejectedValue(new Error('secret sqlite error'))
+    getRandomStationMock.mockRejectedValue(new Error('secret sqlite error'))
 
     const res = await handleGetRandomStationRequest(
       new URL('https://antenna.show/api/radio/random'),

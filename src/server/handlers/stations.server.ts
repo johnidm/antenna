@@ -18,7 +18,7 @@ import {
   type Station,
 } from '@/domain/station'
 import { NO_STORE_HEADERS, PUBLIC_CORS_HEADERS } from '@/server/http-headers.server'
-import { getRandomStationForApi, listStationsForApi } from '@/server/services/stations.server'
+import { getRandomStation, getStationsPaginated } from '@/server/repositories/stations.server'
 
 const SUCCESS_HEADERS = {
   ...PUBLIC_CORS_HEADERS,
@@ -68,7 +68,7 @@ export async function handleGetStationsRequest(url: URL): Promise<Response> {
   let hasMore: boolean
   let hasPrev: boolean
   try {
-    const result = await listStationsForApi({
+    const result = await getStationsPaginated({
       pageSize,
       cursorId,
       beforeId,
@@ -125,7 +125,7 @@ export async function handleGetRandomStationRequest(url: URL): Promise<Response>
 
   let station: Station | null
   try {
-    station = await getRandomStationForApi({ country, language, tag })
+    station = await getRandomStation({ country, language, tag })
   } catch (error) {
     console.error('[GET /api/radio/random] Failed to load random station:', error)
     return Response.json(

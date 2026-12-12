@@ -36,12 +36,9 @@ vi.mock('@/server/repositories/stations.server', () => ({
 
 import { InvalidCursorError } from '@/domain/pagination'
 import {
-  getCountries,
   getDailyDiscovery,
   getRandomStationForUi,
-  getStationCount,
   getStationProfile,
-  listStationsForApi,
   listStationsForUi,
 } from '@/server/services/stations.server'
 
@@ -75,18 +72,6 @@ describe('stations service', () => {
     getDailyStationMock.mockRejectedValueOnce(new Error('db'))
     await expect(getDailyDiscovery()).resolves.toBeNull()
     consoleError.mockRestore()
-  })
-
-  it('delegates count and countries to repository', async () => {
-    const countries = [
-      { name: 'Germany', code: 'DE', stationCount: 40 },
-      { name: 'Brazil', code: 'BR', stationCount: 12 },
-    ]
-    countStationsMock.mockResolvedValue(1234)
-    listCountriesMock.mockResolvedValue(countries)
-
-    await expect(getStationCount()).resolves.toBe(1234)
-    await expect(getCountries()).resolves.toEqual(countries)
   })
 
   it('uses discovery random mode when query, country, and cursorId are absent', async () => {
@@ -168,25 +153,6 @@ describe('stations service', () => {
     expect(result).toEqual({
       ok: false,
       error: 'Invalid cursor',
-    })
-  })
-
-  it('delegates API listing directly to getStationsPaginated', async () => {
-    getStationsPaginatedMock.mockResolvedValue({ items: [], hasMore: false, hasPrev: false })
-
-    const res = await listStationsForApi({
-      pageSize: 20,
-      sortBy: 'name',
-      order: 'asc',
-      query: 'jazz',
-    })
-
-    expect(res).toEqual({ items: [], hasMore: false, hasPrev: false })
-    expect(getStationsPaginatedMock).toHaveBeenCalledWith({
-      pageSize: 20,
-      sortBy: 'name',
-      order: 'asc',
-      query: 'jazz',
     })
   })
 
