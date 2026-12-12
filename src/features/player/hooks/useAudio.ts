@@ -84,6 +84,17 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
   const [error, setError] = useState<string | null>(null)
   const [autoplayBlocked, setAutoplayBlocked] = useState(false)
 
+  // A new source starts idle. Reset during render, not in an effect: otherwise the first commit
+  // pairs the new station with the previous one's status, and can mark it offline untried.
+  const [statusSrc, setStatusSrc] = useState(src)
+  if (statusSrc !== src) {
+    setStatusSrc(src)
+    setAutoplayBlocked(false)
+    setStatus('idle')
+    setFailureReason(null)
+    setError(null)
+  }
+
   const clearBufferingTimeout = useCallback(() => {
     if (timeoutRef.current !== null) {
       clearTimeout(timeoutRef.current)
@@ -227,10 +238,6 @@ export function useAudio({ src, timeoutMs = STREAM_TIMEOUT_MS }: UseAudioOptions
     hasPlayedCurrentSrcRef.current = false
     corsFallbackPendingRef.current = false
     clearBufferingTimeout()
-    setAutoplayBlocked(false)
-    setStatus('idle')
-    setFailureReason(null)
-    setError(null)
 
     if (!src) {
       audioRef.current?.pause()

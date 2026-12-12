@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Station } from '@/domain/station'
+import { type Station, validateStationKeyInput } from '@/domain/station'
 
 const { fetchStationProfileMock } = vi.hoisted(() => ({ fetchStationProfileMock: vi.fn() }))
 
@@ -59,6 +59,14 @@ describe('PlayerContext on an HTTPS page', () => {
     })
   })
 
+  /** Runs the real input validator, so a wrong argument shape fails here as it would in the app. */
+  const serveProfile = (station: Station) => {
+    fetchStationProfileMock.mockImplementation(async ({ data }: { data: unknown }) => {
+      validateStationKeyInput(data)
+      return { ok: true, station }
+    })
+  }
+
   afterEach(() => {
     act(() => root.unmount())
     window.localStorage.clear()
@@ -67,7 +75,7 @@ describe('PlayerContext on an HTTPS page', () => {
   })
 
   it('reports an HTTP-only stream as blocked immediately, without trying to play it', async () => {
-    fetchStationProfileMock.mockResolvedValue({ ok: true, station: httpStation })
+    serveProfile(httpStation)
 
     await act(async () => latest.playStation(httpStation))
 
@@ -78,7 +86,7 @@ describe('PlayerContext on an HTTPS page', () => {
   })
 
   it('plays the catalog HTTPS URL when a saved station still has the old HTTP one', async () => {
-    fetchStationProfileMock.mockResolvedValue({ ok: true, station: httpsStation })
+    serveProfile(httpsStation)
 
     await act(async () => latest.playStation(httpStation))
 
