@@ -20,7 +20,11 @@ import {
   PLAYBACK_SESSION_STORAGE_KEY,
   readPlaybackSession,
 } from '@/features/player/playback-session'
-import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/stream-status-store'
+import {
+  isStationMarkedOffline,
+  resetStreamStatusStore,
+  setActiveStreamState,
+} from '@/features/player/stream-status-store'
 
 function createMockAudioContextCtor<T extends object>(ctx: T) {
   function audioContextCtor() {
@@ -365,6 +369,64 @@ describe('PlayerContext filtered queue navigation', () => {
 
     expect(latestPlayer.currentStation?.id).toBe('jp-1')
     expect(latestPlayer.atEnd).toBe(true)
+    expect(latestPlayer.loading).toBe(false)
+  })
+
+  it('does not mark the next station offline when switching away from a failed one', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    act(() => {
+      container.ownerDocument.querySelector('audio')?.dispatchEvent(new Event('error'))
+    })
+    expect(isStationMarkedOffline(s1.id)).toBe(true)
+
+    act(() => {
+      latestPlayer.playStation(s2)
+    })
+
+    expect(isStationMarkedOffline(s2.id)).toBe(false)
+    expect(latestPlayer.status).toBe('buffering')
+  })
+
+  it('keeps the station picked while Next was still loading a page', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const picked = makeStation('st-picked', 'Picked')
+    let resolvePage: (value: unknown) => void = () => {}
+    fetchStationsMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePage = resolve
+      }),
+    )
+
+    act(() => {
+      latestPlayer.setQueue([s1], { hasMore: true, lastCursorId: s1.id })
+    })
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+
+    let pendingNext: Promise<void> = Promise.resolve()
+    act(() => {
+      pendingNext = latestPlayer.playNext()
+    })
+    act(() => {
+      latestPlayer.playStation(picked)
+    })
+    await act(async () => {
+      resolvePage({
+        ok: true,
+        items: [makeStation('st-2', 'Beta')],
+        hasMore: false,
+        hasPrev: true,
+      })
+      await pendingNext
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe(picked.id)
     expect(latestPlayer.loading).toBe(false)
   })
 

@@ -239,7 +239,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
       // Saved favorites/history may hold an HTTP URL the catalog has since moved to HTTPS.
       if (!isMixedContentStream(station.streamUrl)) return
-      fetchStationProfile({ data: { id: station.id } })
+      fetchStationProfile({ data: { key: station.id } })
         .then((res) => {
           if (intent !== playbackIntentRef.current || !res.ok) return
           const fresh = res.station
@@ -352,6 +352,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!queueMeta.hasMore || !queueMeta.lastCursorId) return
 
     const generation = queueGenerationRef.current
+    const intent = ++playbackIntentRef.current
     setLoading(true)
     try {
       let cursorId: string | undefined = queueMeta.lastCursorId
@@ -371,7 +372,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           },
         })
 
-        if (generation !== queueGenerationRef.current) return
+        // A newer pick or a replaced queue makes this page stale.
+        if (generation !== queueGenerationRef.current || intent !== playbackIntentRef.current)
+          return
 
         if (!res.ok) {
           console.error('[PlayerProvider.playNext] Failed to load next page:', res.error)
@@ -392,8 +395,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (appendedPlayable.length > 0) break
       }
 
-      if (generation !== queueGenerationRef.current) return
-
       setQueueMeta((prev) => ({
         ...prev,
         hasMore,
@@ -401,7 +402,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }))
 
       if (appendedPlayable.length > 0) {
-        playbackIntentRef.current += 1
         setQueueState((prev) => [...prev, ...appendedPlayable])
         setCurrentStationState(appendedPlayable[0])
         requestPlay(appendedPlayable[0])
