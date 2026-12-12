@@ -10,13 +10,12 @@ import {
   validateFetchStationsInput,
   validateStationKeyInput,
 } from '@/domain/station'
+import { countStations, listCountries } from '@/server/repositories/stations.server'
 import { resolveCountryCodeFromHeaders } from '@/server/request-geo.server'
 import {
-  getCountries,
   getCountryPage,
   getDailyDiscovery,
   getRandomStationForUi,
-  getStationCount,
   getStationProfile,
   listStationsForUi,
   resolveUserCountry,
@@ -27,11 +26,11 @@ import {
 // Cache HTTP responses at the REST handler / route `headers()` layer instead.
 
 export const fetchStationCount = createServerFn({ method: 'GET' }).handler(async () => {
-  return getStationCount()
+  return countStations()
 })
 
 export const fetchCountries = createServerFn({ method: 'GET' }).handler(async () => {
-  return getCountries()
+  return listCountries()
 })
 
 export const fetchUserCountry = createServerFn({ method: 'GET' }).handler(async () => {
