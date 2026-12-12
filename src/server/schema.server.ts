@@ -1,10 +1,11 @@
-import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const radioStation = sqliteTable(
   'radio_station',
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
+    slug: text('slug').notNull(),
     country: text('country'),
     countryCode: text('country_code'),
     language: text('language'),
@@ -19,5 +20,6 @@ export const radioStation = sqliteTable(
     index('idx_radio_station_country_id').on(table.country, table.id),
     index('idx_radio_station_language').on(table.language),
     index('idx_radio_station_deleted_at').on(table.deletedAt),
+    uniqueIndex('idx_radio_station_slug').on(table.slug),
   ],
 )

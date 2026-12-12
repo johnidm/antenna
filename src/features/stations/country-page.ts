@@ -84,7 +84,7 @@ export function buildCountryHead({ country, stations, topGenres }: CountryPageDa
                   '@type': 'ListItem',
                   position: index + 1,
                   name: station.name,
-                  url: buildStationShareUrl(station.id),
+                  url: buildStationShareUrl(station),
                 })),
               },
             },

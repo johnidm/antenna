@@ -36,6 +36,7 @@ import { DailyDiscoveryBanner } from '@/features/stations/components/DailyDiscov
 const playableStation: Station = {
   id: 'st-1',
   name: 'Antenne Wiesbaden',
+  slug: 'antenne-wiesbaden',
   country: 'Germany',
   countryCode: 'DE',
   language: 'german',
@@ -78,7 +79,7 @@ describe('DailyDiscoveryBanner', () => {
     // Only recognized genres are listed ('1980s' is a free-form tag).
     expect(container.querySelector('ul')?.textContent).toBe('80s')
     const link = container.querySelector('a')
-    expect(link?.getAttribute('href')).toBe('/stations/st-1')
+    expect(link?.getAttribute('href')).toBe('/stations/antenne-wiesbaden')
     expect(link?.textContent).toBe('Antenne Wiesbaden')
   })
 

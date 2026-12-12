@@ -47,8 +47,8 @@ export function StationCard({ station, onSelect }: StationCardProps) {
           title={station.name}
         >
           <Link
-            to="/stations/$stationId"
-            params={{ stationId: station.id }}
+            to="/stations/$slug"
+            params={{ slug: station.slug }}
             className="underline-offset-4 after:absolute after:inset-0 after:z-10 after:content-[''] group-hover:underline focus-visible:underline focus-visible:outline-none"
           >
             {station.name}

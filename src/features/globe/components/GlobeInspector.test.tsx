@@ -52,6 +52,7 @@ const SAMPLE_STATIONS: Station[] = [
   {
     id: 'st-br-1',
     name: 'Radio Paulista FM',
+    slug: 'radio-paulista-fm',
     country: 'Brazil',
     countryCode: 'BR',
     language: 'portuguese',
@@ -63,6 +64,7 @@ const SAMPLE_STATIONS: Station[] = [
   {
     id: 'st-br-2',
     name: 'Bossa Nova Radio',
+    slug: 'bossa-nova-radio',
     country: 'Brazil',
     countryCode: 'BR',
     language: 'portuguese',

@@ -18,6 +18,7 @@ import { ReportStationDialog } from '@/features/community/components/ReportStati
 const sampleStation: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',

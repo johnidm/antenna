@@ -67,8 +67,8 @@ export function DailyDiscoveryBanner({ station, onSelect }: DailyDiscoveryBanner
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-mono text-lg font-bold leading-tight tracking-tight text-fg sm:text-xl">
             <Link
-              to="/stations/$stationId"
-              params={{ stationId: station.id }}
+              to="/stations/$slug"
+              params={{ slug: station.slug }}
               title={station.name}
               className="rounded-sm underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
             >

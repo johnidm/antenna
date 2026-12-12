@@ -35,6 +35,7 @@ import { StationGrid } from '@/features/stations/components/StationGrid'
 const sampleStation: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -82,7 +83,7 @@ describe('StationGrid favorites view', () => {
     })
 
     expect(container.textContent).toContain('Nova FM')
-    expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('Nova FM')
+    expect(container.querySelector('a[href="/stations/nova-fm"]')?.textContent).toBe('Nova FM')
     expect(container.querySelector('audio')).toBeNull()
     expect(container.querySelector('a[href="https://nova.example.com/"]')).toBeNull()
     expect(container.querySelector('button[aria-label="Play Nova FM"]')).not.toBeNull()

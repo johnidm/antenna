@@ -59,6 +59,7 @@ interface CursorRow {
 const STATION_SELECT = {
   id: radioStation.id,
   name: radioStation.name,
+  slug: radioStation.slug,
   country: radioStation.country,
   countryCode: radioStation.countryCode,
   language: radioStation.language,
@@ -71,6 +72,7 @@ const STATION_SELECT = {
 interface SelectedStationRow {
   id: string
   name: string
+  slug: string
   country: string | null
   countryCode: string | null
   language: string | null
@@ -97,6 +99,7 @@ function mapRowToStation(row: SelectedStationRow): Station {
   return {
     id: row.id,
     name: row.name,
+    slug: row.slug,
     country: row.country,
     countryCode: row.countryCode,
     language: row.language,
@@ -115,19 +118,19 @@ export async function countStations(): Promise<number> {
   return Number(row?.count ?? 0)
 }
 
-export async function getStationIdsPage(options: {
+export async function getStationSlugsPage(options: {
   limit: number
   offset: number
 }): Promise<string[]> {
   const { limit, offset } = options
   const rows = await getDb()
-    .select({ id: radioStation.id })
+    .select({ slug: radioStation.slug })
     .from(radioStation)
     .where(isNull(radioStation.deletedAt))
     .orderBy(asc(radioStation.id))
     .limit(limit)
     .offset(offset)
-  return rows.map((row) => row.id)
+  return rows.map((row) => row.slug)
 }
 
 export async function getStationById(id: string): Promise<Station | null> {
@@ -135,6 +138,15 @@ export async function getStationById(id: string): Promise<Station | null> {
     .select(STATION_SELECT)
     .from(radioStation)
     .where(and(eq(radioStation.id, id), isNull(radioStation.deletedAt)))
+    .limit(1)
+  return row ? mapRowToStation(row) : null
+}
+
+export async function getStationBySlug(slug: string): Promise<Station | null> {
+  const [row] = await getDb()
+    .select(STATION_SELECT)
+    .from(radioStation)
+    .where(and(eq(radioStation.slug, slug), isNull(radioStation.deletedAt)))
     .limit(1)
   return row ? mapRowToStation(row) : null
 }

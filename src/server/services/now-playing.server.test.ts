@@ -19,6 +19,7 @@ import { clearNowPlayingCache, getStationNowPlaying } from '@/server/services/no
 const sampleStation: Station = {
   id: '01950f4b-7c1d-7a2e-8b3f-000000000001',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',

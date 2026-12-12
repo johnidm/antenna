@@ -11,6 +11,8 @@ import {
   getRandomStations,
   getRelatedStations,
   getStationById,
+  getStationBySlug,
+  getStationSlugsPage,
   getStationsPaginated,
   listCountries,
 } from '@/server/repositories/stations.server'
@@ -21,6 +23,7 @@ const STATION_SCHEMA_DDL = `
 CREATE TABLE IF NOT EXISTS radio_station (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  slug TEXT NOT NULL,
   country TEXT,
   country_code TEXT,
   language TEXT,
@@ -42,12 +45,16 @@ CREATE INDEX IF NOT EXISTS idx_radio_station_language
 
 CREATE INDEX IF NOT EXISTS idx_radio_station_deleted_at
   ON radio_station (deleted_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_radio_station_slug
+  ON radio_station (slug);
 `
 
 function makeStation(id: string, name: string, overrides: Partial<SeedStation> = {}): SeedStation {
   return {
     id,
     name,
+    slug: id,
     country: 'Brazil',
     countryCode: 'BR',
     language: 'portuguese',
@@ -65,8 +72,8 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
 
   const insertStation = db.prepare(`
     INSERT OR IGNORE INTO radio_station (
-      id, name, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      id, name, slug, country, country_code, language, stream_url, homepage_url, logo_url, tags, deleted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   db.exec('BEGIN')
   try {
@@ -75,6 +82,7 @@ function seedInMemoryDb(stations: readonly SeedStation[]): DatabaseSync {
       insertStation.run(
         station.id,
         station.name,
+        station.slug,
         station.country,
         station.countryCode,
         station.language,
@@ -666,6 +674,35 @@ describe('stations repository (SQLite)', () => {
           order: 'asc',
         }),
       ).rejects.toBeInstanceOf(InvalidCursorError)
+    })
+  })
+
+  describe('getStationBySlug & getStationSlugsPage', () => {
+    it('looks up live stations by slug and ignores soft-deleted ones', async () => {
+      const live = makeStation('st-1', 'Alpha FM', { slug: 'alpha-fm' })
+      const gone = makeStation('st-2', 'Alpha FM', {
+        slug: 'alpha-fm-2',
+        deletedAt: '2026-12-03T00:00:00.000Z',
+      })
+      seedInMemoryDb([live, gone])
+
+      const { deletedAt: _deletedAt, ...expected } = live
+      await expect(getStationBySlug('alpha-fm')).resolves.toEqual(expected)
+      await expect(getStationBySlug('alpha-fm-2')).resolves.toBeNull()
+      await expect(getStationBySlug('st-2')).resolves.toBeNull()
+    })
+
+    it('pages live slugs in id order', async () => {
+      seedInMemoryDb([
+        makeStation('st-2', 'Beta', { slug: 'beta' }),
+        makeStation('st-1', 'Alpha', { slug: 'alpha' }),
+        makeStation('st-3', 'Gone', { slug: 'gone', deletedAt: '2026-12-03T00:00:00.000Z' }),
+      ])
+
+      await expect(getStationSlugsPage({ limit: 10, offset: 0 })).resolves.toEqual([
+        'alpha',
+        'beta',
+      ])
     })
   })
 

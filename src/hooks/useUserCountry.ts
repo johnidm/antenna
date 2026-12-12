@@ -53,7 +53,7 @@ export function resetUserCountryStore(): void {
 
 /**
  * Resolves the visitor's country without leaking per-user geo headers into
- * publicly cached SSR routes (`/about`, `/countries`, `/stations/$stationId`).
+ * publicly cached SSR routes (`/about`, `/countries`, `/stations/$slug`).
  *
  * - On `/` (dynamic SSR), reads `yourCountry` immediately from the home loader.
  * - On publicly cached routes, fetches `fetchUserCountry()` once per browser

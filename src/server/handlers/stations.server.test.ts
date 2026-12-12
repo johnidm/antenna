@@ -21,6 +21,7 @@ function makeStation(id: string, name: string): Station {
   return {
     id,
     name,
+    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     country: 'Brazil',
     countryCode: 'BR',
     language: 'portuguese',

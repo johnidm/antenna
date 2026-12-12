@@ -13,6 +13,7 @@ import {
 const stationA: Station = {
   id: 'st-a',
   name: 'Alpha FM',
+  slug: 'alpha-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -25,6 +26,7 @@ const stationA: Station = {
 const stationB: Station = {
   id: 'st-b',
   name: 'Beta Radio',
+  slug: 'beta-radio',
   country: 'Japan',
   countryCode: 'JP',
   language: 'japanese',

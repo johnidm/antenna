@@ -106,6 +106,7 @@ export function ApiDocs() {
     {
       "id": "018edc4f-...",
       "name": "Arrow Classic Rock",
+      "slug": "arrow-classic-rock",
       "country": "Netherlands",
       "countryCode": "NL",
       "language": "dutch",
@@ -231,6 +232,7 @@ curl "https://antenna.show/api/radio/stations?tag=jazz"`}
   "data": {
     "id": "018edc4f-...",
     "name": "Arrow Classic Rock",
+    "slug": "arrow-classic-rock",
     "country": "Netherlands",
     "countryCode": "NL",
     "language": "dutch",

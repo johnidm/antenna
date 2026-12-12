@@ -5,10 +5,13 @@ import {
   isValidStationId,
   MAX_PAGE_SIZE,
 } from '@/domain/pagination'
+import { isValidStationSlug } from '@/domain/slug'
 
 export type Station = {
   id: string
   name: string
+  /** Unique, human-readable URL key used by `/stations/<slug>`. */
+  slug: string
   country: string | null
   countryCode: string | null
   language: string | null
@@ -48,6 +51,13 @@ export function sanitizeStation(raw: unknown): Station | null {
     return null
   }
 
+  // Stations persisted before slugs existed have none: fall back to the id, whose
+  // `/stations/<id>` URL redirects to the canonical slug URL.
+  const slug =
+    typeof record.slug === 'string' && isValidStationSlug(record.slug.trim())
+      ? record.slug.trim()
+      : id
+
   const tags = Array.isArray(record.tags)
     ? record.tags.filter((tag): tag is string => typeof tag === 'string')
     : []
@@ -55,6 +65,7 @@ export function sanitizeStation(raw: unknown): Station | null {
   return {
     id,
     name,
+    slug,
     country: toNullableString(record.country),
     countryCode: toNullableString(record.countryCode),
     language: toNullableString(record.language),
@@ -83,8 +94,9 @@ export type ValidatedFetchStationsInput = {
   tag?: string
 }
 
-export type ValidatedStationIdInput = {
-  id: string
+export type ValidatedStationKeyInput = {
+  /** A station slug, or a legacy station id. */
+  key: string
 }
 
 export type GenreCount = {
@@ -207,17 +219,21 @@ export function validateCountryCodeInput(raw: unknown): ValidatedCountryCodeInpu
   return { code: normalized }
 }
 
-export function validateStationIdInput(raw: unknown): ValidatedStationIdInput {
+export function isValidStationKey(value: unknown): value is string {
+  return isValidStationSlug(value) || isValidStationId(value)
+}
+
+export function validateStationKeyInput(raw: unknown): ValidatedStationKeyInput {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Invalid station request input')
   }
 
-  const { id } = raw as Record<string, unknown>
-  if (!isValidStationId(id)) {
-    throw new Error('Invalid station id')
+  const { key } = raw as Record<string, unknown>
+  if (!isValidStationKey(key)) {
+    throw new Error('Invalid station key')
   }
 
-  return { id }
+  return { key }
 }
 
 export function validateFetchRandomStationInput(raw: unknown): ValidatedFetchRandomStationInput {
@@ -276,8 +292,8 @@ export function getSafeHttpHost(url: string | null | undefined): string | null {
   }
 }
 
-export function buildStationShareUrl(stationId: string): string {
-  return `${SITE_URL}/stations/${stationId}`
+export function buildStationShareUrl(station: Pick<Station, 'slug'>): string {
+  return `${SITE_URL}/stations/${encodeURIComponent(station.slug)}`
 }
 
 export function buildCountryPageUrl(countryCode: string): string {

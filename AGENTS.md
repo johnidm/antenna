@@ -31,16 +31,16 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 
 - `src/routes/__root.tsx` — Root route (`RootDocument` shell, `DEFAULT_META`, `styles.css?url`, favicon/manifest links, `NotFound`).
 - `src/routes/index.tsx` — Station explorer (`/`). Uses `validateSearch` (`{ q?, country?, tag?, favorites? }`) and parallel SSR route `loader`.
-- `src/routes/stations/$stationId.tsx` — Station profile page (`/stations/$stationId`) with related playable stations and OG metadata.
+- `src/routes/stations/$slug.tsx` — Station profile page (`/stations/$slug`, human-readable unique slug) with related playable stations and OG metadata. Legacy `/stations/<id>` URLs 301-redirect to the slug URL. Link with `params={{ slug: station.slug }}` and share via `buildStationShareUrl(station)`.
 - `src/routes/about.tsx` — About page (`/about`). Uses SSR route `loader` (`fetchAboutData`) + `Cache-Control` headers.
 - `src/routes/countries/index.tsx` — Countries directory (`/countries`).
 - `src/routes/countries/$code.tsx` — Programmatic country page (`/countries/br`). Countries below `MIN_INDEXABLE_COUNTRY_STATIONS` are `noindex` and left out of the sitemap.
 - `src/routes/sitemap*[.]xml.ts` — Sitemap index plus pages, countries, and chunked station sitemaps (`src/server/handlers/sitemap.server.ts`).
 - `src/routes/globe.tsx` — Interactive radio globe (`/globe`).
 - `src/routes/api/radio/` — Thin REST adapters (`stations.ts`, `random.ts`, `now-playing.ts`) delegating to `src/server/handlers/*.server.ts`.
-- `src/domain/` — Pure isomorphic domain modules (`station.ts`, `pagination.ts`, `now-playing.ts`, `geo.ts`, `daily-discovery.ts`): `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), `InvalidCursorError`, strict base64 cursor helpers, ICY metadata parsing, globe geo data, and the UTC-based daily station pick.
+- `src/domain/` — Pure isomorphic domain modules (`station.ts`, `slug.ts`, `pagination.ts`, `now-playing.ts`, `geo.ts`, `daily-discovery.ts`): `Station` DTO, sort/order/text validators, `toSafeHttpUrl`, pagination limits (`20`/`32`/`100`), `InvalidCursorError`, strict base64 cursor helpers, ICY metadata parsing, globe geo data, and the UTC-based daily station pick.
 - `src/functions/` — Client-importable TanStack Start `createServerFn` RPC handlers (`stations.functions.ts`, `about.functions.ts`) with runtime input validation. (No `Cache-Control` here — those headers would leak onto SSR HTML when loaders call these RPCs; cache at REST/`headers()` instead.)
-- `src/server/schema.server.ts` — Declarative Drizzle SQLite schema (`radioStation` table — tags stored as a JSON array in `tags` and filtered via `json_each` — plus secondary indexes matching `stations.sqlite`). **Server-only.**
+- `src/server/schema.server.ts` — Declarative Drizzle SQLite schema (`radioStation` table — tags stored as a JSON array in `tags` and filtered via `json_each`, unique `slug` column — plus secondary indexes matching `stations.sqlite`). **Server-only.**
 - `src/server/db.server.ts` — Lazy read-only Drizzle (`drizzle-orm/node-sqlite`) + `node:sqlite` (`DatabaseSync`) singleton (`getDb()`, `DrizzleDb`, `resolveDbPath()`, `setDbForTesting()`, `closeDb()`) with optional `STATIONS_DB_PATH` override and multi-environment path resolution. **Server-only.**
 - `src/server/data/stations.sqlite` — Committed, vacuumed read-only SQLite station catalog (copied into Nitro's server output dir via `vite.config.ts` `compiled` hook). **Server-only.**
 - `src/server/request-geo.server.ts` + `src/server/icy.server.ts` — Server-only request geolocation header parsing and Icecast/Shoutcast ICY metadata probing. **Server-only.**
@@ -77,6 +77,7 @@ pnpm dev                             # Vite dev server on http://localhost:3000 
 pnpm db:studio                       # Open Drizzle Studio against STATIONS_DB_PATH or stations.sqlite
 pnpm db:generate                     # Generate SQL migrations into ./drizzle from src/server/schema.server.ts
 pnpm db:migrate                      # Apply generated migrations against STATIONS_DB_PATH or stations.sqlite
+pnpm db:backfill-slugs               # Fill empty radio_station.slug values + unique index (run after db:migrate, on a copy)
 
 # Verification (CI gates)
 pnpm typecheck                       # TypeScript strict type-check (`tsc --noEmit`)

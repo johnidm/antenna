@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildStationShareUrl,
   MAX_FILTER_LENGTH,
   MAX_QUERY_LENGTH,
   normalizeOptionalText,
   parseOrder,
   parseSortField,
+  sanitizeStation,
   toSafeHttpUrl,
   validateFetchRandomStationInput,
   validateFetchStationsInput,
-  validateStationIdInput,
+  validateStationKeyInput,
 } from '@/domain/station'
 
 describe('domain/station', () => {
@@ -106,20 +108,45 @@ describe('domain/station', () => {
     })
   })
 
-  describe('validateStationIdInput', () => {
-    it('accepts valid station ids', () => {
-      expect(validateStationIdInput({ id: '01950f4b-7c1d-7a2e-8b3f-123456789abc' })).toEqual({
-        id: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
+  describe('validateStationKeyInput', () => {
+    it('accepts slugs and legacy station ids', () => {
+      expect(validateStationKeyInput({ key: 'cruise-1323-adelaide' })).toEqual({
+        key: 'cruise-1323-adelaide',
+      })
+      expect(validateStationKeyInput({ key: 'русское-радио' })).toEqual({ key: 'русское-радио' })
+      expect(validateStationKeyInput({ key: '01950f4b-7c1d-7a2e-8b3f-123456789abc' })).toEqual({
+        key: '01950f4b-7c1d-7a2e-8b3f-123456789abc',
       })
     })
 
-    it('rejects non-object inputs and invalid station ids', () => {
-      expect(() => validateStationIdInput(null)).toThrow('Invalid station request input')
-      expect(() => validateStationIdInput('st-1')).toThrow('Invalid station request input')
-      expect(() => validateStationIdInput([])).toThrow('Invalid station request input')
-      expect(() => validateStationIdInput({ id: '' })).toThrow('Invalid station id')
-      expect(() => validateStationIdInput({ id: 'bad id!' })).toThrow('Invalid station id')
-      expect(() => validateStationIdInput({ id: 123 })).toThrow('Invalid station id')
+    it('rejects non-object inputs and invalid keys', () => {
+      expect(() => validateStationKeyInput(null)).toThrow('Invalid station request input')
+      expect(() => validateStationKeyInput('st-1')).toThrow('Invalid station request input')
+      expect(() => validateStationKeyInput([])).toThrow('Invalid station request input')
+      expect(() => validateStationKeyInput({ key: '' })).toThrow('Invalid station key')
+      expect(() => validateStationKeyInput({ key: 'bad key!' })).toThrow('Invalid station key')
+      expect(() => validateStationKeyInput({ key: '../etc' })).toThrow('Invalid station key')
+      expect(() => validateStationKeyInput({ key: 123 })).toThrow('Invalid station key')
+    })
+  })
+
+  describe('sanitizeStation', () => {
+    it('keeps a valid stored slug', () => {
+      expect(sanitizeStation({ id: 'st-1', name: 'Jazz', slug: 'jazz-fm' })?.slug).toBe('jazz-fm')
+    })
+
+    it('falls back to the id for stations persisted before slugs existed', () => {
+      expect(sanitizeStation({ id: 'st-1', name: 'Jazz' })?.slug).toBe('st-1')
+      expect(sanitizeStation({ id: 'st-1', name: 'Jazz', slug: 'Not A Slug' })?.slug).toBe('st-1')
+    })
+  })
+
+  describe('buildStationShareUrl', () => {
+    it('builds a percent-encoded slug URL', () => {
+      expect(buildStationShareUrl({ slug: 'jazz-fm' })).toMatch(/\/stations\/jazz-fm$/)
+      expect(buildStationShareUrl({ slug: 'радио' })).toMatch(
+        /\/stations\/%D1%80%D0%B0%D0%B4%D0%B8%D0%BE$/,
+      )
     })
   })
 

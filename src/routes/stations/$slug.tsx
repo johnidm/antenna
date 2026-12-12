@@ -1,26 +1,40 @@
-import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
-import { isValidStationId } from '@/domain/pagination'
-import { buildStationShareUrl, resolveOgImageUrl, type Station } from '@/domain/station'
+import { createFileRoute, notFound, redirect, useRouter } from '@tanstack/react-router'
+import {
+  buildStationShareUrl,
+  isValidStationKey,
+  resolveOgImageUrl,
+  type Station,
+} from '@/domain/station'
 import { usePlayer } from '@/features/player/PlayerContext'
 import { StationProfile } from '@/features/stations/components/StationProfile'
 import { fetchStationProfile } from '@/functions/stations.functions'
 import { toJsonLd } from '@/lib/json-ld'
 
-export const Route = createFileRoute('/stations/$stationId')({
+export const Route = createFileRoute('/stations/$slug')({
   headers: () => ({
     'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
   }),
   loader: async ({ params }) => {
-    if (!isValidStationId(params.stationId)) {
+    if (!isValidStationKey(params.slug)) {
       throw notFound()
     }
 
     const result = await fetchStationProfile({
-      data: { id: params.stationId },
+      data: { key: params.slug },
     })
 
     if (!result.ok && result.reason === 'not_found') {
       throw notFound()
+    }
+
+    // Legacy `/stations/<id>` links (and old favorites) land here: send them to
+    // the canonical slug URL so search engines consolidate on it.
+    if (result.ok && result.station.slug !== params.slug) {
+      throw redirect({
+        to: '/stations/$slug',
+        params: { slug: result.station.slug },
+        statusCode: 301,
+      })
     }
 
     return result
@@ -37,7 +51,7 @@ export const Route = createFileRoute('/stations/$stationId')({
     const locationPart = station.country ? ` from ${station.country}` : ''
     const description = `Listen live to ${station.name}${locationPart} on Antenna.`
     const image = resolveOgImageUrl(station.logoUrl)
-    const url = buildStationShareUrl(station.id)
+    const url = buildStationShareUrl(station)
 
     return {
       meta: [

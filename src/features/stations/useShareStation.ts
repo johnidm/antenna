@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Station } from '@/domain/station'
 import { buildStationShareUrl } from '@/domain/station'
 
-type ShareableStation = Pick<Station, 'id' | 'name'>
+type ShareableStation = Pick<Station, 'name' | 'slug'>
 
 export function useShareStation() {
   const [copied, setCopied] = useState(false)
@@ -17,7 +17,7 @@ export function useShareStation() {
   }, [])
 
   const share = async (station: ShareableStation) => {
-    const url = buildStationShareUrl(station.id)
+    const url = buildStationShareUrl(station)
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {

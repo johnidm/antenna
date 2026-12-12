@@ -19,7 +19,8 @@
     "knip:fix": "knip --fix",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:backfill-slugs": "node scripts/backfill-station-slugs.ts"
   },
   "dependencies": {
     "@cublya/world-atlas": "3.0.0",

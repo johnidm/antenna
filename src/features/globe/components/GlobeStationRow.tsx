@@ -109,8 +109,8 @@ export function GlobeStationRow({ station, onSelect }: GlobeStationRowProps) {
 
       <div className="min-w-0 flex-1">
         <Link
-          to="/stations/$stationId"
-          params={{ stationId: station.id }}
+          to="/stations/$slug"
+          params={{ slug: station.slug }}
           title={station.name}
           className="block truncate font-mono text-sm font-semibold tracking-tight text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
         >

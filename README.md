@@ -24,9 +24,10 @@ The app will be available at `http://localhost:3000`.
 pnpm db:studio      # Inspect src/server/data/stations.sqlite (or STATIONS_DB_PATH)
 pnpm db:generate    # Generate SQL migrations from src/server/schema.server.ts into ./drizzle
 pnpm db:migrate     # Apply migrations against the configured SQLite catalog path
+pnpm db:backfill-slugs  # Fill missing station slugs (run right after db:migrate)
 ```
 
-`drizzle/<timestamp>_baseline/` is an intentionally empty baseline migration whose `snapshot.json` records the existing catalog schema, so `db:generate` only emits incremental changes. Always run `db:migrate` against a copy of the catalog (`STATIONS_DB_PATH=/path/to/copy.sqlite pnpm db:migrate`). The app never runs migrations at runtime.
+`drizzle/<timestamp>_baseline/` is an intentionally empty baseline migration whose `snapshot.json` records the existing catalog schema, so `db:generate` only emits incremental changes. Always run `db:migrate` against a copy of the catalog (`STATIONS_DB_PATH=/path/to/copy.sqlite pnpm db:migrate`). The app never runs migrations at runtime. After migrating (or adding stations), run `db:backfill-slugs` on the same copy: it gives every station without one a unique, human-readable slug (used by `/stations/<slug>` URLs) and keeps existing slugs unchanged so published links never break.
 
 ---
 
@@ -96,6 +97,7 @@ Returns a paginated list of radio stations.
     {
       "id": "018edc4f-...",
       "name": "Arrow Classic Rock",
+      "slug": "arrow-classic-rock",
       "country": "Netherlands",
       "countryCode": "NL",
       "language": "dutch",
@@ -161,6 +163,7 @@ Returns a single randomly selected playable radio station (`streamUrl` is non-nu
   "data": {
     "id": "018edc4f-...",
     "name": "Arrow Classic Rock",
+    "slug": "arrow-classic-rock",
     "country": "Netherlands",
     "countryCode": "NL",
     "language": "dutch",
