@@ -139,6 +139,33 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(getHistorySnapshot().items.map((entry) => entry.station)).toEqual([s2, s3, s1])
   })
 
+  it('walks Previous back through played stations, regardless of the queue', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+    const s3 = makeStation('st-3', 'Gamma')
+
+    // Played out of list order, then the queue is replaced by an unrelated one.
+    for (const station of [s3, s1, s2]) {
+      act(() => {
+        latestPlayer.playStation(station)
+      })
+    }
+    act(() => {
+      latestPlayer.setQueue([makeStation('st-9', 'Other')], { hasMore: false })
+    })
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-1')
+
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(latestPlayer.currentStation?.id).toBe('st-3')
+    expect(latestPlayer.atStart).toBe(true)
+  })
+
   it('does not record history when a station is only silently preselected', () => {
     const s1 = makeStation('st-1', 'Alpha')
 
@@ -149,7 +176,7 @@ describe('PlayerContext filtered queue navigation', () => {
     expect(getHistorySnapshot().items).toEqual([])
   })
 
-  it('steps Prev/Next strictly through playable stations in the active queue', async () => {
+  it('steps Next through playable stations and Prev back through played ones', async () => {
     const s1 = makeStation('st-1', 'Alpha')
     const offline = makeStation('st-offline', 'Offline', null)
     const s2 = makeStation('st-2', 'Beta')
@@ -175,7 +202,8 @@ describe('PlayerContext filtered queue navigation', () => {
     })
     expect(latestPlayer.currentStation?.id).toBe('st-2')
     expect(latestPlayer.playRequestId).toBe(afterFirstSelect + 1)
-    expect(latestPlayer.atStart).toBe(false)
+    // The preselected Alpha was never played, so there is nothing to go back to yet.
+    expect(latestPlayer.atStart).toBe(true)
     expect(latestPlayer.atEnd).toBe(false)
 
     const afterFirstNext = latestPlayer.playRequestId
@@ -184,6 +212,7 @@ describe('PlayerContext filtered queue navigation', () => {
     })
     expect(latestPlayer.currentStation?.id).toBe('st-3')
     expect(latestPlayer.playRequestId).toBe(afterFirstNext + 1)
+    expect(latestPlayer.atStart).toBe(false)
     expect(latestPlayer.atEnd).toBe(true)
 
     const afterSecondNext = latestPlayer.playRequestId
@@ -451,7 +480,7 @@ describe('PlayerContext filtered queue navigation', () => {
         hasMore: false,
         lastCursorId: s3.id,
       })
-      latestPlayer.setCurrentStation(s1)
+      latestPlayer.playStation(s1)
       setActiveStreamState(dead.id, 'offline', 'error')
     })
 
@@ -779,6 +808,30 @@ describe('PlayerContext playback session across reloads', () => {
     expect(latestPlayer.isBuffering).toBe(true)
     // Resuming after a reload is not a new listen.
     expect(getHistorySnapshot().items).toEqual([])
+  })
+
+  it('keeps Previous working after a reload', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+
+    mountProvider()
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    act(() => {
+      latestPlayer.playStation(s2)
+    })
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
+
+    mountProvider()
+    expect(latestPlayer.atStart).toBe(false)
+    act(() => {
+      latestPlayer.playPrev()
+    })
+    expect(latestPlayer.currentStation?.id).toBe(s1.id)
   })
 
   it('restores a paused station without starting playback', () => {
