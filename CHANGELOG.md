@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.26](https://github.com/johnidm/antenna/compare/antenna-v0.1.25...antenna-v0.1.26) (2026-12-12)
+
+
+### Features
+
+* **stations:** human-readable slug URLs ([3145388](https://github.com/johnidm/antenna/commit/3145388a88fe9d567c4d6eb05679d55d78b534ec))
+* **stations:** human-readable slug URLs ([a0fb7dc](https://github.com/johnidm/antenna/commit/a0fb7dca5ee4c0d161fd4c8d63ba70193a433390)), closes [#165](https://github.com/johnidm/antenna/issues/165)
+
 ## [0.1.25](https://github.com/johnidm/antenna/compare/antenna-v0.1.24...antenna-v0.1.25) (2026-12-12)
 
 
