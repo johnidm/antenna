@@ -6,7 +6,8 @@ import { type Station, sanitizeStation } from '@/domain/station'
  * de-duplicated on replay, so Previous can keep stepping back instead of bouncing
  * between the last two stations.
  */
-const PLAYBACK_TRAIL_STORAGE_KEY = 'antenna:trail:v1'
+/** Legacy key. The playback session now stores the trail with the restore record. */
+export const PLAYBACK_TRAIL_STORAGE_KEY = 'antenna:trail:v1'
 export const MAX_TRAIL_ITEMS = 50
 
 /** Appends a played station; replaying the newest one only refreshes its data. */
@@ -40,37 +41,4 @@ export function parsePlaybackTrail(raw: string | null): Station[] {
     .map(sanitizeStation)
     .filter((station): station is Station => Boolean(station?.streamUrl))
     .slice(-MAX_TRAIL_ITEMS)
-}
-
-function getDefaultStorage(): Storage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
-
-export function readPlaybackTrail(
-  storage: Pick<Storage, 'getItem'> | null = getDefaultStorage(),
-): Station[] {
-  if (!storage) return []
-  try {
-    return parsePlaybackTrail(storage.getItem(PLAYBACK_TRAIL_STORAGE_KEY))
-  } catch {
-    return []
-  }
-}
-
-export function writePlaybackTrail(
-  trail: readonly Station[],
-  storage: Pick<Storage, 'setItem'> | null = getDefaultStorage(),
-): boolean {
-  if (!storage) return false
-  try {
-    storage.setItem(PLAYBACK_TRAIL_STORAGE_KEY, JSON.stringify(trail))
-    return true
-  } catch {
-    return false
-  }
 }

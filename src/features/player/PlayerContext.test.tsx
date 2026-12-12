@@ -17,14 +17,12 @@ vi.mock('@/functions/stations.functions', () => ({
 import { getHistorySnapshot, syncHistoryFromStorage } from '@/features/history/store'
 import { PlayerProvider, usePlayer } from '@/features/player/PlayerContext'
 import {
+  isStationOffline,
   PLAYBACK_SESSION_STORAGE_KEY,
   readPlaybackSession,
+  resetPlaybackSession,
 } from '@/features/player/playback-session'
-import {
-  isStationMarkedOffline,
-  resetStreamStatusStore,
-  setActiveStreamState,
-} from '@/features/player/stream-status-store'
+import { resetStreamStatusStore } from '@/features/player/stream-status-store'
 
 function createMockAudioContextCtor<T extends object>(ctx: T) {
   function audioContextCtor() {
@@ -72,6 +70,7 @@ describe('PlayerContext filtered queue navigation', () => {
     window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
+    resetPlaybackSession()
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -97,6 +96,7 @@ describe('PlayerContext filtered queue navigation', () => {
     window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
+    resetPlaybackSession()
     vi.restoreAllMocks()
   })
 
@@ -382,13 +382,13 @@ describe('PlayerContext filtered queue navigation', () => {
     act(() => {
       container.ownerDocument.querySelector('audio')?.dispatchEvent(new Event('error'))
     })
-    expect(isStationMarkedOffline(s1.id)).toBe(true)
+    expect(isStationOffline(s1.id)).toBe(true)
 
     act(() => {
       latestPlayer.playStation(s2)
     })
 
-    expect(isStationMarkedOffline(s2.id)).toBe(false)
+    expect(isStationOffline(s2.id)).toBe(false)
     expect(latestPlayer.status).toBe('buffering')
   })
 
@@ -538,12 +538,17 @@ describe('PlayerContext filtered queue navigation', () => {
     const s3 = makeStation('st-3', 'Gamma')
 
     act(() => {
+      latestPlayer.playStation(dead)
+    })
+    act(() => {
+      container.querySelector('audio')?.dispatchEvent(new Event('error'))
+    })
+    act(() => {
       latestPlayer.setQueue([s1, dead, s3], {
         hasMore: false,
         lastCursorId: s3.id,
       })
       latestPlayer.playStation(s1)
-      setActiveStreamState(dead.id, 'offline', 'error')
     })
 
     await act(async () => {
@@ -570,12 +575,17 @@ describe('PlayerContext filtered queue navigation', () => {
     })
 
     act(() => {
+      latestPlayer.playStation(deadLocal)
+    })
+    act(() => {
+      container.querySelector('audio')?.dispatchEvent(new Event('error'))
+    })
+    act(() => {
       latestPlayer.setQueue([s1, deadLocal], {
         hasMore: true,
         lastCursorId: deadLocal.id,
       })
       latestPlayer.setCurrentStation(s1)
-      setActiveStreamState(deadLocal.id, 'offline', 'timeout')
     })
 
     await act(async () => {
@@ -842,6 +852,7 @@ describe('PlayerContext playback session across reloads', () => {
     window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
+    resetPlaybackSession()
   })
 
   afterEach(() => {
@@ -853,6 +864,7 @@ describe('PlayerContext playback session across reloads', () => {
     window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
+    resetPlaybackSession()
     vi.restoreAllMocks()
   })
 
@@ -982,16 +994,26 @@ describe('PlayerContext playback session across reloads', () => {
     act(() => {
       latestPlayer.playStation(s1)
     })
-    expect(readPlaybackSession()).toEqual({ station: s1, playing: true })
+    expect(readPlaybackSession()).toEqual({
+      station: s1,
+      playing: true,
+      trail: [s1],
+      offlineStationIds: [],
+    })
 
     act(() => {
       latestPlayer.pause()
     })
-    expect(readPlaybackSession()).toEqual({ station: s1, playing: false })
+    expect(readPlaybackSession()).toEqual({
+      station: s1,
+      playing: false,
+      trail: [s1],
+      offlineStationIds: [],
+    })
 
     act(() => {
       latestPlayer.closePlayer()
     })
-    expect(readPlaybackSession()).toBeNull()
+    expect(readPlaybackSession()).toMatchObject({ station: null, playing: false, trail: [s1] })
   })
 })

@@ -15,22 +15,19 @@ import { useAudio } from '@/features/player/hooks/useAudio'
 import { useAudioAnalyser, type VisualizerMode } from '@/features/player/hooks/useAudioAnalyser'
 import { useMediaSession } from '@/features/player/hooks/useMediaSession'
 import { type NowPlayingHistoryEntry, useNowPlaying } from '@/features/player/hooks/useNowPlaying'
-import { useStreamStatusSnapshot } from '@/features/player/hooks/useStreamStatus'
+import { usePlaybackSessionSnapshot } from '@/features/player/hooks/usePlaybackSession'
 import {
-  clearPlaybackSession,
-  readPlaybackSession,
-  writePlaybackSession,
+  isStationOffline,
+  noteStreamStatus,
+  recordPlayed,
+  restorePlaybackSession,
+  rewindTrail,
+  syncPlayback,
 } from '@/features/player/playback-session'
-import {
-  appendToTrail,
-  findPreviousInTrail,
-  readPlaybackTrail,
-  writePlaybackTrail,
-} from '@/features/player/playback-trail'
+import { findPreviousInTrail } from '@/features/player/playback-trail'
 import { stationPlayback } from '@/features/player/station-playback'
 import {
   isMixedContentStream,
-  isStationMarkedOffline,
   type StreamFailureReason,
   type StreamStatus,
   setActiveStreamState,
@@ -132,7 +129,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [isDeckExpanded, setDeckExpanded] = useState(false)
   const [hasClosedPlayer, setHasClosedPlayer] = useState(false)
   const [hasRestoredSession, setHasRestoredSession] = useState(false)
-  const [trail, setTrail] = useState<Station[]>([])
+  const playback = usePlaybackSessionSnapshot()
+  const trail = playback.trail
   const queueGenerationRef = useRef(0)
   const playbackIntentRef = useRef(0)
   const randomLoadingRef = useRef(false)
@@ -140,7 +138,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const lastSrcRef = useRef<string | null>(null)
   /** True from a reload restore until the user explicitly plays or closes something. */
   const restoredSessionRef = useRef(false)
-  const { offlineStationIds } = useStreamStatusSnapshot()
+  const isOffline = (stationId: string) => playback.offlineStationIds.has(stationId)
 
   const src = currentStation?.streamUrl ?? null
 
@@ -206,11 +204,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     : -1
 
   const nextIndex = currentStation
-    ? findNextPlayableIndex(queue, currentIndex, offlineStationIds)
+    ? findNextPlayableIndex(queue, currentIndex, playback.offlineStationIds)
     : -1
 
   const prevTrailIndex = currentStation
-    ? findPreviousInTrail(trail, currentStation.id, (id) => offlineStationIds.has(id))
+    ? findPreviousInTrail(trail, currentStation.id, isOffline)
     : -1
 
   const atStart = prevTrailIndex === -1
@@ -219,7 +217,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const requestPlay = useCallback((station: Station) => {
     restoredSessionRef.current = false
     recordStationPlayed(station)
-    setTrail((prev) => appendToTrail(prev, station))
+    recordPlayed(station)
     setPlayRequestId((prev) => prev + 1)
   }, [])
 
@@ -334,7 +332,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const previous = trail[prevTrailIndex]
     if (loading || !previous) return
     // Drop everything after the target so the next Previous keeps going further back.
-    setTrail(trail.slice(0, prevTrailIndex + 1))
+    rewindTrail(prevTrailIndex)
     playStation(previous)
   }, [loading, trail, prevTrailIndex, playStation])
 
@@ -345,7 +343,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const startFrom = currentIndex === -1 ? 0 : currentIndex + 1
     for (let i = startFrom; i < queue.length; i++) {
       const candidate = queue[i]
-      if (candidate && !isStationMarkedOffline(candidate.id)) {
+      if (candidate && !isStationOffline(candidate.id)) {
         playbackIntentRef.current += 1
         setCurrentStationState(candidate)
         requestPlay(candidate)
@@ -390,7 +388,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         hasMore = res.hasMore && Boolean(cursorId)
 
         for (const item of res.items) {
-          if (item.streamUrl && !existingIds.has(item.id) && !isStationMarkedOffline(item.id)) {
+          if (item.streamUrl && !existingIds.has(item.id) && !isStationOffline(item.id)) {
             existingIds.add(item.id)
             appendedPlayable.push(item)
           }
@@ -437,8 +435,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // Bring back the station from before a page reload, resuming it if it was playing.
   // Runs once after hydration so SSR markup is unaffected; it overrides any silent preselect.
   useEffect(() => {
-    const session = readPlaybackSession()
-    if (session) {
+    const session = restorePlaybackSession()
+    if (session?.station) {
       restoredSessionRef.current = true
       playbackIntentRef.current += 1
       setCurrentStationState(session.station)
@@ -446,25 +444,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayRequestId((prev) => prev + 1)
       }
     }
-    setTrail(readPlaybackTrail())
     setHasRestoredSession(true)
   }, [])
 
   useEffect(() => {
-    if (hasRestoredSession) writePlaybackTrail(trail)
-  }, [hasRestoredSession, trail])
-
-  useEffect(() => {
     if (!hasRestoredSession) return
-    if (!currentStation) {
-      clearPlaybackSession()
-      return
-    }
-    writePlaybackSession({
-      station: currentStation,
+    syncPlayback(
+      currentStation,
       // A blocked autoplay still means "the user wants this playing": keep it for the next reload.
-      playing: status === 'online' || status === 'buffering' || autoplayBlocked,
-    })
+      status === 'online' || status === 'buffering' || autoplayBlocked,
+    )
   }, [hasRestoredSession, currentStation, status, autoplayBlocked])
 
   // When the browser blocks autoplay (e.g. after a reload), resume on the user's first click
@@ -484,6 +473,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setActiveStreamState(currentStation?.id ?? null, status, failureReason)
+    noteStreamStatus(currentStation?.id ?? null, status)
   }, [currentStation?.id, status, failureReason])
 
   const { nowPlaying, streamInfo, trackHistory } = useNowPlaying({
