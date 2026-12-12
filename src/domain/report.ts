@@ -50,6 +50,9 @@ export type ValidatedStationReportInput = {
   details?: string
 }
 
+/** What a caller sends; the validator still checks it at runtime. */
+export type StationReportInput = ValidatedStationReportInput
+
 type FormatStationReportBodyParams = {
   station: Pick<
     Station,

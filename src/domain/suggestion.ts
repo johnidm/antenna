@@ -13,6 +13,9 @@ export type ValidatedSuggestionInput = {
   message: string
 }
 
+/** What a caller sends; the validator still checks it at runtime. */
+export type SuggestionInput = ValidatedSuggestionInput
+
 export function validateSuggestionInput(raw: unknown): ValidatedSuggestionInput {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Invalid suggestion input')

@@ -1,6 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import {
+  type CountryCodeInput,
+  type FetchRandomStationInput,
+  type FetchStationsInput,
+  type StationKeyInput,
   validateCountryCodeInput,
   validateFetchRandomStationInput,
   validateFetchStationsInput,
@@ -40,25 +44,25 @@ export const fetchDailyDiscovery = createServerFn({ method: 'GET' }).handler(asy
 })
 
 export const fetchStations = createServerFn({ method: 'GET' })
-  .validator(validateFetchStationsInput)
+  .validator((input: FetchStationsInput) => validateFetchStationsInput(input))
   .handler(async ({ data }) => {
     return listStationsForUi(data)
   })
 
 export const fetchStationProfile = createServerFn({ method: 'GET' })
-  .validator(validateStationKeyInput)
+  .validator((input: StationKeyInput) => validateStationKeyInput(input))
   .handler(async ({ data }) => {
     return getStationProfile(data.key)
   })
 
 export const fetchCountryPage = createServerFn({ method: 'GET' })
-  .validator(validateCountryCodeInput)
+  .validator((input: CountryCodeInput) => validateCountryCodeInput(input))
   .handler(async ({ data }) => {
     return getCountryPage(data.code)
   })
 
 export const fetchRandomStation = createServerFn({ method: 'GET' })
-  .validator(validateFetchRandomStationInput)
+  .validator((input: FetchRandomStationInput) => validateFetchRandomStationInput(input))
   .handler(async ({ data }) => {
     return getRandomStationForUi(data)
   })
