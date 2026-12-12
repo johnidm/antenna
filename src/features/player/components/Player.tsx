@@ -32,6 +32,7 @@ import { useFavorites } from '@/features/favorites/useFavorites'
 import { NowPlayingDeck } from '@/features/player/components/NowPlayingDeck'
 import { usePlayerShortcuts } from '@/features/player/hooks/usePlayerShortcuts'
 import { usePlayer } from '@/features/player/PlayerContext'
+import { stationPlayback } from '@/features/player/station-playback'
 import { getStreamFailureMessage } from '@/features/player/stream-status-store'
 import { StationAvatar } from '@/features/stations/components/StationAvatar'
 import { useShareStation } from '@/features/stations/useShareStation'
@@ -85,6 +86,7 @@ export function Player() {
   const deckWrapperRef = useRef<HTMLDivElement | null>(null)
   const hasStation = Boolean(currentStation)
   const isOffline = status === 'offline'
+  const action = currentStation ? stationPlayback(currentStation, status).action : null
 
   useIsomorphicLayoutEffect(() => {
     if (typeof document === 'undefined') return
@@ -415,9 +417,17 @@ export function Player() {
             <button
               type="button"
               onClick={togglePlay}
-              aria-label={isOffline ? 'Retry stream' : isPlaying ? 'Pause' : 'Play'}
-              aria-pressed={isPlaying}
-              title={isOffline ? 'Retry stream' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+              aria-label={
+                action === 'retry' ? 'Retry stream' : action === 'pause' ? 'Pause' : 'Play'
+              }
+              aria-pressed={action === 'pause'}
+              title={
+                action === 'retry'
+                  ? 'Retry stream'
+                  : action === 'pause'
+                    ? 'Pause (Space)'
+                    : 'Play (Space)'
+              }
               className="player-btn player-btn--primary h-12 w-12 sm:h-13 sm:w-13"
             >
               {isBuffering ? (

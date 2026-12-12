@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react'
+import type { Station } from '@/domain/station'
+import { type StationPlayback, stationPlayback } from '@/features/player/station-playback'
 import {
   getStreamStatusServerSnapshot,
   getStreamStatusSnapshot,
   resolveStationStreamStatus,
   type StreamFailureReason,
-  type StreamStatus,
   type StreamStatusSnapshot,
   subscribeStreamStatus,
 } from '@/features/player/stream-status-store'
@@ -17,18 +18,19 @@ export function useStreamStatusSnapshot(): StreamStatusSnapshot {
   )
 }
 
-export function useStationStreamStatus(
-  stationId: string,
-  hasStreamUrl: boolean,
-): {
-  status: StreamStatus
-  isActive: boolean
+/** How one station is playing right now, by the shared rule. */
+export function useStationPlayback(station: Pick<Station, 'id' | 'streamUrl'>): StationPlayback & {
   failureReason: StreamFailureReason | null
 } {
   const snapshot = useStreamStatusSnapshot()
-  const isActive = snapshot.activeStationId === stationId
-  const status = resolveStationStreamStatus(snapshot, stationId, hasStreamUrl)
-  const failureReason = isActive && status === 'offline' ? snapshot.activeFailureReason : null
+  const playback = stationPlayback(
+    station,
+    resolveStationStreamStatus(snapshot, station.id, Boolean(station.streamUrl)),
+  )
+  const failureReason =
+    snapshot.activeStationId === station.id && playback.state === 'offline'
+      ? snapshot.activeFailureReason
+      : null
 
-  return { status, isActive, failureReason }
+  return { ...playback, failureReason }
 }

@@ -10,6 +10,10 @@ Discovering and listening to live radio stations.
 A live radio stream in the catalog that a listener can find and play.
 _Avoid_: Radio, channel
 
+**Unavailable station**:
+A **Station** with no stream address, so it cannot be played or retried.
+_Avoid_: Offline station
+
 **Playback session**:
 Everything about what the listener is hearing now: the current **Station**, its stream status, the **Queue**, the **Trail** and the **Offline stations**.
 _Avoid_: Player state
