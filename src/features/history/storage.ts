@@ -80,15 +80,3 @@ export function writeHistoryToStorage(
     return false
   }
 }
-
-export function filterHistoryStations(entries: HistoryEntry[], query: string): Station[] {
-  const normalized = query.trim().toLowerCase()
-  const stations = entries.map((entry) => entry.station)
-  if (!normalized) return stations
-
-  return stations.filter((station) => {
-    if (station.name.toLowerCase().includes(normalized)) return true
-    if (station.country?.toLowerCase().includes(normalized)) return true
-    return station.tags.some((tag) => tag.toLowerCase().includes(normalized))
-  })
-}

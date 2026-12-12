@@ -95,7 +95,7 @@ describe('StationGrid favorites view', () => {
     ).not.toBeNull()
   })
 
-  it('renders helpful empty states for Favorites with and without a search query', () => {
+  it('renders a helpful empty state for Favorites', () => {
     act(() => {
       root.render(
         <StationGrid
@@ -117,26 +117,6 @@ describe('StationGrid favorites view', () => {
     expect(container.textContent).toContain(
       'No favorite stations yet — tap the heart in the player to save one',
     )
-
-    act(() => {
-      root.render(
-        <StationGrid
-          items={[]}
-          activeCountry={null}
-          isFavoritesView={true}
-          submittedQuery="ambient"
-          loading={false}
-          loadingMore={false}
-          hasMore={false}
-          error={null}
-          onSelectStation={vi.fn()}
-          onRetry={vi.fn()}
-          onLoadMore={vi.fn()}
-        />,
-      )
-    })
-
-    expect(container.textContent).toContain('No favorite stations found for "ambient"')
   })
 
   it('renders combined tag and country empty state when both filters are active', () => {

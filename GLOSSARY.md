@@ -36,3 +36,13 @@ _Avoid_: Trail
 
 **Offline station**:
 A **Station** whose stream failed during this visit and has not played successfully since.
+
+### Browsing
+
+**Browse view**:
+What Home is showing: exactly one of **Recommendations**, search results, a country and/or genre filter, Favorites or **Recently Played**. Search never combines with the others.
+_Avoid_: Tab, mode
+
+**Recommendations**:
+The random sample of **Stations** Home shows when nothing is searched or filtered.
+_Avoid_: Discovery

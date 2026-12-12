@@ -51,6 +51,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { POPULAR_GENRES, type PopularGenreTag } from '@/domain/genres'
+import { filterSearch } from '@/features/stations/browse-view'
 
 const GENRE_ICONS: Record<PopularGenreTag, LucideIcon> = {
   pop: Mic2,
@@ -108,13 +109,6 @@ const arrowButtonClassName =
 
 const chipBaseClassName =
   'inline-flex min-h-11 items-center rounded-lg border px-5 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-0'
-
-function buildTagSearch(nextTag: string | null, activeCountry: string | null) {
-  return {
-    ...(activeCountry ? { country: activeCountry } : {}),
-    ...(nextTag ? { tag: nextTag } : {}),
-  }
-}
 
 export function PopularGenres({ activeTag, activeCountry = null }: PopularGenresProps) {
   const listRef = useRef<HTMLUListElement>(null)
@@ -198,7 +192,7 @@ export function PopularGenres({ activeTag, activeCountry = null }: PopularGenres
               <li key={`custom:${activeTag}`} ref={activeChipRef} className="shrink-0">
                 <Link
                   to="/"
-                  search={buildTagSearch(null, activeCountry)}
+                  search={filterSearch(activeCountry, null)}
                   aria-pressed={true}
                   aria-label={`Clear tag filter ${activeTag}`}
                   className={`${chipBaseClassName} border-fg bg-fg`}
@@ -219,7 +213,7 @@ export function PopularGenres({ activeTag, activeCountry = null }: PopularGenres
                 <li key={genre.tag} ref={isActive ? activeChipRef : undefined} className="shrink-0">
                   <Link
                     to="/"
-                    search={buildTagSearch(isActive ? null : genre.tag, activeCountry)}
+                    search={filterSearch(activeCountry, isActive ? null : genre.tag)}
                     aria-pressed={isActive}
                     className={`${chipBaseClassName} ${
                       isActive

@@ -8,7 +8,7 @@ import {
   MIN_INDEXABLE_COUNTRY_STATIONS,
   type Station,
 } from '@/domain/station'
-import type { StationsSearch } from '@/features/stations/search'
+import type { StationsSearch } from '@/features/stations/browse-view'
 import { toJsonLd } from '@/lib/json-ld'
 
 export type CountryPageData = {
