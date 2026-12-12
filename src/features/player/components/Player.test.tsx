@@ -115,6 +115,7 @@ describe('Player UI behavior', () => {
     }
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
+    window.sessionStorage.clear()
     syncFavoritesFromStorage()
     resetStreamStatusStore()
     container = document.createElement('div')
@@ -128,6 +129,7 @@ describe('Player UI behavior', () => {
     })
     container.remove()
     window.localStorage.clear()
+    window.sessionStorage.clear()
     syncFavoritesFromStorage()
     resetStreamStatusStore()
     vi.restoreAllMocks()

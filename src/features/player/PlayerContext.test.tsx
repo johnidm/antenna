@@ -16,6 +16,10 @@ vi.mock('@/functions/stations.functions', () => ({
 
 import { getHistorySnapshot, syncHistoryFromStorage } from '@/features/history/store'
 import { PlayerProvider, usePlayer } from '@/features/player/PlayerContext'
+import {
+  PLAYBACK_SESSION_STORAGE_KEY,
+  readPlaybackSession,
+} from '@/features/player/playback-session'
 import { resetStreamStatusStore, setActiveStreamState } from '@/features/player/stream-status-store'
 
 function createMockAudioContextCtor<T extends object>(ctx: T) {
@@ -61,6 +65,7 @@ describe('PlayerContext filtered queue navigation', () => {
     fetchStationsMock.mockReset()
     fetchRandomStationMock.mockReset()
     window.localStorage.clear()
+    window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
     container = document.createElement('div')
@@ -85,6 +90,7 @@ describe('PlayerContext filtered queue navigation', () => {
     })
     container.remove()
     window.localStorage.clear()
+    window.sessionStorage.clear()
     syncHistoryFromStorage()
     resetStreamStatusStore()
     vi.restoreAllMocks()
@@ -712,4 +718,124 @@ describe('PlayerContext filtered queue navigation', () => {
       expect(latestPlayer.randomLoading).toBe(false)
     },
   )
+})
+
+describe('PlayerContext playback session across reloads', () => {
+  let container: HTMLDivElement
+  let root: Root
+  let latestPlayer: ReturnType<typeof usePlayer>
+  let playSpy: ReturnType<typeof vi.spyOn>
+
+  function mountProvider() {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root.render(
+        <PlayerProvider>
+          <PlayerHarness
+            onUpdate={(value) => {
+              latestPlayer = value
+            }}
+          />
+        </PlayerProvider>,
+      )
+    })
+  }
+
+  beforeEach(() => {
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    window.localStorage.clear()
+    window.sessionStorage.clear()
+    syncHistoryFromStorage()
+    resetStreamStatusStore()
+  })
+
+  afterEach(() => {
+    act(() => {
+      root.unmount()
+    })
+    container.remove()
+    window.localStorage.clear()
+    window.sessionStorage.clear()
+    syncHistoryFromStorage()
+    resetStreamStatusStore()
+    vi.restoreAllMocks()
+  })
+
+  it('restores and resumes the station that was playing before a reload', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    window.sessionStorage.setItem(
+      PLAYBACK_SESSION_STORAGE_KEY,
+      JSON.stringify({ station: s1, playing: true }),
+    )
+
+    mountProvider()
+
+    expect(latestPlayer.currentStation?.id).toBe(s1.id)
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(latestPlayer.isBuffering).toBe(true)
+    // Resuming after a reload is not a new listen.
+    expect(getHistorySnapshot().items).toEqual([])
+  })
+
+  it('restores a paused station without starting playback', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    window.sessionStorage.setItem(
+      PLAYBACK_SESSION_STORAGE_KEY,
+      JSON.stringify({ station: s1, playing: false }),
+    )
+
+    mountProvider()
+
+    expect(latestPlayer.currentStation?.id).toBe(s1.id)
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps the restored station when a route silently preselects another one', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    const s2 = makeStation('st-2', 'Beta')
+    window.sessionStorage.setItem(
+      PLAYBACK_SESSION_STORAGE_KEY,
+      JSON.stringify({ station: s1, playing: true }),
+    )
+
+    mountProvider()
+    act(() => {
+      latestPlayer.setCurrentStation(s2)
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe(s1.id)
+  })
+
+  it('ignores a corrupt session', () => {
+    window.sessionStorage.setItem(PLAYBACK_SESSION_STORAGE_KEY, '{not json')
+
+    mountProvider()
+
+    expect(latestPlayer.currentStation).toBeNull()
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('saves the current station and playing state, and clears it when the player closes', () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    mountProvider()
+
+    act(() => {
+      latestPlayer.playStation(s1)
+    })
+    expect(readPlaybackSession()).toEqual({ station: s1, playing: true })
+
+    act(() => {
+      latestPlayer.pause()
+    })
+    expect(readPlaybackSession()).toEqual({ station: s1, playing: false })
+
+    act(() => {
+      latestPlayer.closePlayer()
+    })
+    expect(readPlaybackSession()).toBeNull()
+  })
 })
