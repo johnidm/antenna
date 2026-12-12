@@ -3,6 +3,7 @@ import {
   parseStreamInfoFromHeaders,
   type StreamInfo,
 } from '@/domain/now-playing'
+import { isPrivateAddress } from '@/server/public-address.server'
 
 const ICY_USER_AGENT = 'Antenna/1.0'
 const DEFAULT_TIMEOUT_MS = 4500
@@ -33,47 +34,6 @@ export type FetchIcyMetadataOptions = {
   fetchImpl?: typeof fetch
 }
 
-function isPrivateIpv4(host: string): boolean {
-  const parts = host.split('.')
-  if (parts.length !== 4) return false
-  const octets: number[] = []
-  for (const part of parts) {
-    if (!/^\d{1,3}$/.test(part)) return false
-    const num = Number(part)
-    if (num < 0 || num > 255) return false
-    octets.push(num)
-  }
-
-  const [a, b] = octets
-  if (a === 0 || a === 10 || a === 127) return true
-  if (a === 169 && b === 254) return true
-  if (a === 172 && b >= 16 && b <= 31) return true
-  if (a === 192 && b === 168) return true
-  if (a === 100 && b >= 64 && b <= 127) return true
-  if (a >= 224) return true
-  return false
-}
-
-function isPrivateIpv6(host: string): boolean {
-  const normalized = host.replace(/^\[|\]$/g, '').toLowerCase()
-  if (!normalized.includes(':')) return false
-  if (normalized === '::' || normalized === '::1') return true
-  if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true
-  if (
-    normalized.startsWith('fe8') ||
-    normalized.startsWith('fe9') ||
-    normalized.startsWith('fea') ||
-    normalized.startsWith('feb')
-  ) {
-    return true
-  }
-  if (normalized.startsWith('::ffff:')) {
-    const mapped = normalized.slice('::ffff:'.length)
-    if (isPrivateIpv4(mapped)) return true
-  }
-  return false
-}
-
 export function isSafePublicStreamUrl(rawUrl: string): URL | null {
   let parsed: URL
   try {
@@ -97,7 +57,7 @@ export function isSafePublicStreamUrl(rawUrl: string): URL | null {
     return null
   }
 
-  if (isPrivateIpv4(hostname) || isPrivateIpv6(hostname)) {
+  if (isPrivateAddress(hostname)) {
     return null
   }
 
