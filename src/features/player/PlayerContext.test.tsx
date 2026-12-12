@@ -810,6 +810,47 @@ describe('PlayerContext playback session across reloads', () => {
     expect(latestPlayer.currentStation?.id).toBe(s1.id)
   })
 
+  it('keeps the playing intent when autoplay is blocked and resumes on the first page click', async () => {
+    const s1 = makeStation('st-1', 'Alpha')
+    window.sessionStorage.setItem(
+      PLAYBACK_SESSION_STORAGE_KEY,
+      JSON.stringify({ station: s1, playing: true }),
+    )
+    const notAllowed = new Error('blocked')
+    notAllowed.name = 'NotAllowedError'
+    playSpy.mockRejectedValueOnce(notAllowed)
+
+    mountProvider()
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(latestPlayer.currentStation?.id).toBe(s1.id)
+    expect(latestPlayer.isBuffering).toBe(false)
+    expect(readPlaybackSession()?.playing).toBe(true)
+
+    // A click on a control is left to that control, so a Play button doesn't toggle twice.
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    act(() => {
+      button.click()
+    })
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    button.remove()
+
+    act(() => {
+      document.body.click()
+    })
+    expect(playSpy).toHaveBeenCalledTimes(2)
+    expect(latestPlayer.isBuffering).toBe(true)
+
+    // Once playback starts again, further clicks do nothing.
+    act(() => {
+      document.body.click()
+    })
+    expect(playSpy).toHaveBeenCalledTimes(2)
+  })
+
   it('ignores a corrupt session', () => {
     window.sessionStorage.setItem(PLAYBACK_SESSION_STORAGE_KEY, '{not json')
 

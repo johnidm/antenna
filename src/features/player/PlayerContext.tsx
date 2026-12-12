@@ -36,6 +36,13 @@ import {
 
 const MAX_CONTINUATION_PAGES = 3
 
+const INTERACTIVE_CONTROL_SELECTOR =
+  'button, [role="button"], [role="slider"], input, select, textarea, label, summary, [contenteditable="true"]'
+
+function isInteractiveControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(INTERACTIVE_CONTROL_SELECTOR) !== null
+}
+
 function findPrevPlayableIndex(
   queue: Station[],
   fromIndex: number,
@@ -149,6 +156,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     failureReason,
     isPlaying,
     isBuffering,
+    autoplayBlocked,
     error,
     play: rawPlay,
     retry: rawRetry,
@@ -454,9 +462,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     writePlaybackSession({
       station: currentStation,
-      playing: status === 'online' || status === 'buffering',
+      // A blocked autoplay still means "the user wants this playing": keep it for the next reload.
+      playing: status === 'online' || status === 'buffering' || autoplayBlocked,
     })
-  }, [hasRestoredSession, currentStation, status])
+  }, [hasRestoredSession, currentStation, status, autoplayBlocked])
+
+  // When the browser blocks autoplay (e.g. after a reload), resume on the user's first click
+  // anywhere on the page. Clicks on controls are left alone: they start or toggle playback
+  // themselves, and resuming first would make a Play button immediately pause again.
+  useEffect(() => {
+    if (!autoplayBlocked || typeof document === 'undefined') return
+    const handleClick = (event: MouseEvent) => {
+      if (isInteractiveControl(event.target)) return
+      play()
+    }
+    document.addEventListener('click', handleClick, true)
+    return () => {
+      document.removeEventListener('click', handleClick, true)
+    }
+  }, [autoplayBlocked, play])
 
   useEffect(() => {
     setActiveStreamState(currentStation?.id ?? null, status, failureReason)
