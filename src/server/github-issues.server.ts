@@ -31,9 +31,7 @@ type GitHubIssueSummary = {
   labels?: Array<{ name?: string }>
 }
 
-export function resolveGitHubIssuesRepo(
-  env: Record<string, string | undefined> = process.env,
-): string {
+function resolveGitHubIssuesRepo(env: Record<string, string | undefined> = process.env): string {
   const candidate = env.GITHUB_REPO?.trim()
   if (candidate && GITHUB_REPO_PATTERN.test(candidate)) {
     return candidate
@@ -41,7 +39,7 @@ export function resolveGitHubIssuesRepo(
   return DEFAULT_GITHUB_REPO
 }
 
-export function resolveGitHubIssuesConfig(
+function resolveGitHubIssuesConfig(
   env: Record<string, string | undefined> = process.env,
 ): GitHubIssuesConfig | null {
   const token = env.GITHUB_TOKEN?.trim()
@@ -54,10 +52,9 @@ export function resolveGitHubIssuesConfig(
 
 /**
  * Builds a "prefill" result that points the user at a pre-filled GitHub "new issue"
- * URL, used whenever no server-side token is configured. Shared by every community
- * submission path so the fallback and its error handling stay in one place.
+ * URL, used whenever no server-side token is configured.
  */
-export function buildPrefillResult(params: {
+function buildPrefillResult(params: {
   repo: string
   title: string
   body: string
@@ -203,6 +200,10 @@ async function findExistingOpenIssue(
   return null
 }
 
+/**
+ * The one path for every Submission: file it on GitHub when a token is configured,
+ * otherwise hand back a pre-filled "new issue" link.
+ */
 export async function submitOrPrefillGitHubIssue(params: {
   title: string
   body: string
@@ -211,19 +212,23 @@ export async function submitOrPrefillGitHubIssue(params: {
   fetchImpl?: typeof fetch
   errorMessage: string
   logContext: string
+  /** How to file on GitHub when a token is configured; by default, open a new issue. */
+  file?: (config: GitHubIssuesConfig) => Promise<{ issueUrl: string; issueNumber: number }>
 }): Promise<GitHubIssueSubmissionResult> {
   const env = params.env ?? process.env
   const config = resolveGitHubIssuesConfig(env)
 
   if (config) {
     try {
-      const created = await createGitHubIssue({
-        config,
-        title: params.title,
-        body: params.body,
-        labels: params.labels,
-        fetchImpl: params.fetchImpl ?? globalThis.fetch,
-      })
+      const created = params.file
+        ? await params.file(config)
+        : await createGitHubIssue({
+            config,
+            title: params.title,
+            body: params.body,
+            labels: params.labels,
+            fetchImpl: params.fetchImpl ?? globalThis.fetch,
+          })
       return {
         ok: true,
         mode: 'github',

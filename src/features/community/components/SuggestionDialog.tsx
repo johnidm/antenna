@@ -1,10 +1,11 @@
-import { Loader2, MessageSquarePlus } from 'lucide-react'
+import { MessageSquarePlus } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { ModalDialog } from '@/components/ui/ModalDialog'
-import type { GitHubIssueSubmissionResult } from '@/domain/github-issues'
 import { MAX_SUGGESTION_LENGTH } from '@/domain/suggestion'
 import { FormError } from '@/features/community/components/FormError'
 import { GitHubIssueResultView } from '@/features/community/components/GitHubIssueResultView'
+import { SubmissionActions } from '@/features/community/components/SubmissionActions'
+import { useSubmission } from '@/features/community/useSubmission'
 import { submitSuggestion } from '@/functions/community.functions'
 
 type SuggestionDialogProps = {
@@ -14,10 +15,8 @@ type SuggestionDialogProps = {
 export function SuggestionDialog({ onClose }: SuggestionDialogProps) {
   const messageId = useId()
   const [message, setMessage] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [result, setResult] = useState<Extract<GitHubIssueSubmissionResult, { ok: true }> | null>(
-    null,
+  const { submitting, errorMessage, result, submit, clearError } = useSubmission(
+    'Could not send your suggestion right now. Please try again.',
   )
 
   const canSubmit = message.trim().length > 0
@@ -26,25 +25,11 @@ export function SuggestionDialog({ onClose }: SuggestionDialogProps) {
     event.preventDefault()
     if (!canSubmit || submitting) return
 
-    setSubmitting(true)
-    setErrorMessage(null)
-
-    try {
-      const response = await submitSuggestion({
+    await submit(() =>
+      submitSuggestion({
         data: { message: message.trim() },
-      })
-
-      if (!response.ok) {
-        setErrorMessage(response.error)
-        return
-      }
-
-      setResult(response)
-    } catch {
-      setErrorMessage('Could not send your suggestion right now. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
+      }),
+    )
   }
 
   return (
@@ -91,7 +76,7 @@ export function SuggestionDialog({ onClose }: SuggestionDialogProps) {
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value)
-                setErrorMessage(null)
+                clearError()
               }}
               placeholder="Share a feature idea, feedback, or anything you'd like to see on Antenna..."
               className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted/70 focus:border-fg focus:outline-none sm:text-sm"
@@ -100,29 +85,13 @@ export function SuggestionDialog({ onClose }: SuggestionDialogProps) {
 
           {errorMessage && <FormError message={errorMessage} />}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!canSubmit || submitting}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Sending...
-                </>
-              ) : (
-                'Send suggestion'
-              )}
-            </button>
-          </div>
+          <SubmissionActions
+            label="Send suggestion"
+            submittingLabel="Sending..."
+            submitting={submitting}
+            disabled={!canSubmit}
+            onCancel={onClose}
+          />
         </form>
       )}
     </ModalDialog>

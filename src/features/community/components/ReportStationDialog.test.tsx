@@ -161,6 +161,11 @@ describe('ReportStationDialog', () => {
     )
 
     act(() => {
+      setTextareaValue(container.querySelector('textarea') as HTMLTextAreaElement, 'Still broken')
+    })
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+
+    act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     })
     expect(onClose).toHaveBeenCalledTimes(1)

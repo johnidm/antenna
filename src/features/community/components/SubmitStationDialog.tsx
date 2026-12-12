@@ -1,13 +1,14 @@
-import { Loader2, Radio } from 'lucide-react'
+import { Radio } from 'lucide-react'
 import { type FormEvent, useId, useMemo, useState } from 'react'
 import { ModalDialog } from '@/components/ui/ModalDialog'
 import { SearchableSelect, type SearchableSelectOption } from '@/components/ui/SearchableSelect'
 import { POPULAR_GENRES } from '@/domain/genres'
-import type { GitHubIssueSubmissionResult } from '@/domain/github-issues'
 import { toSafeHttpUrl } from '@/domain/station'
 import { MAX_STATION_NAME_LENGTH, MAX_STATION_URL_LENGTH } from '@/domain/station-submission'
 import { FormError } from '@/features/community/components/FormError'
 import { GitHubIssueResultView } from '@/features/community/components/GitHubIssueResultView'
+import { SubmissionActions } from '@/features/community/components/SubmissionActions'
+import { useSubmission } from '@/features/community/useSubmission'
 import { submitNewStation } from '@/functions/community.functions'
 import { useCountries } from '@/hooks/useCountries'
 
@@ -49,10 +50,8 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
   const [genres, setGenres] = useState<string[]>([])
   const [homepageUrl, setHomepageUrl] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [result, setResult] = useState<Extract<GitHubIssueSubmissionResult, { ok: true }> | null>(
-    null,
+  const { submitting, errorMessage, result, submit, clearError, showError } = useSubmission(
+    'Could not submit the station right now. Please try again.',
   )
 
   const canSubmit = Boolean(name.trim() && streamUrl.trim() && country.trim() && genres.length > 0)
@@ -63,27 +62,24 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
 
     const safeStreamUrl = toSafeHttpUrl(streamUrl)
     if (!safeStreamUrl) {
-      setErrorMessage('Streaming URL must be a valid http:// or https:// URL.')
+      showError('Streaming URL must be a valid http:// or https:// URL.')
       return
     }
 
     const trimmedHomepage = homepageUrl.trim()
     if (trimmedHomepage && !toSafeHttpUrl(trimmedHomepage)) {
-      setErrorMessage('Website must be a valid http:// or https:// URL.')
+      showError('Website must be a valid http:// or https:// URL.')
       return
     }
 
     const trimmedLogo = logoUrl.trim()
     if (trimmedLogo && !toSafeHttpUrl(trimmedLogo)) {
-      setErrorMessage('Logo must be a valid http:// or https:// URL.')
+      showError('Logo must be a valid http:// or https:// URL.')
       return
     }
 
-    setSubmitting(true)
-    setErrorMessage(null)
-
-    try {
-      const response = await submitNewStation({
+    await submit(() =>
+      submitNewStation({
         data: {
           name: name.trim(),
           streamUrl: safeStreamUrl,
@@ -92,19 +88,8 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
           ...(trimmedHomepage ? { homepageUrl: trimmedHomepage } : {}),
           ...(trimmedLogo ? { logoUrl: trimmedLogo } : {}),
         },
-      })
-
-      if (!response.ok) {
-        setErrorMessage(response.error)
-        return
-      }
-
-      setResult(response)
-    } catch {
-      setErrorMessage('Could not submit the station right now. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
+      }),
+    )
   }
 
   const nameId = `${formId}-name`
@@ -150,7 +135,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
               value={name}
               onChange={(e) => {
                 setName(e.target.value)
-                setErrorMessage(null)
+                clearError()
               }}
               placeholder="e.g. Rádio Aurora"
               className={inputClassName}
@@ -170,7 +155,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
               value={streamUrl}
               onChange={(e) => {
                 setStreamUrl(e.target.value)
-                setErrorMessage(null)
+                clearError()
               }}
               placeholder="https://stream.example.com/live"
               className={inputClassName}
@@ -188,7 +173,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
               options={countryOptions}
               onChange={(nextCountry) => {
                 setCountry(nextCountry)
-                setErrorMessage(null)
+                clearError()
               }}
               placeholder="Select a country"
               searchPlaceholder="Search countries..."
@@ -211,7 +196,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
               options={genreOptions}
               onChange={(nextGenres) => {
                 setGenres(nextGenres)
-                setErrorMessage(null)
+                clearError()
               }}
               placeholder="Select genres"
               searchPlaceholder="Search or add genres..."
@@ -235,7 +220,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
                 value={homepageUrl}
                 onChange={(e) => {
                   setHomepageUrl(e.target.value)
-                  setErrorMessage(null)
+                  clearError()
                 }}
                 placeholder="https://example.com"
                 className={inputClassName}
@@ -254,7 +239,7 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
                 value={logoUrl}
                 onChange={(e) => {
                   setLogoUrl(e.target.value)
-                  setErrorMessage(null)
+                  clearError()
                 }}
                 placeholder="https://example.com/logo.png"
                 className={inputClassName}
@@ -264,29 +249,13 @@ export function SubmitStationDialog({ onClose }: SubmitStationDialogProps) {
 
           {errorMessage && <FormError message={errorMessage} />}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!canSubmit || submitting}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Submitting...
-                </>
-              ) : (
-                'Submit station'
-              )}
-            </button>
-          </div>
+          <SubmissionActions
+            label="Submit station"
+            submittingLabel="Submitting..."
+            submitting={submitting}
+            disabled={!canSubmit}
+            onCancel={onClose}
+          />
         </form>
       )}
     </ModalDialog>
