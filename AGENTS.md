@@ -21,6 +21,7 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 | Framework | TanStack Start `1.170.1` + TanStack Router `1.171.0` (React `19.3.1` SSR, file-based routing) |
 | Bundler / Runtime | Vite `8.4.1` + Nitro `3.0.261103-rc` (dual preset: `node-server` for Docker & `netlify` for Netlify) |
 | Catalog Storage | Embedded read-only SQLite (`src/server/data/stations.sqlite`) via Drizzle ORM `1.0.0-rc.6` (`drizzle-orm/node-sqlite`) over Node.js 24 built-in `node:sqlite` (`DatabaseSync`) |
+| AI extraction | Vercel AI SDK (`ai` + `@ai-sdk/*` providers) with `zod`, server-only, enabled by `AI_MODEL` |
 | Styling | Tailwind CSS `4.3.5` (`@tailwindcss/vite`) + CSS variables in `src/styles.css` |
 | Testing & Quality | Vitest `5.1.2` (`vitest.config.ts`), Biome `2.6.10` (`biome.json`), Knip `6.52.0`, TypeScript `7.0.2` |
 | Package Manager / Node | `pnpm@10.33.0` (`packageManager` + `save-exact=true`), Node.js `24+` |
@@ -43,6 +44,9 @@ Antenna is a full-stack web application for discovering, filtering, and streamin
 - `src/server/schema.server.ts` — Declarative Drizzle SQLite schema (`radioStation` table — tags stored as a JSON array in `tags` and filtered via `json_each`, unique `slug` column — plus secondary indexes matching `stations.sqlite`). **Server-only.**
 - `src/server/db.server.ts` — Lazy read-only Drizzle (`drizzle-orm/node-sqlite`) + `node:sqlite` (`DatabaseSync`) singleton (`getDb()`, `DrizzleDb`, `resolveDbPath()`, `setDbForTesting()`, `closeDb()`) with optional `STATIONS_DB_PATH` override and multi-environment path resolution. **Server-only.**
 - `src/server/data/stations.sqlite` — Committed, vacuumed read-only SQLite station catalog (copied into Nitro's server output dir via `vite.config.ts` `compiled` hook). **Server-only.**
+- `src/server/ai-model.server.ts` — Resolves `AI_MODEL=<provider>:<model-id>` and the provider's web search tool (`AI_WEB_SEARCH=false` turns it off); the only module that knows about AI providers. **Server-only.**
+- `src/server/safe-fetch.server.ts` + `public-address.server.ts` + `station-sources.server.ts` — Guarded fetching of user-supplied links (no private addresses) and their digest for extraction. Any new fetch of a user-supplied URL goes through `safeFetch`. **Server-only.**
+- `src/server/services/station-extraction.server.ts` — Fills the station submission form from pasted content; keeps only URLs present in the source material (`src/domain/station-extraction.ts`). **Server-only.**
 - `src/server/request-geo.server.ts` + `src/server/icy.server.ts` — Server-only request geolocation header parsing and Icecast/Shoutcast ICY metadata probing. **Server-only.**
 - `src/server/repositories/stations.server.ts` — All Drizzle SQLite queries (`countStations`, `getStationById`, `getDailyStation`, `getRelatedStations`, `listCountries`, `rowid`-sampled `getRandomStations` / `getRandomStation`, keyset-paginated `getStationsPaginated`, enforcing `deleted_at IS NULL`). **Sole importer of `src/server/db.server.ts`.**
 - `drizzle/` — Drizzle Kit migrations. `<timestamp>_baseline/` is an intentionally empty (no-op) migration whose `snapshot.json` records the existing catalog schema; never replace it with `CREATE TABLE` DDL. Run `pnpm db:migrate` only with `STATIONS_DB_PATH` pointing at a catalog copy.

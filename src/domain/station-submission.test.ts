@@ -46,6 +46,25 @@ describe('validateStationSubmissionInput', () => {
     })
   })
 
+  it('needs only name, country and genre', () => {
+    const input = validateStationSubmissionInput({
+      name: 'Radio Minimal',
+      streamUrl: '  ',
+      country: 'France',
+      genre: 'rock',
+    })
+
+    expect(input).toEqual({ name: 'Radio Minimal', country: 'France', genre: 'rock' })
+    expect(formatStationSubmissionIssueBody(input, '2026-12-06T18:30:00.000Z')).toContain(
+      '| Streaming URL | — |',
+    )
+    for (const missing of ['name', 'country', 'genre']) {
+      expect(() => validateStationSubmissionInput({ ...input, [missing]: '' })).toThrow(
+        `${missing} is required`,
+      )
+    }
+  })
+
   it('rejects missing required fields and non-HTTP URLs', () => {
     expect(() => validateStationSubmissionInput(null)).toThrow('Invalid station submission input')
     expect(() =>

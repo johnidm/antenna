@@ -18,6 +18,27 @@ pnpm dev
 
 The app will be available at `http://localhost:3000`.
 
+### Optional: AI-filled station submissions
+
+The **Submit a Station** dialog can fill itself from pasted text or a station link. It appears only when a model is configured with `AI_MODEL=<provider>:<model-id>` and that provider's credentials:
+
+| Provider | `AI_MODEL` prefix | Variables |
+| --- | --- | --- |
+| OpenAI | `openai:` | `OPENAI_API_KEY` |
+| Anthropic | `anthropic:` | `ANTHROPIC_API_KEY` |
+| Google Gemini | `google:` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| Any OpenAI-compatible endpoint (Ollama, OpenRouter, Groq, …) | `compatible:` | `AI_BASE_URL`, optional `AI_API_KEY` |
+
+For example:
+
+```bash
+AI_MODEL=anthropic:claude-haiku-5-5 ANTHROPIC_API_KEY=... pnpm dev
+```
+
+With `openai:`, `anthropic:` and `google:` the model also searches the web to find details that were not pasted, such as the stream address of a station given only by name. Set `AI_WEB_SEARCH=false` to turn this off. Providers bill web search separately, and some models do not support it (the form is then filled without it). Anthropic requires web search to be enabled in its console. `compatible:` endpoints do not search.
+
+The endpoint is public and has no rate limit: each request is capped, but the number of requests is not. **Set a spending limit on your provider account.**
+
 ### Optional: Inspecting the Catalog with Drizzle Kit
 
 ```bash

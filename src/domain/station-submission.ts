@@ -13,7 +13,7 @@ const MAX_STATION_GENRE_LENGTH = 200
 
 export type ValidatedStationSubmissionInput = {
   name: string
-  streamUrl: string
+  streamUrl?: string
   country: string
   genre: string
   homepageUrl?: string
@@ -34,27 +34,16 @@ function parseRequiredText(value: unknown, fieldName: string, maxLength: number)
   return cleaned
 }
 
-function parseHttpUrl(value: unknown, fieldName: string, required: true): string
-function parseHttpUrl(value: unknown, fieldName: string, required: false): string | undefined
-function parseHttpUrl(value: unknown, fieldName: string, required: boolean): string | undefined {
-  if (value === undefined || value === null) {
-    if (required) {
-      throw new Error(`${fieldName} is required`)
-    }
-    return undefined
-  }
+/** Every URL is optional; one that is given must be a safe web address. */
+function parseHttpUrl(value: unknown, fieldName: string): string | undefined {
+  if (value === undefined || value === null) return undefined
 
   if (typeof value !== 'string') {
     throw new Error(`Invalid ${fieldName}`)
   }
 
   const trimmed = value.trim()
-  if (trimmed === '') {
-    if (required) {
-      throw new Error(`${fieldName} is required`)
-    }
-    return undefined
-  }
+  if (trimmed === '') return undefined
 
   if (trimmed.length > MAX_STATION_URL_LENGTH) {
     throw new Error(`${fieldName} is too long`)
@@ -76,17 +65,17 @@ export function validateStationSubmissionInput(raw: unknown): ValidatedStationSu
   const input = raw as Record<string, unknown>
 
   const name = parseRequiredText(input.name, 'name', MAX_STATION_NAME_LENGTH)
-  const streamUrl = parseHttpUrl(input.streamUrl, 'streamUrl', true)
+  const streamUrl = parseHttpUrl(input.streamUrl, 'streamUrl')
   const country = parseRequiredText(input.country, 'country', MAX_STATION_COUNTRY_LENGTH)
   const genre = parseRequiredText(input.genre, 'genre', MAX_STATION_GENRE_LENGTH)
-  const homepageUrl = parseHttpUrl(input.homepageUrl, 'homepageUrl', false)
-  const logoUrl = parseHttpUrl(input.logoUrl, 'logoUrl', false)
+  const homepageUrl = parseHttpUrl(input.homepageUrl, 'homepageUrl')
+  const logoUrl = parseHttpUrl(input.logoUrl, 'logoUrl')
 
   return {
     name,
-    streamUrl,
     country,
     genre,
+    ...(streamUrl !== undefined ? { streamUrl } : {}),
     ...(homepageUrl !== undefined ? { homepageUrl } : {}),
     ...(logoUrl !== undefined ? { logoUrl } : {}),
   }

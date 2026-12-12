@@ -58,6 +58,7 @@ describe('isSafePublicStreamUrl', () => {
     expect(isSafePublicStreamUrl('http://192.168.1.50/stream')).toBeNull()
     expect(isSafePublicStreamUrl('http://172.16.0.1/stream')).toBeNull()
     expect(isSafePublicStreamUrl('http://[::1]:8000/stream')).toBeNull()
+    expect(isSafePublicStreamUrl('http://[::ffff:127.0.0.1]:8000/stream')).toBeNull()
     expect(isSafePublicStreamUrl('http://radio.local/stream')).toBeNull()
   })
 })
