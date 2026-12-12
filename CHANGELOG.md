@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.28](https://github.com/johnidm/antenna/compare/antenna-v0.1.27...antenna-v0.1.28) (2026-12-12)
+
+
+### Features
+
+* show popular genres on favorites and recently played ([1981e50](https://github.com/johnidm/antenna/commit/1981e507975f88ef1de2f7bea60cd00ca31dd96d))
+
+
+### Bug Fixes
+
+* make Previous return to the previously played station ([ff70e49](https://github.com/johnidm/antenna/commit/ff70e4993eb945bc3fb841c8e1c78a2d2f4ad70c))
+* make Previous return to the previously played station ([80a8e78](https://github.com/johnidm/antenna/commit/80a8e78c286565ac44d9a9756eae17150bb204b2))
+* **player:** correct stream refresh, offline marking and stale Next ([1e7fa0f](https://github.com/johnidm/antenna/commit/1e7fa0f4d3cb3d63d8e395ca45949b53002b3d43))
+* **player:** correct stream refresh, offline marking and stale Next ([15196d2](https://github.com/johnidm/antenna/commit/15196d296a33cdce2287749c906a84aeac11522d))
+
 ## [0.1.27](https://github.com/johnidm/antenna/compare/antenna-v0.1.26...antenna-v0.1.27) (2026-12-12)
 
 
