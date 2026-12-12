@@ -8,6 +8,7 @@ services:
       NODE_ENV: production
       # Optional AI-filled station submissions; see .env.example
       AI_MODEL: ${AI_MODEL:-}
+      AI_WEB_SEARCH: ${AI_WEB_SEARCH:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_API_KEY: ${AI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

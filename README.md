@@ -35,6 +35,8 @@ For example:
 AI_MODEL=anthropic:claude-haiku-5-5 ANTHROPIC_API_KEY=... pnpm dev
 ```
 
+With `openai:`, `anthropic:` and `google:` the model also searches the web to find details that were not pasted, such as the stream address of a station given only by name. Set `AI_WEB_SEARCH=false` to turn this off. Providers bill web search separately, and some models do not support it (the form is then filled without it). Anthropic requires web search to be enabled in its console. `compatible:` endpoints do not search.
+
 The endpoint is public and has no rate limit: each request is capped, but the number of requests is not. **Set a spending limit on your provider account.**
 
 ### Optional: Inspecting the Catalog with Drizzle Kit

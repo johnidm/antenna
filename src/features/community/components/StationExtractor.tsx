@@ -93,7 +93,7 @@ export function StationExtractor({ missingFields, onExtracted }: StationExtracto
       />
       <div className="flex items-start justify-between gap-3">
         <p id={hintId} className="font-mono text-[11px] leading-relaxed text-fg-muted">
-          This text, and pages it links to, are sent to an AI provider.{' '}
+          This text, and pages it links to, are sent to an AI provider, which may search the web.{' '}
           <span className="whitespace-nowrap">
             {content.length}/{MAX_EXTRACTION_INPUT_LENGTH}
           </span>

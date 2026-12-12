@@ -128,24 +128,36 @@ function digestResponse(response: SafeFetchResult): string {
   return `File content (${response.contentType}): ${response.body.slice(0, MAX_PLAYLIST_TEXT)}`
 }
 
-/** Reads the links in pasted content so the model can see what they point to. */
-export async function gatherStationSources(
-  content: string,
+/** Fetches pages and describes each; unreadable ones are listed apart. */
+export async function readStationPages(
+  urls: readonly string[],
   fetchUrl: typeof safeFetch = safeFetch,
-): Promise<{ sourceText: string; unreadableUrls: string[] }> {
-  const urls = extractUrls(content).slice(0, MAX_FETCHED_URLS)
+): Promise<{ sections: string[]; unreadableUrls: string[] }> {
   const responses = await Promise.all(urls.map((url) => fetchUrl(url)))
 
-  const sections = [`Pasted by the user:\n${content}`]
+  const sections: string[] = []
   const unreadableUrls: string[] = []
   responses.forEach((response, index) => {
     if (!response) {
       unreadableUrls.push(urls[index])
       return
     }
-    const resolved = response.url === urls[index] ? '' : ` (redirected to ${response.url})`
-    sections.push(`Fetched from ${urls[index]}${resolved}:\n${digestResponse(response)}`)
+    // Only the final address is named: search results often link through a redirector.
+    sections.push(`Fetched from ${response.url}:\n${digestResponse(response)}`)
   })
 
-  return { sourceText: sections.join('\n\n'), unreadableUrls }
+  return { sections, unreadableUrls }
+}
+
+/** Reads the links in pasted content so the model can see what they point to. */
+export async function gatherStationSources(
+  content: string,
+  fetchUrl: typeof safeFetch = safeFetch,
+): Promise<{ sourceText: string; unreadableUrls: string[] }> {
+  const urls = extractUrls(content).slice(0, MAX_FETCHED_URLS)
+  const { sections, unreadableUrls } = await readStationPages(urls, fetchUrl)
+  return {
+    sourceText: [`Pasted by the user:\n${content}`, ...sections].join('\n\n'),
+    unreadableUrls,
+  }
 }
