@@ -1,7 +1,6 @@
-import { Flag, Loader2 } from 'lucide-react'
+import { Flag } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { ModalDialog } from '@/components/ui/ModalDialog'
-import type { GitHubIssueSubmissionResult } from '@/domain/github-issues'
 import {
   MAX_REPORT_DETAILS_LENGTH,
   STATION_REPORT_REASON_META,
@@ -11,6 +10,8 @@ import {
 import { getSafeHttpHost, type Station } from '@/domain/station'
 import { FormError } from '@/features/community/components/FormError'
 import { GitHubIssueResultView } from '@/features/community/components/GitHubIssueResultView'
+import { SubmissionActions } from '@/features/community/components/SubmissionActions'
+import { useSubmission } from '@/features/community/useSubmission'
 import { submitStationReport } from '@/functions/community.functions'
 
 type ReportStationDialogProps = {
@@ -23,10 +24,8 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
   const detailsId = useId()
   const [reason, setReason] = useState<StationReportReason | null>(defaultReason ?? null)
   const [details, setDetails] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [result, setResult] = useState<Extract<GitHubIssueSubmissionResult, { ok: true }> | null>(
-    null,
+  const { submitting, errorMessage, result, submit, clearError } = useSubmission(
+    'Could not submit your report right now. Please try again.',
   )
 
   const streamHost = getSafeHttpHost(station.streamUrl)
@@ -36,29 +35,15 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
     event.preventDefault()
     if (!reason || submitting) return
 
-    setSubmitting(true)
-    setErrorMessage(null)
-
-    try {
-      const response = await submitStationReport({
+    await submit(() =>
+      submitStationReport({
         data: {
           stationId: station.id,
           reason,
           ...(details.trim() ? { details: details.trim() } : {}),
         },
-      })
-
-      if (!response.ok) {
-        setErrorMessage(response.error)
-        return
-      }
-
-      setResult(response)
-    } catch {
-      setErrorMessage('Could not submit your report right now. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
+      }),
+    )
   }
 
   return (
@@ -109,7 +94,7 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
                       checked={selected}
                       onChange={() => {
                         setReason(option)
-                        setErrorMessage(null)
+                        clearError()
                       }}
                       className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-fg"
                     />
@@ -145,7 +130,10 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
               rows={3}
               maxLength={MAX_REPORT_DETAILS_LENGTH}
               value={details}
-              onChange={(e) => setDetails(e.target.value)}
+              onChange={(e) => {
+                setDetails(e.target.value)
+                clearError()
+              }}
               placeholder="Optional: add any extra details to help verify or fix this station..."
               className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted/70 focus:border-fg focus:outline-none sm:text-sm"
             />
@@ -153,29 +141,13 @@ export function ReportStationDialog({ station, defaultReason, onClose }: ReportS
 
           {errorMessage && <FormError message={errorMessage} />}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-10 cursor-pointer items-center rounded-sm border border-border px-3.5 font-mono text-xs uppercase tracking-widest text-fg-muted transition-colors hover:border-fg hover:text-fg"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!reason || submitting}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-sm bg-fg px-4 font-mono text-xs uppercase tracking-widest text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Submitting...
-                </>
-              ) : (
-                'Submit report'
-              )}
-            </button>
-          </div>
+          <SubmissionActions
+            label="Submit report"
+            submittingLabel="Submitting..."
+            submitting={submitting}
+            disabled={!reason}
+            onCancel={onClose}
+          />
         </form>
       )}
     </ModalDialog>

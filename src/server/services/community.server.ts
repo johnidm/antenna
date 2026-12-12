@@ -20,9 +20,6 @@ import {
   type ValidatedSuggestionInput,
 } from '@/domain/suggestion'
 import {
-  buildPrefillResult,
-  resolveGitHubIssuesConfig,
-  resolveGitHubIssuesRepo,
   submitOrPrefillGitHubIssue,
   submitStationReportToGitHub,
 } from '@/server/github-issues.server'
@@ -62,37 +59,7 @@ export async function submitStationReportForUi(
 
   const reportedAt = (options.now ? options.now() : new Date()).toISOString()
 
-  const githubConfig = resolveGitHubIssuesConfig(env)
-  if (githubConfig) {
-    try {
-      const submitted = await submitStationReportToGitHub({
-        config: githubConfig,
-        station,
-        reason: input.reason,
-        reportedAt,
-        siteUrl: SITE_URL,
-        details: input.details,
-        fetchImpl: options.fetchImpl,
-      })
-
-      return {
-        ok: true,
-        mode: 'github',
-        issueUrl: submitted.issueUrl,
-        issueNumber: submitted.issueNumber,
-      }
-    } catch (error) {
-      console.error('[submitStationReportForUi] GitHub report submission failed:', error)
-      return {
-        ok: false,
-        reason: 'error',
-        error: 'Could not submit your report right now. Please try again later.',
-      }
-    }
-  }
-
-  return buildPrefillResult({
-    repo: resolveGitHubIssuesRepo(env),
+  return submitOrPrefillGitHubIssue({
     title: formatStationReportIssueTitle(station.name, station.countryCode),
     body: formatStationReportIssueBody({
       station,
@@ -102,6 +69,20 @@ export async function submitStationReportForUi(
       details: input.details,
     }),
     labels: [STATION_REPORT_LABEL, stationReportGithubLabel(input.reason)],
+    env,
+    errorMessage: 'Could not submit your report right now. Please try again later.',
+    logContext: 'submitStationReportForUi',
+    // Reports about a Station that already has an open issue become comments on it.
+    file: (config) =>
+      submitStationReportToGitHub({
+        config,
+        station,
+        reason: input.reason,
+        reportedAt,
+        siteUrl: SITE_URL,
+        details: input.details,
+        fetchImpl: options.fetchImpl,
+      }),
   })
 }
 

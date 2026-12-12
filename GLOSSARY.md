@@ -50,3 +50,9 @@ _Avoid_: Tab, mode
 **Recommendations**:
 The random sample of **Stations** Home shows when nothing is searched or filtered.
 _Avoid_: Discovery
+
+### Community
+
+**Submission**:
+Something a listener sends to the project: a report about a **Station**, a new **Station** or a suggestion.
+_Avoid_: Feedback, contribution
