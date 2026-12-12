@@ -13,6 +13,7 @@ function createInMemoryStationsDb(): DatabaseSync {
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
+      slug TEXT NOT NULL DEFAULT '',
       country TEXT,
       country_code TEXT,
       language TEXT,

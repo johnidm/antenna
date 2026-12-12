@@ -33,6 +33,7 @@ function makeStation(
   return {
     id,
     name,
+    slug: id,
     country: 'Brazil',
     countryCode: 'BR',
     language: 'portuguese',

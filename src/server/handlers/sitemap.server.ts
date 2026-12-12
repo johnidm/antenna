@@ -1,8 +1,12 @@
 import { SITE_URL } from '@/config/meta'
-import { buildCountryPageUrl, MIN_INDEXABLE_COUNTRY_STATIONS } from '@/domain/station'
+import {
+  buildCountryPageUrl,
+  buildStationShareUrl,
+  MIN_INDEXABLE_COUNTRY_STATIONS,
+} from '@/domain/station'
 import {
   countStations,
-  getStationIdsPage,
+  getStationSlugsPage,
   listCountries,
 } from '@/server/repositories/stations.server'
 
@@ -84,13 +88,13 @@ export async function handleStationsSitemapRequest(url: URL): Promise<Response> 
   const rawPage = Number(url.searchParams.get('page') ?? '0')
   const page = Number.isInteger(rawPage) && rawPage >= 0 ? rawPage : 0
 
-  const ids = await getStationIdsPage({
+  const slugs = await getStationSlugsPage({
     limit: SITEMAP_CHUNK_SIZE,
     offset: page * SITEMAP_CHUNK_SIZE,
   })
 
-  // Station ids are restricted to [A-Za-z0-9_-], so no XML entity escaping is needed.
-  const urls = ids.map((id) => `  <url><loc>${SITE_URL}/stations/${id}</loc></url>`)
+  // buildStationShareUrl percent-encodes the slug, so no XML entity escaping is needed.
+  const urls = slugs.map((slug) => `  <url><loc>${buildStationShareUrl({ slug })}</loc></url>`)
 
   return xmlResponse(
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`,

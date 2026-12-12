@@ -18,7 +18,7 @@ import { Route as SitemapStationsDotxmlRouteImport } from './routes/sitemap-stat
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as CountriesIndexRouteImport } from './routes/countries/index'
 import { Route as CountriesCodeRouteImport } from './routes/countries/$code'
-import { Route as StationsStationIdRouteImport } from './routes/stations/$stationId'
+import { Route as StationsSlugRouteImport } from './routes/stations/$slug'
 import { Route as ApiRadioNowPlayingRouteImport } from './routes/api/radio/now-playing'
 import { Route as ApiRadioRandomRouteImport } from './routes/api/radio/random'
 import { Route as ApiRadioStationsRouteImport } from './routes/api/radio/stations'
@@ -68,9 +68,9 @@ const CountriesCodeRoute = CountriesCodeRouteImport.update({
   path: '/countries/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StationsStationIdRoute = StationsStationIdRouteImport.update({
-  id: '/stations/$stationId',
-  path: '/stations/$stationId',
+const StationsSlugRoute = StationsSlugRouteImport.update({
+  id: '/stations/$slug',
+  path: '/stations/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRadioNowPlayingRoute = ApiRadioNowPlayingRouteImport.update({
@@ -98,7 +98,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/countries/$code': typeof CountriesCodeRoute
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/stations/$slug': typeof StationsSlugRoute
   '/countries/': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
@@ -113,7 +113,7 @@ export interface FileRoutesByTo {
   '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/countries/$code': typeof CountriesCodeRoute
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/stations/$slug': typeof StationsSlugRoute
   '/countries': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
@@ -129,7 +129,7 @@ export interface FileRoutesById {
   '/sitemap-stations.xml': typeof SitemapStationsDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/countries/$code': typeof CountriesCodeRoute
-  '/stations/$stationId': typeof StationsStationIdRoute
+  '/stations/$slug': typeof StationsSlugRoute
   '/countries/': typeof CountriesIndexRoute
   '/api/radio/now-playing': typeof ApiRadioNowPlayingRoute
   '/api/radio/random': typeof ApiRadioRandomRoute
@@ -146,7 +146,7 @@ export interface FileRouteTypes {
     | '/sitemap-stations.xml'
     | '/sitemap.xml'
     | '/countries/$code'
-    | '/stations/$stationId'
+    | '/stations/$slug'
     | '/countries/'
     | '/api/radio/now-playing'
     | '/api/radio/random'
@@ -161,7 +161,7 @@ export interface FileRouteTypes {
     | '/sitemap-stations.xml'
     | '/sitemap.xml'
     | '/countries/$code'
-    | '/stations/$stationId'
+    | '/stations/$slug'
     | '/countries'
     | '/api/radio/now-playing'
     | '/api/radio/random'
@@ -176,7 +176,7 @@ export interface FileRouteTypes {
     | '/sitemap-stations.xml'
     | '/sitemap.xml'
     | '/countries/$code'
-    | '/stations/$stationId'
+    | '/stations/$slug'
     | '/countries/'
     | '/api/radio/now-playing'
     | '/api/radio/random'
@@ -192,7 +192,7 @@ export interface RootRouteChildren {
   SitemapStationsDotxmlRoute: typeof SitemapStationsDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CountriesCodeRoute: typeof CountriesCodeRoute
-  StationsStationIdRoute: typeof StationsStationIdRoute
+  StationsSlugRoute: typeof StationsSlugRoute
   CountriesIndexRoute: typeof CountriesIndexRoute
   ApiRadioNowPlayingRoute: typeof ApiRadioNowPlayingRoute
   ApiRadioRandomRoute: typeof ApiRadioRandomRoute
@@ -264,11 +264,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CountriesCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/stations/$stationId': {
-      id: '/stations/$stationId'
-      path: '/stations/$stationId'
-      fullPath: '/stations/$stationId'
-      preLoaderRoute: typeof StationsStationIdRouteImport
+    '/stations/$slug': {
+      id: '/stations/$slug'
+      path: '/stations/$slug'
+      fullPath: '/stations/$slug'
+      preLoaderRoute: typeof StationsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/radio/now-playing': {
@@ -304,7 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapStationsDotxmlRoute: SitemapStationsDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   CountriesCodeRoute: CountriesCodeRoute,
-  StationsStationIdRoute: StationsStationIdRoute,
+  StationsSlugRoute: StationsSlugRoute,
   CountriesIndexRoute: CountriesIndexRoute,
   ApiRadioNowPlayingRoute: ApiRadioNowPlayingRoute,
   ApiRadioRandomRoute: ApiRadioRandomRoute,

@@ -60,6 +60,7 @@ import { StationProfile } from '@/features/stations/components/StationProfile'
 const mainStation: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -72,6 +73,7 @@ const mainStation: Station = {
 const relatedStation: Station = {
   id: 'st-2',
   name: 'Jazz Rio',
+  slug: 'jazz-rio',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -172,7 +174,7 @@ describe('StationProfile', () => {
       copyButton?.click()
       await Promise.resolve()
     })
-    expect(writeText).toHaveBeenCalledWith('https://antenna.show/stations/st-1')
+    expect(writeText).toHaveBeenCalledWith('https://antenna.show/stations/nova-fm')
     expect(container.textContent).toContain('Copied')
 
     // Related stations section renders

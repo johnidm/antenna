@@ -163,8 +163,8 @@ export function NowPlayingDeck({
           <div className="flex min-w-0 items-center gap-2">
             <Radio className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
             <Link
-              to="/stations/$stationId"
-              params={{ stationId: station.id }}
+              to="/stations/$slug"
+              params={{ slug: station.slug }}
               className="min-w-0 truncate font-mono text-sm font-semibold tracking-tight text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
             >
               {station.name}
@@ -390,8 +390,8 @@ export function NowPlayingDeck({
             </button>
           )}
           <Link
-            to="/stations/$stationId"
-            params={{ stationId: station.id }}
+            to="/stations/$slug"
+            params={{ slug: station.slug }}
             className="inline-flex h-9 items-center rounded-md border border-border bg-surface px-2.5 font-mono text-xs text-fg-muted transition-colors hover:border-fg hover:text-fg"
           >
             Station page
@@ -428,8 +428,8 @@ export function NowPlayingDeck({
             </button>
           )}
           <Link
-            to="/stations/$stationId"
-            params={{ stationId: station.id }}
+            to="/stations/$slug"
+            params={{ slug: station.slug }}
             className="font-mono text-[11px] text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
           >
             Station page

@@ -37,6 +37,7 @@ import { StationCard } from '@/features/stations/components/StationCard'
 const playableStation: Station = {
   id: 'st-1',
   name: 'Antenne Wiesbaden',
+  slug: 'antenne-wiesbaden',
   country: 'Germany',
   countryCode: 'DE',
   language: 'german',
@@ -50,6 +51,7 @@ const offlineStation: Station = {
   ...playableStation,
   id: 'st-offline',
   name: 'Silent FM',
+  slug: 'silent-fm',
   streamUrl: null,
 }
 
@@ -93,7 +95,7 @@ describe('StationCard', () => {
     // No external website link even when homepageUrl is set
     const links = Array.from(container.querySelectorAll('a'))
     expect(links).toHaveLength(1)
-    expect(links[0]?.getAttribute('href')).toBe('/stations/st-1')
+    expect(links[0]?.getAttribute('href')).toBe('/stations/antenne-wiesbaden')
     expect(links[0]?.getAttribute('target')).toBeNull()
     expect(links[0]?.className).toContain('after:inset-0')
 
@@ -121,7 +123,7 @@ describe('StationCard', () => {
       )
     })
 
-    expect(container.querySelector('a[href="/stations/st-offline"]')?.textContent).toBe('Silent FM')
+    expect(container.querySelector('a[href="/stations/silent-fm"]')?.textContent).toBe('Silent FM')
     expect(container.querySelector('button[aria-label^="Play "]')).toBeNull()
   })
 

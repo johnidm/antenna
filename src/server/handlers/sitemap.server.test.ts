@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { countStationsMock, getStationIdsPageMock, listCountriesMock } = vi.hoisted(() => ({
+const { countStationsMock, getStationSlugsPageMock, listCountriesMock } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
-  getStationIdsPageMock: vi.fn(),
+  getStationSlugsPageMock: vi.fn(),
   listCountriesMock: vi.fn(),
 }))
 
 vi.mock('@/server/repositories/stations.server', () => ({
   countStations: countStationsMock,
-  getStationIdsPage: getStationIdsPageMock,
+  getStationSlugsPage: getStationSlugsPageMock,
   listCountries: listCountriesMock,
 }))
 
@@ -23,7 +23,7 @@ import {
 describe('sitemap handlers', () => {
   beforeEach(() => {
     countStationsMock.mockReset()
-    getStationIdsPageMock.mockReset()
+    getStationSlugsPageMock.mockReset()
   })
 
   describe('index', () => {
@@ -81,27 +81,29 @@ describe('sitemap handlers', () => {
   })
 
   describe('stations', () => {
-    it('paginates by page param and emits one url per station id', async () => {
-      getStationIdsPageMock.mockResolvedValue(['aaa', 'bbb'])
+    it('paginates by page param and emits one percent-encoded url per station slug', async () => {
+      getStationSlugsPageMock.mockResolvedValue(['aaa', 'радио'])
 
       const res = await handleStationsSitemapRequest(
         new URL('https://antenna.show/sitemap-stations.xml?page=1'),
       )
       const xml = await res.text()
 
-      expect(getStationIdsPageMock).toHaveBeenCalledWith({
+      expect(getStationSlugsPageMock).toHaveBeenCalledWith({
         limit: SITEMAP_CHUNK_SIZE,
         offset: SITEMAP_CHUNK_SIZE,
       })
       expect(xml).toContain('<loc>https://antenna.show/stations/aaa</loc>')
-      expect(xml).toContain('<loc>https://antenna.show/stations/bbb</loc>')
+      expect(xml).toContain(
+        '<loc>https://antenna.show/stations/%D1%80%D0%B0%D0%B4%D0%B8%D0%BE</loc>',
+      )
     })
 
     it('falls back to page 0 for a missing or invalid page param', async () => {
-      getStationIdsPageMock.mockResolvedValue([])
+      getStationSlugsPageMock.mockResolvedValue([])
 
       await handleStationsSitemapRequest(new URL('https://antenna.show/sitemap-stations.xml'))
-      expect(getStationIdsPageMock).toHaveBeenLastCalledWith({
+      expect(getStationSlugsPageMock).toHaveBeenLastCalledWith({
         limit: SITEMAP_CHUNK_SIZE,
         offset: 0,
       })
@@ -109,7 +111,7 @@ describe('sitemap handlers', () => {
       await handleStationsSitemapRequest(
         new URL('https://antenna.show/sitemap-stations.xml?page=-5'),
       )
-      expect(getStationIdsPageMock).toHaveBeenLastCalledWith({
+      expect(getStationSlugsPageMock).toHaveBeenLastCalledWith({
         limit: SITEMAP_CHUNK_SIZE,
         offset: 0,
       })

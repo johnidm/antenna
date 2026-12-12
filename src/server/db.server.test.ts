@@ -16,6 +16,7 @@ function initMinimalRadioStationTable(sqlite: DatabaseSync): void {
     CREATE TABLE radio_station (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
+      slug TEXT NOT NULL,
       country TEXT,
       country_code TEXT,
       language TEXT,
@@ -40,6 +41,7 @@ async function createTempSqliteFile(): Promise<string> {
     .values({
       id: 'st-custom-1',
       name: 'Custom Radio',
+      slug: 'custom-radio',
       country: 'Brazil',
       countryCode: 'BR',
       language: 'portuguese',
@@ -107,6 +109,7 @@ describe('server db (Drizzle + node:sqlite)', () => {
     await drizzle({ client: mem }).insert(radioStation).values({
       id: 'st-mem-1',
       name: 'Memory FM',
+      slug: 'memory-fm',
       country: 'Brazil',
       countryCode: 'BR',
       language: 'portuguese',

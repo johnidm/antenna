@@ -19,6 +19,7 @@ import {
   getRandomStations,
   getRelatedStations,
   getStationById,
+  getStationBySlug,
   getStationsPaginated,
   listCountries,
   type PaginatedStationsResult,
@@ -158,9 +159,13 @@ export async function resolveUserCountry(countryCode: string | null): Promise<st
   }
 }
 
-export async function getStationProfile(id: string): Promise<StationProfileResult> {
+/**
+ * Loads a station profile by slug, falling back to the legacy id so old
+ * `/stations/<id>` links keep working (the route redirects them to the slug).
+ */
+export async function getStationProfile(key: string): Promise<StationProfileResult> {
   try {
-    const station = await getStationById(id)
+    const station = (await getStationBySlug(key)) ?? (await getStationById(key))
     if (!station) {
       return {
         ok: false,

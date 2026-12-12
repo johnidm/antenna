@@ -11,6 +11,7 @@ import {
 const stationA: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -23,6 +24,7 @@ const stationA: Station = {
 const stationB: Station = {
   id: 'st-2',
   name: 'Radio FIP',
+  slug: 'radio-fip',
   country: 'France',
   countryCode: 'FR',
   language: 'french',
@@ -51,6 +53,7 @@ describe('favorites storage helpers', () => {
       {
         id: 'st-partial',
         name: 'Partial Radio',
+        slug: 'partial-radio',
         country: 123,
         tags: ['rock', 42, null],
       },
@@ -60,6 +63,7 @@ describe('favorites storage helpers', () => {
       {
         id: 'st-partial',
         name: 'Partial Radio',
+        slug: 'partial-radio',
         country: null,
         countryCode: null,
         language: null,

@@ -43,6 +43,7 @@ function createMockMediaSession(): MockMediaSession {
 const sampleStation: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',

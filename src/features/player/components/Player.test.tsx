@@ -72,6 +72,7 @@ import { resetStreamStatusStore } from '@/features/player/stream-status-store'
 const sampleStation: Station = {
   id: 'st-1',
   name: 'Nova FM',
+  slug: 'nova-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: 'portuguese',
@@ -84,6 +85,7 @@ const sampleStation: Station = {
 const secondStation: Station = {
   id: 'st-2',
   name: 'Radio FIP',
+  slug: 'radio-fip',
   country: 'France',
   countryCode: 'FR',
   language: 'french',
@@ -158,7 +160,7 @@ describe('Player UI behavior', () => {
     const audio = container.querySelector('audio') as HTMLAudioElement | null
     expect(audio).not.toBeNull()
     expect(audio?.volume).toBeCloseTo(0.8, 2)
-    expect(container.querySelector('a[href="/stations/st-1"]')?.textContent).toBe('NOVA FM')
+    expect(container.querySelector('a[href="/stations/nova-fm"]')?.textContent).toBe('NOVA FM')
 
     // Broken logo fires error -> StationAvatar switches to monogram fallback "N"
     const img = container.querySelector('img')
@@ -351,7 +353,7 @@ describe('Player UI behavior', () => {
         excludeId: 'st-1',
       },
     })
-    expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
+    expect(container.querySelector('a[href="/stations/radio-fip"]')?.textContent).toBe('RADIO FIP')
     expect(playSpy).toHaveBeenCalledTimes(1)
   })
 
@@ -418,7 +420,7 @@ describe('Player UI behavior', () => {
       await Promise.resolve()
     })
 
-    expect(container.querySelector('a[href="/stations/st-2"]')?.textContent).toBe('RADIO FIP')
+    expect(container.querySelector('a[href="/stations/radio-fip"]')?.textContent).toBe('RADIO FIP')
   })
 
   it('displays live ICY now-playing metadata while playing and falls back to country when paused', async () => {

@@ -4,7 +4,7 @@ import {
   validateCountryCodeInput,
   validateFetchRandomStationInput,
   validateFetchStationsInput,
-  validateStationIdInput,
+  validateStationKeyInput,
 } from '@/domain/station'
 import { resolveCountryCodeFromHeaders } from '@/server/request-geo.server'
 import {
@@ -46,9 +46,9 @@ export const fetchStations = createServerFn({ method: 'GET' })
   })
 
 export const fetchStationProfile = createServerFn({ method: 'GET' })
-  .validator(validateStationIdInput)
+  .validator(validateStationKeyInput)
   .handler(async ({ data }) => {
-    return getStationProfile(data.id)
+    return getStationProfile(data.key)
   })
 
 export const fetchCountryPage = createServerFn({ method: 'GET' })

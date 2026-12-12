@@ -354,8 +354,8 @@ export function Player() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Link
-                  to="/stations/$stationId"
-                  params={{ stationId: currentStation.id }}
+                  to="/stations/$slug"
+                  params={{ slug: currentStation.slug }}
                   className="min-w-0 truncate font-mono text-[13px] font-bold leading-tight tracking-wider text-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-sm"
                   title={currentStation.name}
                 >

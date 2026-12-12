@@ -7,6 +7,7 @@ const {
   getRandomStationsMock,
   getStationsPaginatedMock,
   getStationByIdMock,
+  getStationBySlugMock,
   getRelatedStationsMock,
   getDailyStationMock,
 } = vi.hoisted(() => ({
@@ -16,6 +17,7 @@ const {
   getRandomStationsMock: vi.fn(),
   getStationsPaginatedMock: vi.fn(),
   getStationByIdMock: vi.fn(),
+  getStationBySlugMock: vi.fn(),
   getRelatedStationsMock: vi.fn(),
   getDailyStationMock: vi.fn(),
 }))
@@ -27,6 +29,7 @@ vi.mock('@/server/repositories/stations.server', () => ({
   getRandomStations: getRandomStationsMock,
   getStationsPaginated: getStationsPaginatedMock,
   getStationById: getStationByIdMock,
+  getStationBySlug: getStationBySlugMock,
   getRelatedStations: getRelatedStationsMock,
   getDailyStation: getDailyStationMock,
 }))
@@ -225,6 +228,18 @@ describe('stations service', () => {
       station,
       relatedStations: related,
     })
+
+    // Slug hit skips the legacy id lookup
+    getStationByIdMock.mockClear()
+    getStationBySlugMock.mockResolvedValueOnce(station)
+    getRelatedStationsMock.mockResolvedValueOnce(related)
+    await expect(getStationProfile('nova-jazz')).resolves.toEqual({
+      ok: true,
+      station,
+      relatedStations: related,
+    })
+    expect(getStationBySlugMock).toHaveBeenLastCalledWith('nova-jazz')
+    expect(getStationByIdMock).not.toHaveBeenCalled()
 
     // Missing station => not_found
     getStationByIdMock.mockResolvedValueOnce(null)

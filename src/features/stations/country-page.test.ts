@@ -11,6 +11,7 @@ const TINY = { name: 'Tuvalu', code: 'TV', stationCount: 1 }
 const station = {
   id: 'abc',
   name: '</script><b>FM',
+  slug: 'script-b-fm',
   country: 'Brazil',
   countryCode: 'BR',
   language: null,

@@ -19,6 +19,7 @@ import { resetStreamStatusStore } from '@/features/player/stream-status-store'
 const httpStation: Station = {
   id: 'st-1',
   name: 'Alpha',
+  slug: 'alpha',
   country: 'Russia',
   countryCode: 'RU',
   language: 'russian',
