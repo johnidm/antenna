@@ -43,61 +43,10 @@ pnpm db:studio   # Inspect bundled SQLite catalog
 
 See [`AGENTS.md`](./AGENTS.md) for architecture details and catalog migration workflows. Releases are automated with [Release Please](https://github.com/googleapis/release-please) using [Conventional Commits](https://www.conventionalcommits.org/).
 
-## REST API
+## References
 
-Public JSON API at `https://antenna.show` (interactive docs at [antenna.show/about](https://antenna.show/about)).
+AI agent skills used while building Antenna:
 
-### `GET /api/radio/stations`
-
-Returns a cursor-paginated list of radio stations (`400` on invalid cursor).
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `pageSize` | number | `20` | Items per page (`1`–`100`) |
-| `cursor` | string | — | Next page cursor from `pagination.nextCursor` |
-| `before` | string | — | Previous page cursor from `pagination.prevPage` |
-| `q` | string | — | Case-insensitive search by name, country, language, or tag |
-| `sortBy` | `name` \| `country` | `name` | Sort field |
-| `order` | `asc` \| `desc` | `asc` | Sort direction |
-| `country` | string | — | Exact country name |
-| `language` | string | — | Exact language |
-| `tag` | string | — | Stations containing this tag |
-
-```json
-{
-  "data": [
-    {
-      "id": "018edc4f-...",
-      "name": "Arrow Classic Rock",
-      "slug": "arrow-classic-rock",
-      "country": "Netherlands",
-      "countryCode": "NL",
-      "language": "dutch",
-      "streamUrl": "http://...",
-      "homepageUrl": "https://...",
-      "logoUrl": "https://...",
-      "tags": ["classic rock", "rock"]
-    }
-  ],
-  "pagination": {
-    "nextCursor": "MDE4ZWRj...",
-    "nextPage": "https://antenna.show/api/radio/stations?pageSize=20&cursor=MDE4ZWRj...",
-    "prevPage": "https://antenna.show/api/radio/stations?pageSize=20&before=MDAwMDAw...",
-    "hasMore": true,
-    "pageSize": 20
-  }
-}
-```
-
-```bash
-curl "https://antenna.show/api/radio/stations?q=rock&pageSize=10"
-curl "https://antenna.show/api/radio/stations?country=Germany&tag=jazz&cursor=<nextCursor>"
-```
-
-### `GET /api/radio/random`
-
-Returns a single random playable station as `{ "data": Station }` (`Cache-Control: no-store`, `404` when no station matches). Supports optional `country`, `language`, and `tag` query parameters.
-
-```bash
-curl "https://antenna.show/api/radio/random?tag=jazz&country=Brazil"
-```
+- [Marketing Skills](https://marketing-skills.com/) — Marketing, SEO, and growth skills for AI agents
+- [johnidm/skills](https://github.com/johnidm/skills) — Developer workflow skills (code review, audits, commits, PRs)
+- [AI Hero — Improve Codebase Architecture](https://www.aihero.dev/skills-improve-codebase-architecture) — Codebase architecture and module-deepening skill
