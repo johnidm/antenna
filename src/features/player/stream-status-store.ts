@@ -1,4 +1,4 @@
-export type StreamStatus = 'idle' | 'buffering' | 'online' | 'offline'
+export type StreamStatus = 'idle' | 'buffering' | 'reconnecting' | 'online' | 'offline'
 
 export type StreamFailureReason = 'error' | 'timeout' | 'ended' | 'mixed_content' | 'unsupported'
 

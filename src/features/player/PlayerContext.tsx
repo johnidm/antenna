@@ -70,6 +70,10 @@ type PlayerContextValue = {
   failureReason: StreamFailureReason | null
   isPlaying: boolean
   isBuffering: boolean
+  isReconnecting: boolean
+  reconnectAttempt: number
+  maxReconnectAttempts: number
+  isWaitingForNetwork: boolean
   error: string | null
   volume: number
   isMuted: boolean
@@ -136,6 +140,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     failureReason,
     isPlaying,
     isBuffering,
+    isReconnecting,
+    reconnectAttempt,
+    maxReconnectAttempts,
+    isWaitingForNetwork,
     autoplayBlocked,
     error,
     play: rawPlay,
@@ -361,8 +369,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!hasRestoredSession) return
     syncPlayback(
       currentStation,
-      // A blocked autoplay still means "the user wants this playing": keep it for the next reload.
-      status === 'online' || status === 'buffering' || autoplayBlocked,
+      // A blocked autoplay, and an in-flight reconnect, still mean "the user wants this
+      // playing": keep it for the next reload.
+      status === 'online' || status === 'buffering' || status === 'reconnecting' || autoplayBlocked,
     )
   }, [hasRestoredSession, currentStation, status, autoplayBlocked])
 
@@ -448,6 +457,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         failureReason,
         isPlaying,
         isBuffering,
+        isReconnecting,
+        reconnectAttempt,
+        maxReconnectAttempts,
+        isWaitingForNetwork,
         error,
         volume,
         isMuted,
