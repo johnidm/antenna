@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.31](https://github.com/johnidm/antenna/compare/antenna-v0.1.30...antenna-v0.1.31) (2026-12-15)
+
+
+### Features
+
+* **header:** collapse header actions into a mobile overflow menu ([d0267d4](https://github.com/johnidm/antenna/commit/d0267d458cc57bbe4711bf4a532311533c3809d9))
+* **header:** collapse header actions into a mobile overflow menu ([d3820db](https://github.com/johnidm/antenna/commit/d3820dba70eb50214a7dced19effa9051d999068))
+
 ## [0.1.30](https://github.com/johnidm/antenna/compare/antenna-v0.1.29...antenna-v0.1.30) (2026-12-15)
 
 
