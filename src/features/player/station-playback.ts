@@ -12,6 +12,7 @@ export type StationPlayback = {
 const BY_STATUS: Record<StreamStatus, StationPlayback> = {
   idle: { state: 'idle', action: 'play' },
   buffering: { state: 'connecting', action: 'pause' },
+  reconnecting: { state: 'connecting', action: 'pause' },
   online: { state: 'playing', action: 'pause' },
   offline: { state: 'offline', action: 'retry' },
 }

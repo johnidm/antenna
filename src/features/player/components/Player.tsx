@@ -57,6 +57,10 @@ export function Player() {
     failureReason,
     isPlaying,
     isBuffering,
+    isReconnecting,
+    reconnectAttempt,
+    maxReconnectAttempts,
+    isWaitingForNetwork,
     error,
     volume,
     isMuted,
@@ -171,11 +175,15 @@ export function Player() {
     .replace(/\s+/g, '_')
   const statusLabel = isOffline
     ? 'OFFLINE'
-    : isBuffering
-      ? 'BUFFERING'
-      : isPlaying
-        ? 'ONLINE'
-        : 'READY'
+    : isReconnecting
+      ? isWaitingForNetwork
+        ? 'NO NETWORK'
+        : `RECONNECTING ${reconnectAttempt}/${maxReconnectAttempts}`
+      : isBuffering
+        ? 'BUFFERING'
+        : isPlaying
+          ? 'ONLINE'
+          : 'READY'
   const failureMessage = error ?? getStreamFailureMessage(failureReason)
   const streamSummary = formatStreamSummary(streamInfo)
   const formattedTrack = isPlaying && nowPlaying ? formatNowPlaying(nowPlaying) : null
@@ -190,7 +198,7 @@ export function Player() {
         </span>
       )
     }
-    if (isBuffering) {
+    if (isBuffering || isReconnecting) {
       return <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
     }
     if (isOffline) {
@@ -238,7 +246,7 @@ export function Player() {
           {formattedTrack ? `Now playing: ${formattedTrack} on ${currentStation.name}` : ''}
         </p>
 
-        {isBuffering && (
+        {(isBuffering || isReconnecting) && (
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] w-full overflow-hidden bg-border/60">
             <div className="player-bar-buffer absolute inset-y-0 left-0 w-1/3 bg-fg/80" />
           </div>
@@ -390,7 +398,7 @@ export function Player() {
                 />
                 <span
                   className={`hidden shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest sm:inline-flex ${
-                    isPlaying || isOffline ? 'text-fg' : 'text-fg-muted'
+                    isPlaying || isOffline || isReconnecting ? 'text-fg' : 'text-fg-muted'
                   }`}
                   aria-live="polite"
                 >
@@ -430,7 +438,7 @@ export function Player() {
               }
               className="player-btn player-btn--primary h-12 w-12 sm:h-13 sm:w-13"
             >
-              {isBuffering ? (
+              {isBuffering || isReconnecting ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : isOffline ? (
                 <RotateCw className="h-5 w-5" />
@@ -477,7 +485,7 @@ export function Player() {
           <div className="col-span-3 row-start-2 -mt-0.5 flex items-center justify-between gap-3 sm:hidden">
             <span
               className={`inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest ${
-                isPlaying || isOffline ? 'text-fg' : 'text-fg-muted'
+                isPlaying || isOffline || isReconnecting ? 'text-fg' : 'text-fg-muted'
               }`}
               aria-live="polite"
             >

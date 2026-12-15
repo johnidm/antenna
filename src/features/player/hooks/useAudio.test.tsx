@@ -125,7 +125,7 @@ describe('useAudio', () => {
     expect(pauseSpy).toHaveBeenCalled()
   })
 
-  it('marks stream offline on ended or error and reloads audio on retry()', () => {
+  it('reloads audio and marks buffering on manual retry() after offline', () => {
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
 
@@ -143,17 +143,12 @@ describe('useAudio', () => {
 
     const audio = container.querySelector('audio') as HTMLAudioElement
 
+    // Never-played source that errors goes straight offline (no automatic reconnect).
     act(() => {
       latest.play()
-      audio.dispatchEvent(new Event('playing'))
-    })
-    expect(latest.status).toBe('online')
-
-    act(() => {
-      audio.dispatchEvent(new Event('ended'))
+      audio.dispatchEvent(new Event('error'))
     })
     expect(latest.status).toBe('offline')
-    expect(latest.failureReason).toBe('ended')
 
     act(() => {
       latest.retry()
@@ -161,6 +156,148 @@ describe('useAudio', () => {
     expect(loadSpy).toHaveBeenCalledTimes(1)
     expect(playSpy).toHaveBeenCalledTimes(2)
     expect(latest.status).toBe('buffering')
+  })
+
+  it('auto-reconnects a dropped live stream and recovers when it plays again', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/live"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+
+    act(() => {
+      latest.play()
+      audio.dispatchEvent(new Event('playing'))
+    })
+    expect(latest.status).toBe('online')
+
+    // A live stream that "ends" dropped its connection: reconnect rather than give up.
+    act(() => {
+      audio.dispatchEvent(new Event('ended'))
+    })
+    expect(latest.status).toBe('reconnecting')
+    expect(latest.isReconnecting).toBe(true)
+    expect(latest.reconnectAttempt).toBe(1)
+
+    // Backoff elapses, the reconnect attempt reloads and replays the element.
+    act(() => {
+      vi.advanceTimersByTime(1_000)
+    })
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(playSpy).toHaveBeenCalledTimes(2)
+    expect(latest.status).toBe('reconnecting')
+
+    act(() => {
+      audio.dispatchEvent(new Event('playing'))
+    })
+    expect(latest.status).toBe('online')
+    expect(latest.reconnectAttempt).toBe(0)
+  })
+
+  it('gives up with offline after exhausting reconnect attempts', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+
+    act(() => {
+      root.render(
+        <AudioHarness
+          src="https://stream.example.com/flaky"
+          timeoutMs={5_000}
+          onUpdate={(v) => {
+            latest = v
+          }}
+        />,
+      )
+    })
+
+    const audio = container.querySelector('audio') as HTMLAudioElement
+
+    act(() => {
+      latest.play()
+      audio.dispatchEvent(new Event('playing'))
+      audio.dispatchEvent(new Event('ended'))
+    })
+    expect(latest.status).toBe('reconnecting')
+
+    // Every reconnect attempt stalls (never fires 'playing'); walk through the whole budget.
+    act(() => {
+      vi.advanceTimersByTime(120_000)
+    })
+    expect(latest.status).toBe('offline')
+    expect(latest.failureReason).toBe('timeout')
+  })
+
+  it('holds for the network while offline and resumes when it returns', () => {
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+
+    const setOnline = (value: boolean) => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+    }
+
+    try {
+      act(() => {
+        root.render(
+          <AudioHarness
+            src="https://stream.example.com/mobile"
+            timeoutMs={5_000}
+            onUpdate={(v) => {
+              latest = v
+            }}
+          />,
+        )
+      })
+
+      const audio = container.querySelector('audio') as HTMLAudioElement
+
+      act(() => {
+        latest.play()
+        audio.dispatchEvent(new Event('playing'))
+      })
+      expect(latest.status).toBe('online')
+      expect(playSpy).toHaveBeenCalledTimes(1)
+
+      // Network drops: hold without consuming the retry budget.
+      act(() => {
+        setOnline(false)
+        window.dispatchEvent(new Event('offline'))
+      })
+      expect(latest.status).toBe('reconnecting')
+      expect(latest.isWaitingForNetwork).toBe(true)
+
+      // Timers passing must not fire a reconnect attempt while the network is down.
+      act(() => {
+        vi.advanceTimersByTime(60_000)
+      })
+      expect(playSpy).toHaveBeenCalledTimes(1)
+
+      // Network returns: reconnect immediately.
+      act(() => {
+        setOnline(true)
+        window.dispatchEvent(new Event('online'))
+      })
+      expect(latest.isWaitingForNetwork).toBe(false)
+      expect(playSpy).toHaveBeenCalledTimes(2)
+
+      act(() => {
+        audio.dispatchEvent(new Event('playing'))
+      })
+      expect(latest.status).toBe('online')
+    } finally {
+      setOnline(true)
+    }
   })
 
   it('returns to idle without marking offline on NotAllowedError (autoplay block)', async () => {
