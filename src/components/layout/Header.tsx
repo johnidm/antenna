@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Menu, MessageSquarePlus, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { HeaderMobileMenu } from '@/components/layout/HeaderMobileMenu'
 import { useSidebar } from '@/components/layout/SidebarContext'
 import { ThemeControl } from '@/components/layout/ThemeControl'
 import { SITE_TAGLINE } from '@/config/meta'
@@ -142,29 +143,35 @@ export function Header() {
         </form>
 
         <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => communityDialog?.openSuggestionDialog()}
-            aria-label="Have a suggestion?"
-            title="Have a suggestion?"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 lg:w-auto lg:px-3.5"
-          >
-            <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden whitespace-nowrap lg:inline">Have a suggestion?</span>
-          </button>
+          <div className="hidden sm:flex sm:items-center sm:gap-2">
+            <button
+              type="button"
+              onClick={() => communityDialog?.openSuggestionDialog()}
+              aria-label="Have a suggestion?"
+              title="Have a suggestion?"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 lg:w-auto lg:px-3.5"
+            >
+              <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap lg:inline">Have a suggestion?</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => communityDialog?.openSubmitStationDialog()}
-            aria-label="Submit a Station"
-            title="Submit a Station"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 md:w-auto md:px-3.5"
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden whitespace-nowrap md:inline">Submit a Station</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => communityDialog?.openSubmitStationDialog()}
+              aria-label="Submit a Station"
+              title="Submit a Station"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface font-mono text-xs text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35 sm:h-11 sm:w-11 md:w-auto md:px-3.5"
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap md:inline">Submit a Station</span>
+            </button>
 
-          <ThemeControl />
+            <ThemeControl />
+          </div>
+
+          <div className="sm:hidden">
+            <HeaderMobileMenu />
+          </div>
         </div>
       </div>
     </header>

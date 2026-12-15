@@ -3,7 +3,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, use
 import { useTheme } from '@/hooks/useTheme'
 import type { ThemeMode } from '@/lib/theme'
 
-const THEME_OPTIONS: ReadonlyArray<{
+export const THEME_OPTIONS: ReadonlyArray<{
   mode: ThemeMode
   label: string
   Icon: typeof Sun
