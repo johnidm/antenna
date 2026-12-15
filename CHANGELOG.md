@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.30](https://github.com/johnidm/antenna/compare/antenna-v0.1.29...antenna-v0.1.30) (2026-12-15)
+
+
+### Features
+
+* auto-reconnect dropped audio streams on unstable networks ([b51461e](https://github.com/johnidm/antenna/commit/b51461e43b6697af2f6d13ef9bb896b25085fb02))
+* auto-reconnect dropped audio streams on unstable networks ([45c9521](https://github.com/johnidm/antenna/commit/45c9521c7c5a961ffcf827d069f168869e56eaa4))
+
 ## [0.1.29](https://github.com/johnidm/antenna/compare/antenna-v0.1.28...antenna-v0.1.29) (2026-12-12)
 
 
