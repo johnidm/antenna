@@ -51,7 +51,6 @@ export const POPULAR_GENRES = [
   { label: 'R&B', tag: 'rnb' },
   { label: 'EDM', tag: 'edm' },
   { label: 'Reggaeton', tag: 'reggaeton' },
-  { label: 'Punk', tag: 'punk' },
 ] as const satisfies readonly GenreDefinition[]
 
 export type PopularGenreTag = (typeof POPULAR_GENRES)[number]['tag']

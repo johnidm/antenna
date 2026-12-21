@@ -23,7 +23,6 @@ import {
   Headphones,
   Heart,
   History,
-  Megaphone,
   MessageCircle,
   Mic,
   Mic2,
@@ -96,7 +95,6 @@ const GENRE_ICONS: Record<PopularGenreTag, LucideIcon> = {
   rnb: Moon,
   edm: Turntable,
   reggaeton: Drum,
-  punk: Megaphone,
 }
 
 type PopularGenresProps = {
