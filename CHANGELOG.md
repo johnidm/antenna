@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.32](https://github.com/johnidm/antenna/compare/antenna-v0.1.31...antenna-v0.1.32) (2026-12-23)
+
+
+### Bug Fixes
+
+* **data:** use browser-playable stream URL for 2LT Lithgow ([568ac82](https://github.com/johnidm/antenna/commit/568ac829ce24ec2867a989cb1be16c5744eefe40))
+* **data:** use browser-playable stream URL for 2LT Lithgow ([1cfb41b](https://github.com/johnidm/antenna/commit/1cfb41ba86313a16e9725009a4a3d7c401b80727))
+
 ## [0.1.31](https://github.com/johnidm/antenna/compare/antenna-v0.1.30...antenna-v0.1.31) (2026-12-15)
 
 
