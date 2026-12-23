@@ -1,4 +1,5 @@
 export const LINKS = {
+  website: 'https://johni.dev',
   github: 'https://github.com/johnidm/antenna',
   releases: 'https://github.com/johnidm/antenna/releases',
   linkedin: 'https://www.linkedin.com/in/johnidouglas/',

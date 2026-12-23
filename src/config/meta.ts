@@ -48,7 +48,7 @@ export const SITE_JSON_LD = JSON.stringify({
       '@id': `${SITE_URL}/#person`,
       name: 'Johni Douglas Marangon',
       url: `${SITE_URL}/about`,
-      sameAs: [LINKS.github, LINKS.linkedin, LINKS.youtube, LINKS.blog],
+      sameAs: [LINKS.website, LINKS.github, LINKS.linkedin, LINKS.youtube, LINKS.blog],
     },
   ],
 })
