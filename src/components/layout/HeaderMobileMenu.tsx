@@ -1,6 +1,8 @@
 import { Check, MessageSquarePlus, MoreVertical, Plus } from 'lucide-react'
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { THEME_OPTIONS } from '@/components/layout/ThemeControl'
+import { Github } from '@/components/ui/BrandIcons'
+import { LINKS } from '@/config/links'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { useTheme } from '@/hooks/useTheme'
 import type { ThemeMode } from '@/lib/theme'
@@ -154,6 +156,18 @@ export function HeaderMobileMenu() {
             <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Have a suggestion?</span>
           </button>
+
+          <a
+            href={LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            role="menuitem"
+            onClick={() => closeAndRun()}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35"
+          >
+            <Github className="h-4 w-4 shrink-0" />
+            <span>Star on GitHub</span>
+          </a>
 
           <hr className="my-1 border-0 border-t border-border" />
 
