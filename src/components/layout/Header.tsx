@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { HeaderMobileMenu } from '@/components/layout/HeaderMobileMenu'
 import { useSidebar } from '@/components/layout/SidebarContext'
 import { ThemeControl } from '@/components/layout/ThemeControl'
+import { Github } from '@/components/ui/BrandIcons'
+import { LINKS } from '@/config/links'
 import { SITE_TAGLINE } from '@/config/meta'
 import { useOptionalCommunityDialog } from '@/features/community/CommunityDialogContext'
 import { searchAfterTyping, toBrowseView } from '@/features/stations/browse-view'
@@ -165,6 +167,17 @@ export function Header() {
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden whitespace-nowrap md:inline">Submit a Station</span>
             </button>
+
+            <a
+              href={LINKS.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Star Antenna on GitHub"
+              title="Star Antenna on GitHub"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-fg transition-colors hover:border-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/35"
+            >
+              <Github className="h-4 w-4" />
+            </a>
 
             <ThemeControl />
           </div>
