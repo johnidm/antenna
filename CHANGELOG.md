@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.33](https://github.com/johnidm/antenna/compare/antenna-v0.1.32...antenna-v0.1.33) (2027-01-02)
+
+
+### Features
+
+* **daily-discovery:** verify logo and stream URLs before featuring a station ([7cbae37](https://github.com/johnidm/antenna/commit/7cbae37f8fde20d8dc68625d6d70896394602b57))
+* **daily-discovery:** verify logo and stream URLs before featuring a station ([e957ba3](https://github.com/johnidm/antenna/commit/e957ba3ccfc7e0bdf91880d12e8038867c04a490))
+* **header:** add GitHub link to header and mobile menu ([e19d339](https://github.com/johnidm/antenna/commit/e19d33927b3ddc708ffa97b2f2996e32bf909c35))
+* **header:** add GitHub star link to header and mobile menu ([a6a4229](https://github.com/johnidm/antenna/commit/a6a422992a4abc40417ff42f8b1c6ef12504edd6))
+
 ## [0.1.32](https://github.com/johnidm/antenna/compare/antenna-v0.1.31...antenna-v0.1.32) (2026-12-23)
 
 
