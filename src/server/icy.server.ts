@@ -12,6 +12,11 @@ const SECOND_BLOCK_MAX_METAINT = 32 * 1024
 const MAX_PLAYLIST_BYTES = 8 * 1024
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+const ICY_REQUEST_HEADERS: Record<string, string> = {
+  'Icy-MetaData': '1',
+  'User-Agent': ICY_USER_AGENT,
+  Accept: '*/*',
+}
 const PLAYLIST_CONTENT_TYPES = [
   'audio/x-scpls',
   'audio/mpegurl',
@@ -232,21 +237,19 @@ class StreamByteReader {
   }
 }
 
-async function fetchFollowingSafeRedirects(
+/** GETs `initialUrl`, following up to `MAX_REDIRECTS` redirects that stay on public hosts. */
+export async function fetchFollowingSafeRedirects(
   initialUrl: URL,
   signal: AbortSignal,
   fetchImpl: typeof fetch,
+  headers: Record<string, string> = ICY_REQUEST_HEADERS,
 ): Promise<{ response: Response; finalUrl: URL } | null> {
   let currentUrl = initialUrl
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await fetchImpl(currentUrl.href, {
       method: 'GET',
-      headers: {
-        'Icy-MetaData': '1',
-        'User-Agent': ICY_USER_AGENT,
-        Accept: '*/*',
-      },
+      headers,
       redirect: 'manual',
       signal,
     })

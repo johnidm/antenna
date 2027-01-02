@@ -12,7 +12,7 @@ import {
 import {
   getCountryGenreBreakdown,
   getCountryNameByCode,
-  getDailyStation,
+  getDailyStationCandidates,
   getRandomStation,
   getRandomStations,
   getRelatedStations,
@@ -22,6 +22,7 @@ import {
   listCountries,
   type RandomStationFilters,
 } from '@/server/repositories/stations.server'
+import { probeLogoUrl, probeStreamUrl } from '@/server/url-probe.server'
 
 export type FetchStationsResult =
   | {
@@ -89,9 +90,73 @@ function findNearbyCountries(code: string, countries: CountrySummary[]): Country
     .map(({ entry }) => entry)
 }
 
+const DAILY_CANDIDATE_LIMIT = 6
+const UNVERIFIED_DAILY_RETRY_MS = 10 * 60_000
+
+type DailyPick = { station: Station | null; verified: boolean }
+
+type DailyPickCacheEntry = {
+  dayNumber: number
+  createdAt: number
+  pick: Promise<DailyPick>
+  /** Unset while the probes are still running. */
+  verified?: boolean
+}
+
+let dailyPickCache: DailyPickCacheEntry | null = null
+
+async function isDailyCandidatePlayable(station: Station): Promise<boolean> {
+  const [logoOk, streamOk] = await Promise.all([
+    probeLogoUrl(station.logoUrl),
+    probeStreamUrl(station.streamUrl),
+  ])
+  return logoOk && streamOk
+}
+
+/** The first candidate, in order, whose logo and stream both answer; candidate 0 if none do. */
+async function pickVerifiedDailyStation(dayNumber: number): Promise<DailyPick> {
+  const candidates = await getDailyStationCandidates(dayNumber, DAILY_CANDIDATE_LIMIT)
+  const playable = await Promise.all(candidates.map(isDailyCandidatePlayable))
+  const index = playable.indexOf(true)
+  return index >= 0
+    ? { station: candidates[index], verified: true }
+    : { station: candidates[0] ?? null, verified: false }
+}
+
+/** Shares one probe run per day across concurrent requests; unverified picks are retried later. */
+function getDailyPick(dayNumber: number): Promise<DailyPick> {
+  const cached = dailyPickCache
+  if (
+    cached?.dayNumber === dayNumber &&
+    (cached.verified !== false || Date.now() - cached.createdAt < UNVERIFIED_DAILY_RETRY_MS)
+  ) {
+    return cached.pick
+  }
+
+  const entry: DailyPickCacheEntry = {
+    dayNumber,
+    createdAt: Date.now(),
+    pick: pickVerifiedDailyStation(dayNumber),
+  }
+  dailyPickCache = entry
+  entry.pick.then(
+    (pick) => {
+      entry.verified = pick.verified
+    },
+    () => {
+      if (dailyPickCache === entry) dailyPickCache = null
+    },
+  )
+  return entry.pick
+}
+
+export function resetDailyDiscoveryCacheForTesting(): void {
+  dailyPickCache = null
+}
+
 export async function getDailyDiscovery(now: Date = new Date()): Promise<DailyDiscovery | null> {
   try {
-    const station = await getDailyStation(getUtcDayNumber(now))
+    const { station } = await getDailyPick(getUtcDayNumber(now))
     return station ? { station, expiresAt: getNextUtcMidnight(now).toISOString() } : null
   } catch (error) {
     console.error('[getDailyDiscovery] Failed to load daily station:', error)
