@@ -467,32 +467,40 @@ export async function getRandomStation(
   return picked ? mapRowToStation(picked) : null
 }
 
-async function pickStationForDay(
+/**
+ * Up to `limit` stations in `id` order, starting at the day's index and wrapping around, so
+ * candidate 0 is the day's pick and the rest are deterministic fallbacks.
+ */
+async function pickCandidatesForDay(
   dayNumber: number,
   where: SQL | undefined,
-): Promise<Station | null> {
+  limit: number,
+): Promise<Station[]> {
   const db = getDb()
   const [total] = await db.select({ count: count() }).from(radioStation).where(where)
   const candidateCount = Number(total?.count ?? 0)
-  if (candidateCount === 0) return null
+  if (candidateCount === 0 || limit < 1) return []
 
-  const [row] = await db
-    .select(STATION_SELECT)
-    .from(radioStation)
-    .where(where)
-    .orderBy(asc(radioStation.id))
-    .limit(1)
-    .offset(pickDailyIndex(dayNumber, candidateCount))
-  return row ? mapRowToStation(row) : null
+  const start = pickDailyIndex(dayNumber, candidateCount)
+  const selectPage = (offset: number, size: number) =>
+    db
+      .select(STATION_SELECT)
+      .from(radioStation)
+      .where(where)
+      .orderBy(asc(radioStation.id))
+      .limit(size)
+      .offset(offset)
+
+  const wanted = Math.min(limit, candidateCount)
+  const rows = await selectPage(start, wanted)
+  if (rows.length < wanted) rows.push(...(await selectPage(0, wanted - rows.length)))
+  return rows.map(mapRowToStation)
 }
 
-const dailyStationCache = new WeakMap<DrizzleDb, { dayNumber: number; station: Station | null }>()
-
-export async function getDailyStation(dayNumber: number): Promise<Station | null> {
-  const db = getDb()
-  const cached = dailyStationCache.get(db)
-  if (cached?.dayNumber === dayNumber) return cached.station
-
+export async function getDailyStationCandidates(
+  dayNumber: number,
+  limit: number,
+): Promise<Station[]> {
   const playable = and(isNull(radioStation.deletedAt), isNotNull(radioStation.streamUrl))
   const genreList = sql.join(
     POPULAR_GENRES.map((genre) => sql`${genre.tag}`),
@@ -508,11 +516,10 @@ export async function getDailyStation(dayNumber: number): Promise<Station | null
     // Tags are free-form (networks, cities...), so require a recognizable genre.
     exists(sql`(SELECT 1 FROM json_each(${radioStation.tags}) WHERE value IN (${genreList}))`),
   )
-  const station =
-    (await pickStationForDay(dayNumber, complete)) ?? (await pickStationForDay(dayNumber, playable))
-
-  dailyStationCache.set(db, { dayNumber, station })
-  return station
+  const completeCandidates = await pickCandidatesForDay(dayNumber, complete, limit)
+  return completeCandidates.length > 0
+    ? completeCandidates
+    : pickCandidatesForDay(dayNumber, playable, limit)
 }
 
 function buildKeysetCondition(

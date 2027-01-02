@@ -9,7 +9,9 @@ const {
   getStationByIdMock,
   getStationBySlugMock,
   getRelatedStationsMock,
-  getDailyStationMock,
+  getDailyStationCandidatesMock,
+  probeLogoUrlMock,
+  probeStreamUrlMock,
 } = vi.hoisted(() => ({
   countStationsMock: vi.fn(),
   listCountriesMock: vi.fn(),
@@ -19,7 +21,9 @@ const {
   getStationByIdMock: vi.fn(),
   getStationBySlugMock: vi.fn(),
   getRelatedStationsMock: vi.fn(),
-  getDailyStationMock: vi.fn(),
+  getDailyStationCandidatesMock: vi.fn(),
+  probeLogoUrlMock: vi.fn(),
+  probeStreamUrlMock: vi.fn(),
 }))
 
 vi.mock('@/server/repositories/stations.server', () => ({
@@ -31,7 +35,12 @@ vi.mock('@/server/repositories/stations.server', () => ({
   getStationById: getStationByIdMock,
   getStationBySlug: getStationBySlugMock,
   getRelatedStations: getRelatedStationsMock,
-  getDailyStation: getDailyStationMock,
+  getDailyStationCandidates: getDailyStationCandidatesMock,
+}))
+
+vi.mock('@/server/url-probe.server', () => ({
+  probeLogoUrl: probeLogoUrlMock,
+  probeStreamUrl: probeStreamUrlMock,
 }))
 
 import { InvalidCursorError } from '@/domain/pagination'
@@ -40,6 +49,7 @@ import {
   getRandomStationForUi,
   getStationProfile,
   listStationsForUi,
+  resetDailyDiscoveryCacheForTesting,
 } from '@/server/services/stations.server'
 
 describe('stations service', () => {
@@ -51,27 +61,93 @@ describe('stations service', () => {
     getStationsPaginatedMock.mockReset()
     getStationByIdMock.mockReset()
     getRelatedStationsMock.mockReset()
-    getDailyStationMock.mockReset()
+    getDailyStationCandidatesMock.mockReset()
+    probeLogoUrlMock.mockReset().mockResolvedValue(true)
+    probeStreamUrlMock.mockReset().mockResolvedValue(true)
+    resetDailyDiscoveryCacheForTesting()
   })
 
+  const candidate = (id: string) => ({
+    id,
+    logoUrl: `https://example.com/${id}.png`,
+    streamUrl: `https://stream.example.com/${id}`,
+  })
+  const DAY = new Date('2026-12-11T15:30:00Z')
+
   it('returns the daily station with its expiry at the next UTC midnight', async () => {
-    const now = new Date('2026-12-11T15:30:00Z')
-    getDailyStationMock.mockResolvedValueOnce({ id: 'st-1' })
-    await expect(getDailyDiscovery(now)).resolves.toEqual({
-      station: { id: 'st-1' },
+    getDailyStationCandidatesMock.mockResolvedValueOnce([candidate('st-1')])
+    await expect(getDailyDiscovery(DAY)).resolves.toEqual({
+      station: candidate('st-1'),
       expiresAt: '2026-12-12T00:00:00.000Z',
     })
-    expect(getDailyStationMock).toHaveBeenCalledWith(Date.UTC(2026, 11, 11) / 86_400_000)
+    expect(getDailyStationCandidatesMock).toHaveBeenCalledWith(
+      Date.UTC(2026, 11, 11) / 86_400_000,
+      6,
+    )
+    expect(probeLogoUrlMock).toHaveBeenCalledWith('https://example.com/st-1.png')
+    expect(probeStreamUrlMock).toHaveBeenCalledWith('https://stream.example.com/st-1')
+  })
+
+  it('skips candidates whose logo or stream fails, keeping candidate order', async () => {
+    getDailyStationCandidatesMock.mockResolvedValueOnce(
+      ['st-bad-logo', 'st-bad-stream', 'st-ok', 'st-also-ok'].map(candidate),
+    )
+    probeLogoUrlMock.mockImplementation(async (url: string) => !url.includes('bad-logo'))
+    probeStreamUrlMock.mockImplementation(async (url: string) => {
+      // The later candidate answers first; order must still win.
+      if (url.includes('also-ok')) return true
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return !url.includes('bad-stream')
+    })
+    await expect(getDailyDiscovery(DAY)).resolves.toMatchObject({ station: { id: 'st-ok' } })
+  })
+
+  it('caches the pick for the day and shares concurrent probe runs', async () => {
+    getDailyStationCandidatesMock.mockResolvedValue([candidate('st-1')])
+    const [a, b] = await Promise.all([getDailyDiscovery(DAY), getDailyDiscovery(DAY)])
+    expect(a).toEqual(b)
+    await getDailyDiscovery(new Date('2026-12-11T23:59:00Z'))
+    expect(getDailyStationCandidatesMock).toHaveBeenCalledTimes(1)
+    expect(probeStreamUrlMock).toHaveBeenCalledTimes(1)
+
+    await getDailyDiscovery(new Date('2026-12-12T00:00:00Z'))
+    expect(getDailyStationCandidatesMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('falls back to the first candidate when all fail, and retries later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(DAY)
+      getDailyStationCandidatesMock.mockResolvedValue([candidate('st-1'), candidate('st-2')])
+      probeStreamUrlMock.mockResolvedValue(false)
+      await expect(getDailyDiscovery(DAY)).resolves.toMatchObject({ station: { id: 'st-1' } })
+
+      vi.setSystemTime(DAY.getTime() + 5 * 60_000)
+      await getDailyDiscovery(DAY)
+      expect(getDailyStationCandidatesMock).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(DAY.getTime() + 11 * 60_000)
+      probeStreamUrlMock.mockImplementation(async (url: string) => url.endsWith('st-2'))
+      await expect(getDailyDiscovery(DAY)).resolves.toMatchObject({ station: { id: 'st-2' } })
+      expect(getDailyStationCandidatesMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns no daily station when none exists or the lookup fails', async () => {
-    getDailyStationMock.mockResolvedValueOnce(null)
-    await expect(getDailyDiscovery()).resolves.toBeNull()
+    getDailyStationCandidatesMock.mockResolvedValueOnce([])
+    await expect(getDailyDiscovery(DAY)).resolves.toBeNull()
 
+    resetDailyDiscoveryCacheForTesting()
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    getDailyStationMock.mockRejectedValueOnce(new Error('db'))
-    await expect(getDailyDiscovery()).resolves.toBeNull()
+    getDailyStationCandidatesMock.mockRejectedValueOnce(new Error('db'))
+    await expect(getDailyDiscovery(DAY)).resolves.toBeNull()
     consoleError.mockRestore()
+
+    // Failures are not cached.
+    getDailyStationCandidatesMock.mockResolvedValueOnce([candidate('st-1')])
+    await expect(getDailyDiscovery(DAY)).resolves.toMatchObject({ station: { id: 'st-1' } })
   })
 
   it('uses discovery random mode when query, country, and cursorId are absent', async () => {

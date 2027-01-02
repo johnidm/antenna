@@ -6,7 +6,7 @@ import { closeDb, setDbForTesting } from '@/server/db.server'
 import {
   countStations,
   getCountryNameByCode,
-  getDailyStation,
+  getDailyStationCandidates,
   getRandomStation,
   getRandomStations,
   getRelatedStations,
@@ -112,22 +112,35 @@ describe('stations repository (SQLite)', () => {
     closeDb()
   })
 
-  describe('getDailyStation', () => {
+  describe('getDailyStationCandidates', () => {
     const complete = (id: string, overrides: Partial<SeedStation> = {}) =>
       makeStation(id, id, { logoUrl: `https://example.com/${id}.png`, ...overrides })
+    const firstId = async (day: number) => (await getDailyStationCandidates(day, 1))[0]?.id
 
     it('is stable within a day and changes the next day', async () => {
       const stations = [complete('st-1'), complete('st-2'), complete('st-3')]
       seedInMemoryDb(stations)
-      const first = await getDailyStation(20_000)
-      expect(await getDailyStation(20_000)).toEqual(first)
-      const next = await getDailyStation(20_001)
-      expect(next?.id).not.toBe(first?.id)
+      const first = await getDailyStationCandidates(20_000, 1)
+      expect(await getDailyStationCandidates(20_000, 1)).toEqual(first)
+      expect(await firstId(20_001)).not.toBe(first[0]?.id)
 
-      // A fresh connection (no cache) reproduces the same pick.
       closeDb()
       seedInMemoryDb(stations)
-      expect(await getDailyStation(20_000)).toEqual(first)
+      expect(await getDailyStationCandidates(20_000, 1)).toEqual(first)
+    })
+
+    it('returns the day pick first, then following ids, wrapping without duplicates', async () => {
+      const stations = ['st-1', 'st-2', 'st-3', 'st-4', 'st-5'].map((id) => complete(id))
+      seedInMemoryDb(stations)
+      for (let day = 20_000; day < 20_005; day++) {
+        const ids = (await getDailyStationCandidates(day, 3)).map((s) => s.id)
+        const start = stations.findIndex((s) => s.id === ids[0])
+        expect(ids).toEqual([0, 1, 2].map((k) => stations[(start + k) % stations.length].id))
+      }
+
+      const all = await getDailyStationCandidates(20_000, 10)
+      expect(new Set(all.map((s) => s.id)).size).toBe(stations.length)
+      expect(await getDailyStationCandidates(20_000, 0)).toEqual([])
     })
 
     it('only picks complete stations when any exist', async () => {
@@ -142,17 +155,17 @@ describe('stations repository (SQLite)', () => {
         complete('st-ok'),
       ])
       for (let day = 20_000; day < 20_008; day++) {
-        expect((await getDailyStation(day))?.id).toBe('st-ok')
+        expect((await getDailyStationCandidates(day, 6)).map((s) => s.id)).toEqual(['st-ok'])
       }
     })
 
-    it('falls back to any playable station, then to null', async () => {
+    it('falls back to any playable station, then to none', async () => {
       seedInMemoryDb([makeStation('st-1', 'Alpha'), makeStation('st-2', 'B', { streamUrl: null })])
-      expect((await getDailyStation(20_000))?.id).toBe('st-1')
+      expect(await firstId(20_000)).toBe('st-1')
 
       closeDb()
       seedInMemoryDb([])
-      expect(await getDailyStation(20_000)).toBeNull()
+      expect(await getDailyStationCandidates(20_000, 6)).toEqual([])
     })
   })
 
